@@ -1,0 +1,146 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$event.keyCode == KeyEvent.KEYCODE_BACK &amp;&amp; state.isSlideshowPlaying &amp;&amp; itemType == SliderItemType.IMAGE &amp;&amp; !state.isControllerVisible</ID>
+    <ID>ComplexCondition:MediaSliderController.kt:MediaSliderController$event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY || event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE</ID>
+    <ID>ComplexCondition:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$touchImageView != null &amp;&amp; config.zoomAndScrollPanorama &amp;&amp; config.interval &gt;= 10 &amp;&amp; mainItem.isPanorama</ID>
+    <ID>CyclomaticComplexMethod:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$override fun onKeyDown: SliderKeyEventResult</ID>
+    <ID>CyclomaticComplexMethod:MediaSliderController.kt:MediaSliderController$fun configureController</ID>
+    <ID>CyclomaticComplexMethod:MediaSliderController.kt:MediaSliderController$fun dispatchKeyEvent: Boolean</ID>
+    <ID>CyclomaticComplexMethod:MediaSliderController.kt:MediaSliderController$private fun restoreControllerFocus</ID>
+    <ID>CyclomaticComplexMethod:TouchImageView.kt:TouchImageView$fun zoomAndPanEffect</ID>
+    <ID>CyclomaticComplexMethod:TouchImageView.kt:TouchImageView$private fun fitImageToView</ID>
+    <ID>EmptyFunctionBlock:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:SafeCenterCrop.kt:SafeCenterCrop${}</ID>
+    <ID>LargeClass:MediaSliderController.kt:MediaSliderController</ID>
+    <ID>LargeClass:TouchImageView.kt:TouchImageView : AppCompatImageView</ID>
+    <ID>LongMethod:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$override fun onKeyDown: SliderKeyEventResult</ID>
+    <ID>LongMethod:MediaSliderController.kt:MediaSliderController$fun configureController</ID>
+    <ID>LongMethod:MediaSliderController.kt:MediaSliderController$fun dispatchKeyEvent: Boolean</ID>
+    <ID>LongMethod:TouchImageView.kt:TouchImageView$fun zoomAndPanEffect</ID>
+    <ID>LongMethod:TouchImageView.kt:TouchImageView$private fun fitImageToView</ID>
+    <ID>MagicNumber:ExoPlayerView.kt:ExoPlayerView$1024</ID>
+    <ID>MagicNumber:MediaSliderController.kt:MediaSliderController$1000</ID>
+    <ID>MagicNumber:MediaSliderController.kt:MediaSliderController$2000</ID>
+    <ID>MagicNumber:MediaSliderController.kt:MediaSliderController.&lt;no name provided&gt;$1000</ID>
+    <ID>MagicNumber:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$10</ID>
+    <ID>MagicNumber:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$40</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.ALBUM_NAME$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.CAMERA$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.CITY$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.CLOCK$48</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.COUNTRY$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.CURRENT_DATE$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.DATE$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.DESCRIPTION$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.FILENAME$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.FILEPATH$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.MEDIA_COUNT$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.PEOPLE$18</ID>
+    <ID>MagicNumber:MetaDataType.kt:MetaDataType.TIME$18</ID>
+    <ID>MagicNumber:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$1000L</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$0.56f</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$0.5f</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$0.9f</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$1.1f</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$10</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$100.0f</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$1000</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$11</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$12</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$13</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$20</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$200</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$3</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$3f</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$4</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$5</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$50</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$6</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$60</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$7</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$8</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$80</ID>
+    <ID>MagicNumber:TouchImageView.kt:TouchImageView$9</ID>
+    <ID>MaxLineLength:ExoPlayerView.kt:ExoPlayerView$class</ID>
+    <ID>MaxLineLength:FixedSpeedScroller.kt:FixedSpeedScroller$class</ID>
+    <ID>MaxLineLength:MediaSliderController.kt:MediaSliderController$private</ID>
+    <ID>MaxLineLength:MediaSliderController.kt:MediaSliderController$val reverseSlideshowButton = controllerRootView.findViewById&lt;ImageButton&gt;(R.id.image_slideshow_reverse) ?: return</ID>
+    <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView$val scroller = FixedSpeedScroller(mPager.context, DecelerateInterpolator(0.75F), config.animationSpeedMillis)</ID>
+    <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$Toast.makeText(context, "Player is not initialized properly, cannot play video.", Toast.LENGTH_LONG).show()</ID>
+    <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$entry.plugin.onPageSettled(viewPluginContext, config, sliderItem, sliderItemIndex, mainHandler, entry.state)</ID>
+    <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$if</ID>
+    <ID>MaxLineLength:MetadataViewPlugin.kt:MetadataViewPlugin$override</ID>
+    <ID>MaxLineLength:MetadataViewPlugin.kt:MetadataViewPlugin$rootView.findViewById&lt;LinearLayout&gt;(R.id.meta_data_holder)?.setBackgroundResource(R.drawable.gradient_overlay)</ID>
+    <ID>MaxLineLength:SafeCenterCrop.kt:SafeCenterCrop$Timber.i("Not safe cropping because height differs with ${percentageDiffHeight}% vs screen size. Max cut off: $maxCutOffHeight")</ID>
+    <ID>MaxLineLength:SafeCenterCrop.kt:SafeCenterCrop$Timber.i("Not safe cropping because width differs with ${percentageDiffWidth}% vs screen size. Max cut off: $maxCutOffWidth")</ID>
+    <ID>MaxLineLength:SafeCenterCrop.kt:SafeCenterCrop$Timber.i("Safe cropping because width differs with ${percentageDiffWidth}% vs screen size. Max cut off: $maxCutOffWidth and height differs with ${percentageDiffHeight}% vs screen size. Max cut off: $maxCutOffHeight")</ID>
+    <ID>MaxLineLength:ScreenSlidePagerAdapter.kt:ScreenSlidePagerAdapter$"Player error at position $position for url ${model.url}. Already failed: ${failedPositions.contains(model.url)}."</ID>
+    <ID>MaxLineLength:SliderPlugins.kt:SliderControllerPlugin$fun onControllerVisibilityChanged</ID>
+    <ID>MaxLineLength:SliderPlugins.kt:SliderControllerPlugin$return</ID>
+    <ID>MaxLineLength:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$private</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$//Zoomed In To New Random, if slide animation is 100 or less, and thumbnails are being used below 10 second interval</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$Log.d(DEBUG, "Scale: " + n[Matrix.MSCALE_X] + " TransX: " + n[Matrix.MTRANS_X] + " TransY: " + n[Matrix.MTRANS_Y])</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$class</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$fun</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$newTranslationAfterChange(transX, prevActualWidth, actualWidth, prevViewWidth, viewWidth, drawableWidth, fixedPixel)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$newTranslationAfterChange(transY, prevActualHeight, actualHeight, prevViewHeight, viewHeight, drawableHeight, fixedPixel)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$randomActionUpperLimit = if (canUseZoomOutActions) randomActionUpperLimit else randomActionUpperLimit2PhaseExcludingZoomOut</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$randomActionUpperLimit = if (canUseZoomOutActions) randomActionUpperLimit1Phase else randomActionUpperLimit1PhaseExcludingZoomOut</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$setZoom(delayedZoomVariables!!.scale, delayedZoomVariables!!.focusX, delayedZoomVariables!!.focusY, delayedZoomVariables!!.scaleType)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$val canUseZoomOutActions = config.animationSpeedMillis &lt;= 100 &amp;&amp; ((config.isOnlyUseThumbnails &amp;&amp; config.interval &lt; 10) || (config.interval &gt;= 10))</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,0, rndScale, rndX, rndY, actionDuration, (rndScale * rndScaleModifier), -1 * rndX, -1 * rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,0, rndScale, rndX, rndY, actionDuration, (rndScale * rndScaleModifier), -1 * rndX, rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,0, rndScale, rndX, rndY, actionDuration, (rndScale * rndScaleModifier), 0.0f, 0.0f, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,0, rndScale, rndX, rndY, actionDuration, (rndScale * rndScaleModifier), rndX, -1 * rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,phase1Duration, rndScale, rndX, rndY, phase2Duration, (rndScale * rndScaleModifier), -1 * rndX, -1 * rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,phase1Duration, rndScale, rndX, rndY, phase2Duration, (rndScale * rndScaleModifier), -1 * rndX, rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,phase1Duration, rndScale, rndX, rndY, phase2Duration, (rndScale * rndScaleModifier), 0.0f, 0.0f, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,phase1Duration, rndScale, rndX, rndY, phase2Duration, (rndScale * rndScaleModifier), rndX, -1 * rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,phase1Duration, rndScale, rndX, rndY, phase2Duration, rndScale, rndX, rndY, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(0,phase1Duration, rndScale, rndX, rndY, phase2Duration, rndScale2, rndX2, rndY2, false,0)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(holdOrZoomDuration, holdOrZoomDuration, scaleUp, randomizeDirection*xZoomPan, 0.0f, scrollDuration, scaleUp,-1*randomizeDirection*xZoomPan,0.0f, true, holdOrZoomDuration)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView$zoomAndPanRunnable(holdOrZoomDuration,holdOrZoomDuration, scaleUp, 0.0f, -1*randomizeDirection*yZoomPan, scrollDuration, scaleUp,0.0f, randomizeDirection*yZoomPan, true, holdOrZoomDuration)</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView.CompatScroller$fun</ID>
+    <ID>MaxLineLength:TouchImageView.kt:TouchImageView.DoubleTapZoom$private inner</ID>
+    <ID>NewLineAtEndOfFile:ExoPlayerListener.kt:nl.giejay.mediaslider.view.ExoPlayerListener.kt</ID>
+    <ID>NewLineAtEndOfFile:FixedSpeedScroller.kt:nl.giejay.mediaslider.util.FixedSpeedScroller.kt</ID>
+    <ID>NewLineAtEndOfFile:GlideTransformations.kt:nl.giejay.mediaslider.transformations.GlideTransformations.kt</ID>
+    <ID>NewLineAtEndOfFile:MediaSliderListener.kt:nl.giejay.mediaslider.util.MediaSliderListener.kt</ID>
+    <ID>NewLineAtEndOfFile:MetaDataConverter.kt:nl.giejay.mediaslider.util.MetaDataConverter.kt</ID>
+    <ID>NewLineAtEndOfFile:MetaDataSerializer.kt:nl.giejay.mediaslider.adapter.MetaDataSerializer.kt</ID>
+    <ID>NewLineAtEndOfFile:SafeCenterCrop.kt:nl.giejay.mediaslider.transformations.SafeCenterCrop.kt</ID>
+    <ID>NewLineAtEndOfFile:ScreenSlidePagerAdapter.kt:nl.giejay.mediaslider.adapter.ScreenSlidePagerAdapter.kt</ID>
+    <ID>ReturnCount:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$override fun onKeyDown: SliderKeyEventResult</ID>
+    <ID>ReturnCount:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$private fun onVideoSeekKeyDown: Boolean</ID>
+    <ID>ReturnCount:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$private fun seekOrSkipBy: Boolean</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$fun configureController</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$fun dispatchKeyEvent: Boolean</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$fun requestIfFocusable: Boolean</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun captureControllerFocus: ControllerFocusSnapshot?</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun requestInitialControllerFocus</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun restoreControllerFocus</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun toggleOverlayControls: Boolean</ID>
+    <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun updateVideoProgress</ID>
+    <ID>ReturnCount:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$override fun onPageScrolled</ID>
+    <ID>ReturnCount:MetadataViewPlugin.kt:MetadataViewPlugin$override fun onLoadConfig</ID>
+    <ID>ReturnCount:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$override fun onKeyDown: SliderKeyEventResult</ID>
+    <ID>ReturnCount:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$private fun updateStoryProgressChrome</ID>
+    <ID>ReturnCount:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin.&lt;no name provided&gt;$override fun run</ID>
+    <ID>ReturnCount:TouchImageView.kt:TouchImageView$override fun canScrollHorizontally: Boolean</ID>
+    <ID>ReturnCount:TouchImageView.kt:TouchImageView$override fun canScrollVertically: Boolean</ID>
+    <ID>ReturnCount:TouchImageView.kt:TouchImageView$private fun getFixTrans: Float</ID>
+    <ID>ReturnCount:TouchImageView.kt:TouchImageView$private fun newTranslationAfterChange: Float</ID>
+    <ID>SwallowedException:FrameRateClampingVideoRenderer.kt:FrameRateClampingVideoRenderer$e: ClassCastException</ID>
+    <ID>TooGenericExceptionCaught:MediaSliderView.kt:MediaSliderView$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SafeTextClock.kt:SafeTextClock$e: NullPointerException</ID>
+    <ID>TooManyFunctions:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin : SliderKeyEventPlugin</ID>
+    <ID>TooManyFunctions:MediaSliderController.kt:MediaSliderController</ID>
+    <ID>TooManyFunctions:MediaSliderView.kt:MediaSliderView : ConstraintLayout</ID>
+    <ID>TooManyFunctions:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin : SliderViewPluginSliderControllerPluginSliderKeyEventPlugin</ID>
+    <ID>TooManyFunctions:TouchImageView.kt:TouchImageView : AppCompatImageView</ID>
+    <ID>UnusedParameter:TouchImageView.kt:TouchImageView$model: SliderItemViewHolder</ID>
+    <ID>UnusedParameter:TouchImageView.kt:TouchImageView$sliderItem: SliderItemViewHolder</ID>
+  </CurrentIssues>
+</SmellBaseline>
