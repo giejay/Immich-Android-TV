@@ -19,8 +19,17 @@ Architecture and the redesign roadmap: [docs/architecture/redesign.md](docs/arch
 Build and test:
 
 ```
-./gradlew assembleDebug test
+./gradlew assembleDebug test detekt
 ```
+
+- Local builds need `app/src/main/res/values/strings-other.xml` (copy
+  `app/strings_other.xml.example`) and `app/google-services.json` (copy
+  `app/google-services.example`). Both are gitignored.
+- **Windows:** KSP fails with "this and base files have different roots" when the Gradle cache and
+  the project are on different drives. Set `GRADLE_USER_HOME` to a folder on the project's drive.
+- detekt rules live in `config/detekt/detekt.yml` (overrides only). Existing findings are frozen in
+  each module's `detekt-baseline.xml`; never add new entries to a baseline to get a build green —
+  fix the code. Remove entries when you fix old findings.
 
 ## Patterns we keep
 
@@ -113,7 +122,7 @@ Every change ships with tests at the lowest level that can catch the bug.
 
 ## Before you open a PR
 
-- [ ] `./gradlew assembleDebug test` passes locally.
+- [ ] `./gradlew assembleDebug test detekt` passes locally.
 - [ ] New behaviour has tests; changed stored formats have migration tests.
 - [ ] No file you touched grew past the size limits; no new singletons, `!!` on app context,
       RxJava, Gson or Leanback screens.

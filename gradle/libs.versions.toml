@@ -10,6 +10,7 @@ core-ktx = "1.19.0"
 core-testing = "1.1.1"
 custom-qr-generator = "1.6.2"
 desugar_jdk_libs = "2.1.5"
+detekt = "2.0.0-alpha.4"
 diffplug-spotless = "8.8.0"
 firebase-bom = "34.16.0"
 fragment = "1.8.9"
@@ -106,6 +107,7 @@ truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 diffplug-spotless = { id = "com.diffplug.spotless", version.ref = "diffplug-spotless" }
 google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "google-devtools-ksp" }
 google-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "google-firebase-crashlytics-plugin" }

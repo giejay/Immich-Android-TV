@@ -67,7 +67,7 @@ jobs:
 
     - name: Build and Test
       if: steps.keystore_check.outputs.available != 'true'
-      run: ./gradlew assembleDebug test
+      run: ./gradlew assembleDebug test detekt
 
     - name: Upload Artifacts
       if: steps.keystore_check.outputs.available == 'true'

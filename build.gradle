@@ -4,6 +4,7 @@ plugins {
     alias libs.plugins.kotlin.android apply false
     alias libs.plugins.navigation.safeargs.kotlin apply false
     alias libs.plugins.diffplug.spotless apply false
+    alias libs.plugins.detekt apply false
     alias libs.plugins.google.devtools.ksp apply false
     alias libs.plugins.google.firebase.crashlytics apply false
     alias libs.plugins.google.gms.google.services apply false
@@ -19,6 +20,15 @@ allprojects {
 
 subprojects {
     apply plugin: "com.diffplug.spotless"
+    apply plugin: "dev.detekt"
+
+    // Rules: AGENTS.md. Existing violations are frozen in each module's detekt-baseline.xml;
+    // new code must not add any. Regenerate the baseline only when fixing old violations.
+    detekt {
+        buildUponDefaultConfig = true
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        baseline = file("detekt-baseline.xml")
+    }
     ext.ktlintVer = "0.37.2"
     spotless {
         // Don't fail `./gradlew check` on Spotless: licenseHeaderFile pointed at a never-committed
