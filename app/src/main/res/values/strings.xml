@@ -131,6 +131,8 @@
     <string name="set_people_screensaver_error">Set the Immich people to show in the screensaver settings</string>
     <string name="customize_metadata">Customize metadata</string>
     <string name="configure_metadata_screensaver">Configure what to show in screensaver</string>
+    <string name="screensaver_uses_slider_overlay">Use slideshow overlay</string>
+    <string name="screensaver_uses_slider_overlay_desc">Reuse the slideshow overlay layout in the screensaver</string>
     <string name="include_videos">Include videos</string>
     <string name="include_videos_screensaver">Include videos in screensaver</string>
     <string name="play_sound">Play sound</string>

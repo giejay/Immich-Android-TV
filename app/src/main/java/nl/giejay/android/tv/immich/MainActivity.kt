@@ -32,13 +32,11 @@ import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_HEIGHT
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_WIDTH
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ONLY_USE_THUMBNAILS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_PAN_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_SHOW_DATE_TOP_LEFT
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_SCROLL_PANORAMAS
 import nl.giejay.android.tv.immich.shared.util.toSliderItem
 import nl.giejay.android.tv.immich.shared.viewmodel.KeyEventsViewModel
 import nl.giejay.android.tv.immich.slider.ImmichMediaSliderArgs
-import nl.giejay.mediaslider.adapter.AlignOption
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
@@ -66,14 +64,6 @@ class MainActivity : FragmentActivity() {
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         navController = navHostFragment.navController
         navGraph = navController.navInflater.inflate(R.navigation.nav_graph)
-
-        if(!PreferenceManager.hasMetaDataForScreen(MetaDataScreen.VIEWER, AlignOption.RIGHT) || !PreferenceManager.hasMetaDataForScreen(MetaDataScreen.SCREENSAVER, AlignOption.RIGHT)){
-            // first time using the customizer, do a migration
-            val viewMetaDataFromOldPrefs = PreferenceManager.getViewMetaDataFromOldPrefs()
-            val screenSaverMetaDataFromOldPrefs = PreferenceManager.getScreenSaverMetaDataFromOldPrefs()
-            PreferenceManager.saveMetaData(AlignOption.RIGHT, MetaDataScreen.VIEWER, viewMetaDataFromOldPrefs)
-            PreferenceManager.saveMetaData(AlignOption.RIGHT, MetaDataScreen.SCREENSAVER, screenSaverMetaDataFromOldPrefs)
-        }
 
         // guarded so a process-restore recreation (savedInstanceState != null) doesn't
         // re-fetch and re-push a deep-linked asset into the slider a second time
@@ -148,13 +138,12 @@ class MainActivity : FragmentActivity() {
                 glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
                 gradiantOverlay = false,
                 enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-                metaDataConfig = PreferenceManager.getAllMetaData(MetaDataScreen.VIEWER),
+                overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER),
                 zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
                 zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
                 panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
                 useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
                 dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
-                showDateTopLeft = PreferenceManager.get(SLIDER_SHOW_DATE_TOP_LEFT)
             )
             withContext(Dispatchers.Main) {
                 ViewModelProvider(this@MainActivity)[MediaSliderViewModel::class.java].configuration = config

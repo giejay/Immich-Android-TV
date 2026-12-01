@@ -227,7 +227,7 @@ Each phase is one or a few PRs and leaves the app shippable.
 
 0. **Guardrails** *(done).* AGENTS.md, detekt with a baseline for existing code, Roborazzi, MockWebServer contract tests with
    recorded Immich v3 fixtures, kotlinx.serialization + Hilt set up, P1, P2.
-1. **Overlay model.** P3 (`JsonPref<T>` on kotlinx.serialization), P4 for the overlay plugin, P5,
+1. **Overlay model** *(done).* P3 (`JsonPref<T>` on kotlinx.serialization), P4 for the overlay plugin, P5,
    migration + tests, `OverlayViewPlugin` in the current slider. Users see the same overlay as
    before, now coming from the new model.
 2. **Compose foundation.** Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base

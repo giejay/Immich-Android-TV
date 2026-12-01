@@ -27,7 +27,6 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INCLUDE_VIDEOS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PLAY_SOUND
-import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_SHOW_DATE_TOP_LEFT
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_SHOW_FAVORITES_ONLY
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ANIMATION_SPEED
@@ -92,16 +91,15 @@ internal fun buildScreenSaverConfiguration(
         glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
         enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
         gradiantOverlay = true,
-        metaDataConfig = PreferenceManager.getAllMetaData(MetaDataScreen.SCREENSAVER),
+        overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.SCREENSAVER),
         zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
         zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
         panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
         useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
         dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
-        showDateTopLeft = PreferenceManager.get(SCREENSAVER_SHOW_DATE_TOP_LEFT),
         controllerPlugins = enabledPlugins.controllerPlugins,
         viewPlugins = enabledPlugins.viewPlugins,
-        keyEventPlugins = enabledPlugins.keyEventPlugins
+        keyEventPlugins = enabledPlugins.keyEventPlugins,
     )
 }
 

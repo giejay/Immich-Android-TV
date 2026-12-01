@@ -35,7 +35,6 @@ import nl.giejay.mediaslider.adapter.ScreenSlidePagerAdapter
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
-import nl.giejay.mediaslider.plugin.MetadataViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPluginContext
 import nl.giejay.mediaslider.util.FixedSpeedScroller
@@ -78,8 +77,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
     private var pagerAdapter: ScreenSlidePagerAdapter? = null
     private var loading = false
     private val ioScope = CoroutineScope(Job() + Dispatchers.IO)
-    private data class ViewPluginEntry(val plugin: SliderViewPlugin<Any?>, val state: Any?)
-    private val viewPlugins = mutableListOf<ViewPluginEntry>()
+    private val viewPlugins = mutableListOf<SliderViewPlugin>()
     private val viewPluginContext by lazy {
         SliderViewPluginContext(
             context,
@@ -128,12 +126,8 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
     open fun loadMediaSliderView(config: MediaSliderConfiguration) {
         this.config = config
-
-        config.viewPlugins.forEach { plugin ->
-            @Suppress("UNCHECKED_CAST")
-            val typedPlugin = plugin as SliderViewPlugin<Any?>
-            viewPlugins.add(ViewPluginEntry(typedPlugin, typedPlugin.createState(viewPluginContext, config)))
-        }
+        viewPlugins.clear()
+        viewPlugins.addAll(config.viewPlugins)
 
         val listener: ExoPlayerListener = object : ExoPlayerListener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -149,8 +143,8 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
             }
         }
         controller.initialize(config)
-        viewPlugins.forEach { it.plugin.attachView(viewPluginContext.rootView, it.state) }
-        viewPlugins.forEach { it.plugin.onLoadConfig(viewPluginContext, config, it.state) }
+        viewPlugins.forEach { it.attachView(viewPluginContext.rootView) }
+        viewPlugins.forEach { it.onLoadConfig(viewPluginContext, config) }
         initViewsAndSetAdapter(listener)
     }
 
@@ -210,8 +204,8 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                 val sliderItem = config.items[sliderItemIndex]
                 val mainItem = sliderItem.mainItem
 
-                viewPlugins.forEach { entry ->
-                    entry.plugin.onPageSettled(viewPluginContext, config, sliderItem, sliderItemIndex, mainHandler, entry.state)
+                viewPlugins.forEach { plugin ->
+                    plugin.onPageSettled(viewPluginContext, config, sliderItem, sliderItemIndex, mainHandler)
                 }
 
                 config.onAssetSelected(sliderItem)
@@ -251,7 +245,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
             }
 
             override fun onPageSelected(i: Int) {
-                viewPlugins.forEach { it.plugin.onPageSelected(viewPluginContext, i, it.state) }
+                viewPlugins.forEach { it.onPageSelected(viewPluginContext, i) }
                 if (!controller.isControllerVisible) {
                     controller.restorePagerFocus()
                 }
@@ -266,7 +260,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
     fun onDestroy() {
         ioScope.cancel()
-        viewPlugins.forEach { it.plugin.onDestroy(viewPluginContext, it.state) }
+        viewPlugins.forEach { it.onDestroy(viewPluginContext) }
         controller.onDestroy()
     }
 

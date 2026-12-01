@@ -111,7 +111,6 @@
     <ID>MaxLineLength:HomeScreenChannelReceiver.kt:HomeScreenChannelReceiver$TvContractCompat.ACTION_PREVIEW_PROGRAM_BROWSABLE_DISABLED -&gt; handleProgramBrowsableDisabled(context, intent)</ID>
     <ID>MaxLineLength:HomeScreenChannelReceiver.kt:HomeScreenChannelReceiver$val</ID>
     <ID>MaxLineLength:LiveSharedPreferences.kt:LiveSharedPreferences$return</ID>
-    <ID>MaxLineLength:MainActivity.kt:MainActivity$PreferenceManager.saveMetaData(AlignOption.RIGHT, MetaDataScreen.SCREENSAVER, screenSaverMetaDataFromOldPrefs)</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$if</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$navController.navigate(R.id.action_to_photo_slider, ImmichMediaSliderArgs(timelineView = false).toBundle())</ID>
     <ID>MaxLineLength:MetaDataCustomizerAdapter.kt:MetaDataCustomizerAdapter$val layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)</ID>
