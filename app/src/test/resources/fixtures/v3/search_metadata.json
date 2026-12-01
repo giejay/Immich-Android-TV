@@ -1,0 +1,74 @@
+{
+  "albums": {
+    "total": 0,
+    "count": 0,
+    "items": [],
+    "facets": []
+  },
+  "assets": {
+    "total": null,
+    "count": 2,
+    "nextPage": "2",
+    "facets": [],
+    "items": [
+      {
+        "id": "asset-101",
+        "type": "IMAGE",
+        "deviceAssetId": null,
+        "ownerId": "user-1",
+        "fileCreatedAt": "2026-07-04T14:30:00.000Z",
+        "fileModifiedAt": "2026-07-04T14:35:00.000Z",
+        "localDateTime": "2026-07-04T16:30:00.000Z",
+        "originalPath": "/usr/src/app/upload/library/2026/07/IMG_0101.JPG",
+        "originalFileName": "IMG_0101.JPG",
+        "isFavorite": true,
+        "isArchived": false,
+        "visibility": "timeline",
+        "albumName": null,
+        "exifInfo": {
+          "description": "Sunset over Positano",
+          "orientation": 1,
+          "exifImageWidth": 4032,
+          "exifImageHeight": 3024,
+          "city": "Positano",
+          "state": "Campania",
+          "country": "Italy",
+          "dateTimeOriginal": "2026-07-04T14:30:00.000Z",
+          "make": "Sony",
+          "model": "ILCE-7CM2",
+          "fNumber": 2.8
+        },
+        "people": [
+          {
+            "id": "11111111-1111-1111-1111-111111111111",
+            "name": "Alice",
+            "thumbnailPath": "/thumbs/person-1.webp",
+            "isHidden": false
+          }
+        ],
+        "tags": []
+      },
+      {
+        "id": "asset-excluded",
+        "type": "VIDEO",
+        "deviceAssetId": "dev-2",
+        "fileCreatedAt": "2026-07-05T10:00:00.000Z",
+        "fileModifiedAt": "2026-07-05T10:00:00.000Z",
+        "originalPath": "/usr/src/app/upload/library/2026/07/VID_0102.MP4",
+        "originalFileName": "VID_0102.MP4",
+        "isFavorite": false,
+        "albumName": null,
+        "exifInfo": null,
+        "people": null,
+        "tags": [
+          {
+            "color": "#FF0000",
+            "createdAt": "2026-07-05T10:05:00.000Z",
+            "name": "exclude_immich_tv",
+            "value": "exclude_immich_tv"
+          }
+        ]
+      }
+    ]
+  }
+}

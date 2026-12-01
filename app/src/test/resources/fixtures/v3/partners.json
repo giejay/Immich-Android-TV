@@ -1,0 +1,16 @@
+[
+  {
+    "id": "partner-zoe",
+    "name": "Zoe",
+    "email": "zoe@example.com",
+    "avatarColor": "primary",
+    "inTimeline": true
+  },
+  {
+    "id": "partner-alex",
+    "name": "alex",
+    "email": "alex@example.com",
+    "avatarColor": "amber",
+    "inTimeline": false
+  }
+]

@@ -7,6 +7,9 @@ plugins {
     id 'kotlin-parcelize'
     alias libs.plugins.navigation.safeargs.kotlin
     alias libs.plugins.google.devtools.ksp
+    alias libs.plugins.hilt.android
+    alias libs.plugins.kotlin.serialization
+    alias libs.plugins.roborazzi
 }
 
 android {
@@ -60,6 +63,10 @@ android {
     }
 
     namespace 'nl.giejay.android.tv.immich'
+}
+
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
 }
 
 androidComponents {
@@ -120,6 +127,8 @@ dependencies {
     implementation libs.billing.ktx
 
     implementation libs.gson
+    implementation libs.kotlinx.serialization.json
+    implementation libs.hilt.android
     implementation libs.glide
     implementation libs.okhttp3.integration
 
@@ -137,6 +146,7 @@ dependencies {
     implementation libs.custom.qr.generator
 
     ksp libs.glide.ksp
+    ksp libs.hilt.compiler
 
     // Testing libraries
     testImplementation libs.junit
@@ -151,7 +161,12 @@ dependencies {
     testImplementation libs.mockito.core
     testImplementation libs.mockito.inline
     testImplementation libs.mockito.kotlin
+    testImplementation libs.mockwebserver
     testImplementation libs.robolectric
+    testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.junit.rule
+    testImplementation libs.hilt.android.testing
+    kspTest libs.hilt.compiler
 
     testImplementation libs.google.api.services.androidpublisher
     testImplementation libs.org.eclipse.jgit

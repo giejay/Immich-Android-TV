@@ -43,6 +43,8 @@ object PreferenceManager {
     // stores the typed values, not the internal PrefTypes (String, Int)
     private val liveContext: MutableMap<String, Any?> = mutableMapOf()
 
+    fun isInitialized(): Boolean = ::sharedPreference.isInitialized
+
     fun <T : Any> subclasses(clazz: KClass<T>): List<KClass<out T>> {
         return clazz.sealedSubclasses.flatMap { subclasses(it) + it }
     }
@@ -206,5 +208,4 @@ object PreferenceManager {
             keyEventPlugins = listOf(remoteControlsPlugin)
         )
     }
-
 }

@@ -21,7 +21,9 @@ import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import dagger.hilt.android.HiltAndroidApp
 import nl.giejay.android.tv.immich.homescreenchannels.HomeScreenChannelManager
 import nl.giejay.android.tv.immich.shared.prefs.DEBUG_MODE
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
@@ -33,6 +35,7 @@ import java.util.UUID
 /**
  * Initializes libraries, such as Timber, and sets up application wide settings.
  */
+@HiltAndroidApp
 class ImmichApplication : Application() {
 
     override fun onCreate() {
@@ -50,11 +53,13 @@ class ImmichApplication : Application() {
         }
 
         var userId = PreferenceManager.get(USER_ID)
-        if(userId.isBlank()){
+        if (userId.isBlank()) {
             userId = UUID.randomUUID().toString()
             PreferenceManager.save(USER_ID, userId)
         }
-        FirebaseCrashlytics.getInstance().setUserId(userId)
+        if (FirebaseApp.getApps(this).isNotEmpty()) {
+            FirebaseCrashlytics.getInstance().setUserId(userId)
+        }
 
         HomeScreenChannelManager.initSubscriptions()
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
