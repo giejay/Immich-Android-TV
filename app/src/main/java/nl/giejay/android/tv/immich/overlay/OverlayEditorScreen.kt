@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
@@ -48,6 +49,7 @@ fun OverlayEditorScreen(
 
     Column(
         modifier = modifier
+            .testTag("overlay_editor_screen")
             .fillMaxSize()
             .background(colors.background)
             .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical),
@@ -131,7 +133,11 @@ private fun OverlayLeftPane(
                 color = ImmichTheme.colors.muted,
             )
             Spacer(modifier = Modifier.height(spacing.xs))
-            OverlayPreviewCanvas(layout = state.layout, selectedZone = state.selectedZone)
+            OverlayPreviewCanvas(
+                layout = state.layout,
+                selectedZone = state.selectedZone,
+                modifier = Modifier.testTag("overlay_preview_canvas"),
+            )
         }
         item {
             FlowRow(

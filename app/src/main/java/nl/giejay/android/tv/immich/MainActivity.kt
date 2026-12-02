@@ -21,6 +21,8 @@ import nl.giejay.android.tv.immich.api.ApiClientConfig
 import nl.giejay.android.tv.immich.home.HomeFragmentDirections
 import nl.giejay.android.tv.immich.homescreenchannels.ChannelDeepLinks
 import nl.giejay.android.tv.immich.homescreenchannels.DeepLinkTarget
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
@@ -70,6 +72,7 @@ class MainActivity : FragmentActivity() {
         // guarded so a process-restore recreation (savedInstanceState != null) doesn't
         // re-fetch and re-push a deep-linked asset into the slider a second time
         if (savedInstanceState == null) {
+            applyDebugE2eLaunchExtras(intent)
             loadDeepLinkOrStartingPage(intent.data)
         }
     }
@@ -81,7 +84,18 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        applyDebugE2eLaunchExtras(intent)
         loadDeepLinkOrStartingPage(intent.data)
+    }
+
+    private fun applyDebugE2eLaunchExtras(launchIntent: Intent?) {
+        if (!BuildConfig.DEBUG || launchIntent == null) return
+        val host = launchIntent.getStringExtra(EXTRA_E2E_HOST_NAME)?.trim().orEmpty()
+        val apiKey = launchIntent.getStringExtra(EXTRA_E2E_API_KEY)?.trim().orEmpty()
+        if (host.isNotEmpty() && apiKey.isNotEmpty()) {
+            PreferenceManager.save(HOST_NAME, host)
+            PreferenceManager.save(API_KEY, apiKey)
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -180,5 +194,10 @@ class MainActivity : FragmentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         Timber.i("Main activity got destroyed")
+    }
+
+    companion object {
+        const val EXTRA_E2E_HOST_NAME = "e2e_host_name"
+        const val EXTRA_E2E_API_KEY = "e2e_api_key"
     }
 }

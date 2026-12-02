@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.ui.theme
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -9,8 +10,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import nl.giejay.mediaslider.overlay.SliderStyle
 
 @Immutable
@@ -145,6 +149,7 @@ object ImmichTheme {
         get() = current.components
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ImmichTvTheme(
     theme: AppTheme,
@@ -164,7 +169,10 @@ fun ImmichTvTheme(
     CompositionLocalProvider(LocalAppTheme provides theme) {
         MaterialTheme(
             colorScheme = materialScheme,
-            content = content,
-        )
+        ) {
+            Box(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+                content()
+            }
+        }
     }
 }
