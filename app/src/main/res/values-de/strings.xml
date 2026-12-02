@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deutsche Übersetzung -->
+<resources>
+    <!-- Strings for the "No Firebase" screen -->
+    <string name="no_firebase_title">Firebase nicht eingerichtet</string>
+    <string name="no_firebase_body">Für diese App ist Firebase nicht eingerichtet. Kontobezogene Funktionen sind deshalb aus, und der Wiedergabefortschritt wird nur auf diesem Gerät gespeichert. Wie man Firebase einrichtet, steht in der Readme-Datei.</string>
+    <string name="continue_text">Weiter</string>
+
+    <!-- Menus -->
+    <string name="menu_identity">Konto</string>
+
+    <!-- Authentication and identity -->
+    <string name="email">E-Mail-Adresse</string>
+    <string name="password">Passwort</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="not_signed_in">Nicht angemeldet</string>
+    <string name="sign_in_error">Fehler beim Anmelden: %1$s</string>
+    <string name="empty_username_or_password">Bitte Benutzername und Passwort eingeben</string>
+    <string name="invalid_credentials">Anmeldedaten ungültig</string>
+    <string name="onetap_error">One Tap hat einen Fehler gemeldet</string>
+    <string name="server_error">Serverfehler</string>
+    <string name="unknown_error">Unbekannter Fehler</string>
+    <string name="sign_in_intro">Ohne Änderungen nutzt diese App eine lokale Anmeldung (MockAuthClient). Du kannst dich mit „%1$s“ als E-Mail und einem beliebigen Passwort anmelden. Für eine Anmeldung über einen Server siehe die Klasse RemoteAuthClient.</string>
+
+    <!-- Channel strings -->
+    <string name="default_home_screen_channel_name">Beispielkanal</string>
+    <string name="default_home_screen_channel_description">Beispiel für einen Kanal auf dem Startbildschirm</string>
+
+    <!-- Content types -->
+    <string name="content_type_season_episode">Staffel %s Folge %s</string>
+    <string name="content_type_movie">Film</string>
+    <string name="content_type_clip">Clip</string>
+
+    <!-- Playback error actions -->
+    <string name="retry">Erneut versuchen</string>
+    <string name="go_back">Zurück zur Übersicht</string>
+    <string name="error_title_with_video">Bei %s ist etwas schiefgelaufen</string>
+
+    <!-- Watch Next -->
+    <string name="season">%1$s Staffel %2$s</string>
+
+    <!-- Home Menu -->
+    <string name="seasonal">An diesem Tag</string>
+    <string name="folders">Ordner</string>
+    <string name="settings">Einstellungen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="photos">Fotos</string>
+    <string name="random">Zufall</string>
+    <string name="people">Personen</string>
+    <string name="recent">Neueste</string>
+    <string name="albums">Alben</string>
+    <string name="timeline">Zeitleiste</string>
+    <string name="partners">Partner</string>
+    <string name="partners_empty">Niemand teilt seine Bibliothek mit dir. Die Partnerfreigabe richtest du in der Immich-Weboberfläche ein.</string>
+    <string name="this_month">Diesen Monat</string>
+    <string name="today">Heute</string>
+    <string name="yesterday">Gestern</string>
+    <plurals name="years_ago">
+        <item quantity="one">vor %d Jahr</item>
+        <item quantity="other">vor %d Jahren</item>
+    </plurals>
+    <string name="server">Server</string>
+    <string name="screensaver">Bildschirmschoner</string>
+    <string name="debug">Fehlersuche</string>
+    <string name="donate">Spenden</string>
+    <string name="use_hd_thumbnails">Hochaufgelöste Vorschaubilder nutzen</string>
+    <string name="use_hd_thumbnails_text">Hochaufgelöste Vorschaubilder statt der Originalbilder laden. Das Laden geht dadurch viel schneller.</string>
+    <string name="show_partner_photos_in_timeline">Partnerfotos in der Zeitleiste zeigen</string>
+    <string name="show_partner_photos_in_timeline_desc">Fotos, die dein Partner mit dir teilt, auch in der Zeitleiste zeigen, nicht nur bei Fotos und in der Suche.</string>
+    <string name="albums_sorting_text">Reihenfolge der Alben festlegen</string>
+    <string name="order">Reihenfolge</string>
+    <string name="photos_sorting_text">Reihenfolge der Fotos festlegen</string>
+    <string name="disable_ssl">SSL-Prüfung abschalten</string>
+    <string name="disable_ssl_text">Nur nutzen, wenn es Probleme mit selbst signierten Zertifikaten gibt!</string>
+    <string name="api_key_text">API-Schlüssel</string>
+    <string name="server_url_text">Server-Adresse</string>
+    <string name="done">Fertig</string>
+
+
+    <!-- Auth by phone -->
+    <string name="scan_qr_below">QR-Code unten scannen</string>
+    <string name="or_enter_code_on_site">Oder den Code auf https://immich.giejay.nl eingeben</string>
+
+    <!-- Metadata -->
+    <string name="metadata">Bildinfos</string>
+
+    <!-- Screensaver  -->
+    <string name="screensaver_set">Immich als Bildschirmschoner einstellen</string>
+    <string name="screensaver_set_select_albums_first">Bitte zuerst die Alben auswählen, die gezeigt werden sollen!</string>
+    <string name="screensaver_not_possible_title">Bildschirmschoner nicht möglich</string>
+    <string name="screensaver_not_possible">Der Immich-Bildschirmschoner startet nicht, weil Server-Adresse oder API-Schlüssel ungültig sind</string>
+    <string name="close">Schließen</string>
+    <string name="interval">Intervall</string>
+    <string name="screensaver_interval_desc">Wie lange jedes Bild im Bildschirmschoner steht</string>
+    <string name="show_media_count">Anzahl zeigen</string>
+    <string name="show_media_count_desc_screensaver">Gesamtzahl der Bilder und Nummer des aktuellen Bildes zeigen</string>
+    <string name="show_description">Beschreibung zeigen</string>
+    <string name="show_description_screensaver">Beschreibung des Bildes im Bildschirmschoner zeigen</string>
+    <string name="show_album_name">Albumname zeigen</string>
+    <string name="show_album_name_desc">Albumnamen des Bildes im Bildschirmschoner zeigen</string>
+    <string name="show_date">Datum zeigen</string>
+    <string name="show_date_screensaver">Aufnahmedatum im Bildschirmschoner zeigen</string>
+    <string name="show_clock">Uhr zeigen</string>
+    <string name="show_clock_screensaver">Uhrzeit im Bildschirmschoner zeigen</string>
+    <string name="show_favorites_only">Nur Favoriten zeigen</string>
+    <string name="show_favorites_only_desc">Nur als Favorit markierte Fotos zeigen</string>
+    <string name="slide_new_asset_in">Neues Bild einschieben</string>
+    <string name="slide_new_asset_in_desc">Beim Wechsel das neue Bild hereinschieben</string>
+    <string name="set_albums_screensaver">Alben für den Bildschirmschoner</string>
+    <string name="set_albums_screensaver_desc">Alben auswählen, die der Bildschirmschoner zeigt</string>
+    <string name="set_albums_screensaver_error">Bitte in den Bildschirmschoner-Einstellungen die Immich-Alben auswählen</string>
+    <string name="set_people_screensaver">Personen für den Bildschirmschoner</string>
+    <string name="set_people_screensaver_desc">Personen auswählen, die der Bildschirmschoner zeigt</string>
+    <string name="set_people_screensaver_error">Bitte in den Bildschirmschoner-Einstellungen die Immich-Personen auswählen</string>
+    <string name="customize_metadata">Bildinfos anpassen</string>
+    <string name="configure_metadata_screensaver">Festlegen, was der Bildschirmschoner anzeigt</string>
+    <string name="include_videos">Videos einbeziehen</string>
+    <string name="include_videos_screensaver">Auch Videos im Bildschirmschoner zeigen</string>
+    <string name="play_sound">Ton abspielen</string>
+    <string name="play_sound_screensaver">Ton der Videos im Bildschirmschoner abspielen</string>
+    <string name="screensaver_type">Art des Bildschirmschoners</string>
+    <string name="screensaver_type_desc">Was gezeigt wird: Alben, Zufall, Neueste usw.</string>
+    <string name="screensaver_start_now">Jetzt starten</string>
+    <string name="screensaver_start_now_desc">Bildschirmschoner sofort starten</string>
+
+    <!-- Slider/viewer preferences -->
+    <string name="interval_slideshow">Diashow-Intervall</string>
+    <string name="interval_slideshow_desc">Sekunden pro Foto in der Diashow. Videos laufen ganz durch, dann geht es weiter.</string>
+    <string name="slide_animation_speed_ms">Tempo der Übergänge (ms)</string>
+    <string name="slide_animation_speed_desc">Dauer des Bildwechsels in Millisekunden</string>
+    <string name="show_description_slideshow">Beschreibung zeigen</string>
+    <string name="show_description_slideshow_desc">Beschreibung des Bildes in der Diashow zeigen</string>
+    <string name="show_media_count_slideshow">Anzahl zeigen</string>
+    <string name="show_media_count_slideshow_desc">Gesamtzahl der Bilder und Nummer des aktuellen Bildes zeigen</string>
+    <string name="show_date_slideshow">Datum zeigen</string>
+    <string name="show_date_slideshow_desc">Aufnahmedatum in der Diashow zeigen</string>
+    <string name="show_date_top_left">Datum oben links</string>
+    <string name="show_date_top_left_viewer_desc">Aufnahmedatum oben links über dem Foto oder Video einblenden. Unabhängig von den Bildinfos unten.</string>
+    <string name="show_date_top_left_screensaver_desc">Aufnahmedatum oben links im Bildschirmschoner einblenden. Unabhängig von den Bildinfos unten.</string>
+    <string name="show_city">Ort zeigen</string>
+    <string name="show_city_desc">Aufnahmeort in der Diashow zeigen</string>
+    <string name="customize_metadata_viewer">Bildinfos anpassen</string>
+    <string name="configure_metadata_viewer">Festlegen, was die Bildansicht anzeigt</string>
+    <string name="merge_portrait_photos">Hochformatfotos zusammenlegen</string>
+    <string name="merge_portrait_photos_desc">Zwei Hochformatfotos nebeneinander zeigen</string>
+    <string name="safe_center_crop_max_cutoff_height">Sicherer Zuschnitt: höchstens % der Höhe abschneiden</string>
+    <string name="safe_center_crop_max_cutoff_height_desc">Wie viel Prozent der Bildhöhe beim sicheren Zuschnitt höchstens wegfallen</string>
+    <string name="safe_center_crop_max_cutoff_width">Sicherer Zuschnitt: höchstens % der Breite abschneiden</string>
+    <string name="safe_center_crop_max_cutoff_width_desc">Wie viel Prozent der Bildbreite beim sicheren Zuschnitt höchstens wegfallen</string>
+    <string name="photo_transformation">Bildanpassung</string>
+    <string name="photo_transformation_desc">Wie das Foto auf den Bildschirm angepasst wird</string>
+    <string name="force_original_video">Immer Originalvideo</string>
+    <string name="force_original_video_desc">Originalvideo abspielen, auch wenn eine umgewandelte Fassung da ist</string>
+    <string name="dpad_seek_in_video">Pfeiltasten spulen im Video</string>
+    <string name="dpad_seek_in_video_desc">Links/Rechts springt im Video etwa 10 Sekunden, statt zum nächsten Bild zu wechseln. Vor- und Rückspultasten spulen immer. Standardmäßig aus.</string>
+    <string name="load_edited_photo">Bearbeitete Fotos laden</string>
+    <string name="load_edited_photo_desc">Die bearbeitete Fassung der Fotos statt des Originals laden</string>
+    <string name="zoom_scroll_panoramas">Zoom- und Schwenkeffekt</string>
+    <string name="zoom_scroll_panoramas_desc">In der Diashow Einzelfotos langsam zoomen und schwenken. Panoramafotos werden bildschirmfüllend vergrößert und von unten nach oben oder von links nach rechts abgefahren.</string>
+    <string name="zoom_effect_percent">Stärke des Zooms in %</string>
+    <string name="zoom_effect_percent_desc">Wie stark gezoomt wird</string>
+    <string name="pan_effect_percent">Stärke des Schwenks in %</string>
+    <string name="pan_effect_percent_desc">Wie stark geschwenkt wird</string>
+
+    <!-- Other preferences -->
+    <string name="photos_in_albums">Fotos in Alben</string>
+    <string name="photos_in_albums_desc_inside">Reihenfolge der Fotos innerhalb der Alben festlegen</string>
+    <string name="content_type">Inhaltsart</string>
+    <string name="filter_by_content_type">Nach Inhaltsart filtern</string>
+    <string name="assets_outside_albums">Bilder außerhalb von Alben</string>
+    <string name="assets_outside_albums_desc">Reihenfolge der Bilder außerhalb von Alben festlegen</string>
+    <string name="enable_debug_mode">Fehlersuche einschalten</string>
+    <string name="enable_debug_mode_desc">Einschalten, wenn etwas nicht funktioniert.</string>
+    <string name="load_selected_item_as_background">Auswahl als Hintergrund</string>
+    <string name="load_selected_item_as_background_desc">Das gerade gewählte Bild oder Album als Hintergrund zeigen</string>
+    <string name="user_id">Benutzer-ID</string>
+    <string name="user_id_desc">Deine Benutzer-ID, wird für die Fehlersuche gebraucht</string>
+    <string name="seasonal_photos_years_back">„An diesem Tag“: Jahre zurück</string>
+    <string name="seasonal_photos_years_back_desc">Wie viele Jahre zurück nach Fotos aus derselben Jahreszeit gesucht wird</string>
+    <string name="seasonal_photos_period_days">„An diesem Tag“: Zeitraum in Tagen</string>
+    <string name="recent_photos_months_back">Neueste Fotos: Monate zurück</string>
+    <string name="excluded_albums">Ausgeschlossene Alben</string>
+    <string name="excluded_albums_desc">Bilder aus bestimmten Alben bei Zufall und „An diesem Tag“ weglassen</string>
+
+    <!-- Preference screens and categories -->
+    <string name="view_settings">Ansicht</string>
+    <string name="display">Darstellung</string>
+    <string name="display_desc">Wie Fotos und Videos angezeigt werden</string>
+    <string name="effects">Effekte</string>
+    <string name="effects_desc">Zoom, Schwenk und Zuschnitt</string>
+    <string name="content">Inhalt</string>
+    <string name="content_desc">Welche Inhalte gezeigt werden</string>
+    <string name="general">Allgemein</string>
+    <string name="general_desc">Allgemeine Einstellungen</string>
+    <string name="ordering">Sortierung</string>
+    <string name="slideshow">Diashow</string>
+    <string name="other">Sonstiges</string>
+    <string name="screensaver_settings">Bildschirmschoner</string>
+    <string name="debug_settings">Fehlersuche</string>
+    <string name="settings_for">Einstellungen für %1$s</string>
+    <string name="filtering">Filter</string>
+
+    <!-- Home screen channels -->
+    <string name="home_screen_channels">Kanäle auf dem Startbildschirm</string>
+    <string name="home_screen_channels_settings">Einstellungen für Startbildschirm-Kanäle</string>
+    <string name="channel_recent_photos">Neueste Fotos</string>
+    <string name="enable_home_screen_channels">Kanäle auf dem Startbildschirm zeigen</string>
+    <string name="enable_home_screen_channels_desc">Neueste Fotos und die unten gewählten Alben als Reihen auf dem Startbildschirm zeigen</string>
+    <string name="set_albums_home_screen_channels">Alben als Kanäle</string>
+    <string name="set_albums_home_screen_channels_desc">Jedes gewählte Album erscheint als eigene Reihe auf dem Startbildschirm</string>
+    <string name="home_screen_channels_refresh_now">Jetzt aktualisieren</string>
+    <string name="home_screen_channels_refresh_now_desc">Kanäle auf dem Startbildschirm sofort abgleichen, statt auf die nächste automatische Aktualisierung zu warten</string>
+    <string name="home_screen_channel_error">Für dieses Album ließ sich kein Kanal auf dem Startbildschirm anlegen</string>
+
+    <!-- Auth step 1 -->
+    <string name="auth_sign_in_by_api_key">Mit API-Schlüssel anmelden</string>
+    <string name="auth_sign_in_by_api_key_desc">Mit deinem API-Schlüssel bei deinem Immich-Server anmelden.</string>
+    <string name="auth_sign_in_by_phone">Mit dem Handy anmelden</string>
+    <string name="auth_sign_in_by_phone_desc">Durch Scannen eines QR-Codes mit dem Handy anmelden. Achtung: Das geht nur, wenn dein Immich-Server aus dem Internet erreichbar ist, nicht bei lokalen Adressen im Heimnetz.</string>
+    <string name="auth_demo_mode">Demo</string>
+    <string name="auth_demo_mode_desc">Bei einem Immich-Demoserver anmelden.</string>
+
+    <!-- Auth step 2 (GuidedStep) -->
+    <string name="login_immich_description">Bei deinem Immich-Server anmelden oder die Demo ausprobieren.</string>
+    <string name="server_url_hint">Server-Adresse (http[s]://…)</string>
+    <string name="disable_ssl_verification">SSL-Prüfung abschalten</string>
+    <string name="disable_ssl_verification_desc">Nur nutzen, wenn es Probleme mit selbst signierten Zertifikaten gibt!</string>
+    <string name="debug_mode">Fehlersuche</string>
+    <string name="debug_mode_desc">Einschalten, wenn die Immich-Daten nicht geladen werden.</string>
+    <string name="submit">Absenden</string>
+    <string name="enter_server_url">Bitte eine Server-Adresse eingeben (https://…)</string>
+    <string name="enter_api_key">Bitte einen API-Schlüssel eingeben. Falls du ihn schon eingegeben hast: Feld noch einmal markieren und OK drücken, nicht Zurück.</string>
+    <string name="enter_valid_server_url">Bitte eine gültige Server-Adresse eingeben (https://…)</string>
+
+    <!-- Auth by phone -->
+    <string name="or_enter_code_on_auth_url">Oder den Code %1$s auf %2$s eingeben</string>
+    <string name="auth_timeout_recreating_qr">Die Anmeldung hat zu lange gedauert, neuer QR-Code wird erstellt.</string>
+    <string name="invalid_server_url_or_api_key">Server-Adresse oder API-Schlüssel ungültig, bitte noch einmal scannen!</string>
+    <string name="could_not_fetch_qr">QR-Code konnte nicht geladen werden: %1$s</string>
+    <string name="could_not_fetch_qr_short">QR-Code konnte nicht geladen werden</string>
+    <string name="could_not_load_assets">Bilder konnten nicht von Immich geladen werden</string>
+
+    <!-- Albums ordering -->
+    <string name="albums_order_asset_count">Anzahl der Bilder</string>
+
+    <!-- Donate -->
+    <string name="donation_title">Spende</string>
+    <string name="donation_subtitle">Die Entwicklung dieser App macht viel Arbeit. Wenn du dich bedanken möchtest, kannst du auf einem dieser Wege spenden.</string>
+    <string name="donation_exhausted">Du hast alle Spendenmöglichkeiten genutzt, danke!</string>
+    <string name="donation_init_failed">Spendendienst konnte nicht gestartet werden, tut mir leid!</string>
+
+    <!-- Ordering -->
+    <string name="order_alphabetically_az">Alphabetisch (A–Z)</string>
+    <string name="order_alphabetically_za">Alphabetisch (Z–A)</string>
+    <string name="order_newest_oldest">Neueste zuerst</string>
+    <string name="order_oldest_newest">Älteste zuerst</string>
+    <string name="order_last_updated">Zuletzt geändert</string>
+    <string name="order_least_updated">Am längsten nicht geändert</string>
+
+    <!-- Interval titles -->
+    <string name="interval_1_second">1 Sekunde</string>
+    <string name="interval_2_seconds">2 Sekunden</string>
+    <string name="interval_3_seconds">3 Sekunden</string>
+    <string name="interval_4_seconds">4 Sekunden</string>
+    <string name="interval_5_seconds">5 Sekunden</string>
+    <string name="interval_6_seconds">6 Sekunden</string>
+    <string name="interval_7_seconds">7 Sekunden</string>
+    <string name="interval_8_seconds">8 Sekunden</string>
+    <string name="interval_9_seconds">9 Sekunden</string>
+    <string name="interval_10_seconds">10 Sekunden</string>
+    <string name="interval_20_seconds">20 Sekunden</string>
+    <string name="interval_30_seconds">30 Sekunden</string>
+    <string name="interval_1_minute">1 Minute</string>
+    <string name="interval_3_minutes">3 Minuten</string>
+    <string name="interval_5_minutes">5 Minuten</string>
+    <string name="interval_10_minutes">10 Minuten</string>
+
+    <!-- Content type filter -->
+    <string name="content_type_all">Alle</string>
+    <string name="content_type_image">Fotos</string>
+    <string name="content_type_video">Videos</string>
+
+    <!-- Metadata alignment -->
+    <string name="left">Links</string>
+    <string name="right">Rechts</string>
+
+
+    <string name="already_added_metadata">Du hast schon alle möglichen Bildinfos hinzugefügt</string>
+    <string name="no_items_to_play">Nichts zum Abspielen da</string>
+    <string name="no_assets_for_screensaver">Für den Bildschirmschoner gibt es keine Bilder. Bitte in den Einstellungen eine andere Art wählen</string>
+    <string name="edit_metadata_title">Bildinfos bearbeiten</string>
+    <string name="meta_data_type_dialog_title">Art</string>
+    <string name="meta_data_type_desc">Art der Bildinfo</string>
+    <string name="meta_data_type_title">Art der Bildinfo</string>
+    <string name="meta_data_order_dialog_title">Reihenfolge</string>
+    <string name="meta_data_order_desc">Reihenfolge der Bildinfos</string>
+    <string name="meta_data_order_title">Reihenfolge der Bildinfos</string>
+    <string name="meta_data_font_size_title">Schriftgröße</string>
+    <string name="meta_data_font_size_dialog_title">Schriftgröße</string>
+    <string name="meta_data_padding_title">Abstand</string>
+    <string name="meta_data_padding_dialog_title">Abstand über und unter dem Eintrag</string>
+    <string name="meta_data_delete_desc">Eintrag löschen</string>
+    <string name="meta_data_save_desc">Eintrag speichern</string>
+    <string name="favorite_added">Zu Favoriten hinzugefügt</string>
+    <string name="favorite_removed">Aus Favoriten entfernt</string>
+    <string name="favorite_add_failed">Hinzufügen zu Favoriten fehlgeschlagen</string>
+    <string name="favorite_remove_failed">Entfernen aus Favoriten fehlgeschlagen</string>
+</resources>

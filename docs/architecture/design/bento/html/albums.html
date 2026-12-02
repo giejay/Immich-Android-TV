@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bento — Albums</title>
+</head>
+<body>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffffff}a:hover{color:#e6ffb0}
+.ph{background-repeat:no-repeat;background-color:#1a1e24}
+.mtn{background-image:url(../../../../../screenshots/picture-view.png);background-size:115% 114.9%;background-position:36% 100%}
+.hat169{background-image:url(../../../../../screenshots/screensaver-portrait.png);background-size:222.2% 222.2%;background-position:4.5% 13.5%}
+.hood169{background-image:url(../../../../../screenshots/screensaver-portrait.png);background-size:307.2% 306.8%;background-position:87.6% 27.5%}
+.paint169{background-image:url(../../../../../screenshots/photos.png);background-size:466% 465.5%;background-position:39% 39.4%}
+.old169{background-image:url(../../../../../screenshots/photos.png);background-size:466% 465.5%;background-position:67.4% 39.4%}
+.dark169{background-image:url(../../../../../screenshots/photos.png);background-size:466% 465.5%;background-position:95.8% 39.4%}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0}
+.ri{width:72px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center}
+.chip{height:52px;padding:0 24px;border-radius:999px;font-size:20px;color:#B5BDCB;background:#15191F}
+.card{display:flex;flex-direction:column;gap:14px;width:404px}
+.thumb{width:404px;height:227px;border-radius:24px;position:relative}
+.nm{font-size:22px;font-weight:500}
+.mt{font-size:18px;color:#8A94A6;margin-top:4px}
+.badge{position:absolute;top:14px;right:14px;height:34px;padding:0 12px;border-radius:999px;background:rgba(11,13,16,.72);font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px}
+</style>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0B0D10; color: #F2F4F7; font-family: 'Inter', system-ui, sans-serif">
+
+  <nav aria-label="Main" style="position: absolute; left: 32px; top: 40px; bottom: 40px; width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 10px; align-items: center">
+      <div style="width: 56px; height: 56px; border-radius: 18px; background: #C6F432; display: flex; align-items: center; justify-content: center; margin-bottom: 28px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><circle cx="9" cy="11" r="2"></circle><path d="M21 15l-5-5-8 8"></path></svg></div>
+      <button class="ri" aria-label="Home"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="5" rx="2"></rect><rect x="13" y="10" width="8" height="11" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect></svg></button>
+      <button class="ri" aria-label="Albums" style="background: rgba(198,244,50,.14)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg></button>
+      <button class="ri" aria-label="Photos"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-5-5L5 21"></path></svg></button>
+      <button class="ri" aria-label="People"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21a7 7 0 0 0-4-6.3"></path></svg></button>
+      <button class="ri" aria-label="Random"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></button>
+      <button class="ri" aria-label="Seasonal"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></button>
+      <button class="ri" aria-label="Folders"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button>
+    </div>
+    <button class="ri" aria-label="Settings"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg></button>
+  </nav>
+
+  <header style="position: absolute; top: 52px; left: 168px; right: 64px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em">Albums</h1>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; color: #8A94A6">49</span>
+    </div>
+    <button style="height: 56px; width: 380px; padding: 0 22px; border-radius: 999px; background: #15191F; display: flex; align-items: center; gap: 14px; font-size: 20px; color: #8A94A6">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      Search albums
+    </button>
+  </header>
+
+  <div style="position: absolute; top: 140px; left: 168px; right: 64px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; gap: 10px">
+      <button class="chip" style="background: #F2F4F7; color: #0B0D10; font-weight: 600">All</button>
+      <button class="chip">My albums · 46</button>
+      <button class="chip">Shared with me · 3</button>
+    </div>
+    <div style="display: flex; gap: 10px">
+      <button class="chip" style="display: flex; align-items: center; gap: 10px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B5BDCB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M6 12h12"></path><path d="M10 18h4"></path></svg>
+        Last updated
+      </button>
+      <button class="chip" aria-label="Grid view" style="width: 52px; padding: 0; display: flex; align-items: center; justify-content: center; background: #1A1F27"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2F4F7" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></button>
+    </div>
+  </div>
+
+  <main style="position: absolute; top: 232px; left: 168px; width: 1688px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 36px">
+    <div class="card">
+      <div class="thumb ph hat169" style="box-shadow: 0 0 0 4px #C6F432, 0 20px 50px rgba(0,0,0,.6)"></div>
+      <div><div class="nm" style="font-weight: 600">Portrait photos</div><div class="mt">3 items · updated today</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph mtn"><span class="badge">▶ 3</span></div>
+      <div><div class="nm">Hiking 2023</div><div class="mt">104 items · Jun 2023</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph paint169"><span class="badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2F4F7" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path></svg>Shared</span></div>
+      <div><div class="nm">Shared album</div><div class="mt">Shared by Sasha · 61 items</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph hood169"></div>
+      <div><div class="nm">Studio sessions</div><div class="mt">28 items · 2024</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph old169"></div>
+      <div><div class="nm">Album 48</div><div class="mt">12 items</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph dark169"></div>
+      <div><div class="nm">Faces of Lisbon</div><div class="mt">37 items · 2022</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph mtn"></div>
+      <div><div class="nm">Everyday 2024</div><div class="mt">212 items</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph hat169"></div>
+      <div><div class="nm">Album 46</div><div class="mt">9 items</div></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph paint169" style="opacity: .7"></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph hood169" style="opacity: .7"></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph old169" style="opacity: .7"></div>
+    </div>
+    <div class="card">
+      <div class="thumb ph dark169" style="opacity: .7"></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
