@@ -1,0 +1,55 @@
+package nl.giejay.android.tv.immich.home
+
+import arrow.core.Either
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import nl.giejay.android.tv.immich.api.ApiClient
+import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
+import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import javax.inject.Inject
+import javax.inject.Provider
+import javax.inject.Singleton
+
+private const val RECENT_HOME_LIMIT = 20
+
+@Singleton
+class ImmichHomeRepository @Inject constructor(
+    private val apiClientProvider: Provider<ApiClient>,
+    private val preferences: AppPreferences,
+) : HomeRepository {
+
+    override suspend fun loadHomeSnapshot(): Either<String, HomeSnapshot> {
+        if (!preferences.isLoggedIn()) {
+            return Either.Left("Not signed in")
+        }
+        val client = apiClientProvider.get()
+        return coroutineScope {
+            val memoriesDeferred = async { client.getMemories() }
+            val albumsDeferred = async { client.listAlbums() }
+            val peopleDeferred = async { client.listPeople() }
+            val recentDeferred = async {
+                client.recentAssets(page = 1, pageCount = RECENT_HOME_LIMIT, contentType = ContentType.ALL)
+            }
+
+            val memories = memoriesDeferred.await()
+            val albums = albumsDeferred.await()
+            val people = peopleDeferred.await()
+            val recent = recentDeferred.await()
+
+            val results = listOf(memories, albums, people, recent)
+            val firstError = results.firstNotNullOfOrNull { it.leftOrNull() }
+            if (results.all { it.isLeft() } && firstError != null) {
+                Either.Left(firstError)
+            } else {
+                Either.Right(
+                    HomeSnapshot(
+                        memories = memories.getOrNull().orEmpty(),
+                        albums = albums.getOrNull().orEmpty().sortedByDescending { it.updatedAt },
+                        people = people.getOrNull().orEmpty(),
+                        recentAssets = recent.getOrNull()?.assets.orEmpty(),
+                    ),
+                )
+            }
+        }
+    }
+}

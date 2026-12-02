@@ -233,7 +233,7 @@ Each phase is one or a few PRs and leaves the app shippable.
 2. **Compose foundation** *(done).* Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base
    components, Roborazzi baselines. First Compose screen: the overlay editor (self-contained,
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
-3. **Shell and home.** P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
+3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
    The Leanback home stays available as "Classic" until phase 4 is done.
 4. **Screens.** Albums, Album details, Folders, People, Photos/Random/Recent/Seasonal grids,
    Settings (a Compose renderer over the existing `PrefScreen` trees — exhaustive `when` over the

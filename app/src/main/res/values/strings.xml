@@ -329,12 +329,40 @@
     <string name="theme_bento">Bento</string>
     <string name="theme_ambient">Ambient</string>
     <string name="theme_gallery">Gallery</string>
+    <string name="theme_classic">Classic</string>
     <string name="accent_indigo">Indigo</string>
     <string name="accent_ocean">Ocean</string>
     <string name="accent_emerald">Emerald</string>
     <string name="accent_amber">Amber</string>
     <string name="accent_rose">Rose</string>
     <string name="accent_violet">Violet</string>
+
+    <!-- Shell, Home & Appearance -->
+    <string name="home_overview">Home</string>
+    <string name="memories">Memories</string>
+    <string name="on_this_day">On this day</string>
+    <string name="see_all">See all</string>
+    <string name="quick_access">Quick access</string>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_desc">Theme, accent color, navigation bar, and home sections</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_accent">Accent color</string>
+    <string name="appearance_nav_position">Navigation bar</string>
+    <string name="appearance_home_sections">Home sections</string>
+    <string name="appearance_reset_home">Reset sections to defaults</string>
+    <string name="nav_position_left">Left</string>
+    <string name="nav_position_top">Top</string>
+    <string name="nav_position_right">Right</string>
+    <string name="move_up">Up</string>
+    <string name="move_down">Down</string>
+    <string name="section_visible">Shown</string>
+    <string name="section_hidden">Hidden</string>
+    <string name="section_pinned">Always shown</string>
+    <string name="home_loading">Loading your library…</string>
+    <string name="home_error_title">Could not load Home</string>
+    <string name="home_empty_hero_title">Browse your library</string>
+    <string name="home_empty_hero_subtitle">Jump into your timeline, albums, and people</string>
+    <string name="album_item_count">%1$d items</string>
 
     <!-- Overlay Editor -->
     <string name="overlay_editor_title">Photo Overlay</string>

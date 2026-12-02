@@ -72,7 +72,7 @@ object BentoTheme {
 
     fun create(
         accent: AccentPreset = AccentPreset.INDIGO,
-        homeRenderer: HomeRenderer = HomeRenderer { _, _, _ -> },
+        homeRenderer: HomeRenderer = BentoHomeRenderer,
     ): AppTheme = AppTheme(
         id = ThemeId.BENTO,
         tokens = tokens(accent),

@@ -30,6 +30,7 @@ enum class ThemeId(@StringRes override val titleRes: Int) : EnumWithTitle {
     BENTO(R.string.theme_bento),
     AMBIENT(R.string.theme_ambient),
     GALLERY(R.string.theme_gallery),
+    CLASSIC(R.string.theme_classic),
 }
 
 @Serializable

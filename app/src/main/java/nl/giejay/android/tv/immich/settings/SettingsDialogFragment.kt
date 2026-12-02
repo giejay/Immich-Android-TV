@@ -39,6 +39,7 @@ class SettingsDialogFragment : DialogFragment() {
                     arguments = requireArguments()
                 }
             }
+            "appearance" -> AppearanceFragment()
             else -> {
                 val frag = PrefSettingsFragment()
                 frag.arguments = requireArguments()

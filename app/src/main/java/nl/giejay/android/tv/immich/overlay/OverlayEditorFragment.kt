@@ -11,12 +11,19 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
+import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
+import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class OverlayEditorFragment : Fragment() {
+
+    @Inject
+    lateinit var appPreferences: AppPreferences
 
     private val viewModel: OverlayEditorViewModel by viewModels()
 
@@ -35,7 +42,11 @@ class OverlayEditorFragment : Fragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
-                ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                val themeId by appPreferences.observe(APP_THEME)
+                    .collectAsStateWithLifecycle(initialValue = appPreferences.get(APP_THEME))
+                val accent by appPreferences.observe(ACCENT_COLOR)
+                    .collectAsStateWithLifecycle(initialValue = appPreferences.get(ACCENT_COLOR))
+                ImmichTvTheme(theme = ThemeRegistry.resolve(themeId, accent)) {
                     OverlayEditorScreen(
                         state = state,
                         onAction = viewModel::onAction,
