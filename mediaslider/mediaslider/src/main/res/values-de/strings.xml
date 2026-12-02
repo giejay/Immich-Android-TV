@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_name">Albumname</string>
+    <string name="camera">Kameramodell</string>
+    <string name="city">Ort</string>
+    <string name="clock">Uhr</string>
+    <string name="country">Land</string>
+    <string name="date">Datum</string>
+    <string name="time">Uhrzeit</string>
+    <string name="current_date">Heutiges Datum</string>
+    <string name="description">Beschreibung</string>
+    <string name="filename">Dateiname</string>
+    <string name="filepath">Dateipfad</string>
+    <string name="favorite">Favorit</string>
+    <string name="media_count">Anzahl</string>
+    <string name="image_controller_next">Weiter</string>
+    <string name="people">Personen</string>
+    <string name="image_controller_previous">Zurück</string>
+    <string name="slideshow">Diashow</string>
+
+    <string name="media_mute">Ton aus</string>
+    <string name="media_play">Abspielen</string>
+    <string name="media_pause">Pause</string>
+    <string name="open_in_external_player">In anderem Player öffnen</string>
+    <string name="no_external_player_found">Kein anderer Player gefunden</string>
+</resources>

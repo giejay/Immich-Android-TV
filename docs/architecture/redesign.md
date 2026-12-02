@@ -1,8 +1,9 @@
 # Redesign architecture plan
 
 Status: **accepted** — decisions recorded in [decisions/](decisions/) (0001–0004).
-Design reference: the "Immich TV — 2027 redesign concepts" canvas (Direction C, "Bento", is the first
-theme to build; Ambient (A) and Gallery (B) must be addable later without touching screens).
+Design reference: every Bento screen is in [design/bento/](design/bento/README.md) as a PNG plus
+its HTML source, with the design tokens. Direction C, "Bento", is the first theme to build; Ambient
+(A) and Gallery (B) must be addable later without touching screens.
 
 Engineering rules that apply to all of this live in [AGENTS.md](../../AGENTS.md).
 

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bento — Settings</title>
+</head>
+<body>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffffff}a:hover{color:#e6ffb0}
+.ph{background-repeat:no-repeat;background-color:#1a1e24}
+.hat45{background-image:url(../../../../../screenshots/screensaver-portrait.png);background-size:290.9% 130.9%;background-position:11.9% 0%}
+.hood45{background-image:url(../../../../../screenshots/screensaver-portrait.png);background-size:307.2% 138.3%;background-position:87.6% 20.1%}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0;text-align:left}
+.row{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:20px 28px;border-radius:20px;box-sizing:border-box;width:100%}
+.ttl{font-size:23px;font-weight:500}
+.sub{font-size:17px;color:#8A94A6;margin-top:4px}
+.sw{width:64px;height:36px;border-radius:999px;position:relative;flex:none}
+.knob{position:absolute;top:4px;width:28px;height:28px;border-radius:999px}
+.cat{display:flex;align-items:center;gap:16px;height:60px;padding:0 20px;border-radius:16px;font-size:21px;color:#B5BDCB;width:100%;box-sizing:border-box}
+</style>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0B0D10; color: #F2F4F7; font-family: 'Inter', system-ui, sans-serif">
+
+  <nav aria-label="Main" style="position: absolute; left: 32px; top: 40px; bottom: 40px; width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 10px; align-items: center">
+      <div style="width: 56px; height: 56px; border-radius: 18px; background: #C6F432; display: flex; align-items: center; justify-content: center; margin-bottom: 28px">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><circle cx="9" cy="11" r="2"></circle><path d="M21 15l-5-5-8 8"></path></svg>
+      </div>
+      <button aria-label="Home" style="width: 72px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="5" rx="2"></rect><rect x="13" y="10" width="8" height="11" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect></svg></button>
+      <button aria-label="Albums" style="width: 72px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg></button>
+      <button aria-label="Photos" style="width: 72px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-5-5L5 21"></path></svg></button>
+      <button aria-label="People" style="width: 72px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21a7 7 0 0 0-4-6.3"></path></svg></button>
+    </div>
+    <button aria-label="Settings" style="width: 72px; height: 64px; border-radius: 20px; background: rgba(198,244,50,.14); display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>
+    </button>
+  </nav>
+
+  <h1 style="position: absolute; top: 52px; left: 168px; margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em">Settings</h1>
+
+  <aside style="position: absolute; top: 160px; left: 168px; width: 360px; display: flex; flex-direction: column; gap: 6px">
+    <button class="cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Server &amp; account</button>
+    <button class="cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="5" rx="2"></rect><rect x="13" y="10" width="8" height="11" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect></svg>Appearance &amp; home</button>
+    <button class="cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Browsing &amp; order</button>
+    <button class="cat" style="background: #1A1F27; color: #F2F4F7; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M10 9.5v5l4-2.5z"></path></svg>Slideshow</button>
+    <button class="cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>Screensaver</button>
+    <button class="cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg>Advanced &amp; debug</button>
+    <div style="height: 1px; background: #1E242C; margin: 14px 20px"></div>
+    <button class="cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"></path></svg>Support the project</button>
+    <span style="font-size: 16px; color: #6B7586; padding: 16px 20px">Immich TV 3.0 · server v2.4.1</span>
+  </aside>
+
+  <section aria-label="Slideshow settings" style="position: absolute; top: 160px; left: 576px; width: 800px; display: flex; flex-direction: column; gap: 4px">
+    <div class="row">
+      <div><div class="ttl">Interval</div><div class="sub">Time each photo stays on screen</div></div>
+      <div style="display: flex; align-items: center; gap: 8px; background: #15191F; border-radius: 999px; padding: 6px">
+        <button aria-label="Decrease" style="width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 26px; text-align: center">−</button>
+        <span style="width: 64px; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600">8 s</span>
+        <button aria-label="Increase" style="width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 26px; text-align: center">+</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="ttl">Transition</div><div class="sub">How one photo hands over to the next</div></div>
+      <div style="display: flex; gap: 4px; background: #15191F; border-radius: 999px; padding: 6px">
+        <button style="height: 48px; padding: 0 22px; border-radius: 999px; background: #F2F4F7; color: #0B0D10; font-size: 19px; font-weight: 600">Fade</button>
+        <button style="height: 48px; padding: 0 22px; border-radius: 999px; font-size: 19px; color: #B5BDCB">Slide</button>
+        <button style="height: 48px; padding: 0 22px; border-radius: 999px; font-size: 19px; color: #B5BDCB">Ken Burns</button>
+      </div>
+    </div>
+
+    <span style="font-size: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6B7586; padding: 22px 28px 8px">Layout &amp; overlay</span>
+
+    <button class="row" aria-pressed="true" style="background: #1A1F27; box-shadow: 0 0 0 3px #C6F432">
+      <div><div class="ttl">Merge portrait photos</div><div class="sub">Show two portrait photos side by side</div></div>
+      <span class="sw" style="background: #C6F432"><span class="knob" style="right: 4px; background: #0B0D10"></span></span>
+    </button>
+    <button class="row" aria-pressed="true">
+      <div><div class="ttl">High-resolution thumbnails</div><div class="sub">Sharper, but loads slower on large libraries</div></div>
+      <span class="sw" style="background: #C6F432"><span class="knob" style="right: 4px; background: #0B0D10"></span></span>
+    </button>
+    <button class="row">
+      <div><div class="ttl">Photo overlay</div><div class="sub">Album · Place · Date · People · Clock · Counter</div></div>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 19px; color: #B5BDCB">Edit layout<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B5BDCB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></span>
+    </button>
+  </section>
+
+  <aside aria-label="Live preview" style="position: absolute; top: 160px; left: 1424px; width: 432px; display: flex; flex-direction: column; gap: 16px">
+    <span style="font-size: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6B7586">Live preview</span>
+    <div style="width: 432px; height: 243px; border-radius: 20px; background: #000000; position: relative; overflow: hidden; display: flex; justify-content: center; gap: 8px; padding: 10px 0; box-sizing: border-box">
+      <div class="ph hat45" style="width: 178px; height: 223px; border-radius: 6px"></div>
+      <div class="ph hood45" style="width: 178px; height: 223px; border-radius: 6px"></div>
+      <div style="position: absolute; left: 22px; bottom: 16px; font-size: 13px; line-height: 1.35; color: #ffffff">Portrait photos<br><span style="color: rgba(255,255,255,.75)">Fri 20 Dec 2024</span></div>
+    </div>
+    <p style="margin: 0; font-size: 18px; line-height: 1.5; color: #B5BDCB">Updates as you change options, so you can see what the slideshow will look like before you leave this screen.</p>
+    <div style="margin-top: 20px; padding: 22px 24px; border-radius: 20px; background: #15191F; display: flex; gap: 16px; align-items: center">
+      <span style="width: 44px; height: 44px; border-radius: 12px; background: #232932; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px; flex: none">OK</span>
+      <span style="font-size: 18px; color: #B5BDCB; line-height: 1.4">Press OK to toggle · ◀ to go back to categories</span>
+    </div>
+  </aside>
+</div>
+</body>
+</html>
