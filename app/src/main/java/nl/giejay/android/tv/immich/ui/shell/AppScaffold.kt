@@ -12,24 +12,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 
-private const val RAIL_WIDTH_DP = 216
-private const val DIVIDER_DP = 1
+private const val RAIL_WIDTH_DP = 64
+private const val BRAND_BOX_DP = 28
+private const val BRAND_ICON_DP = 15
+private const val NAV_BUTTON_WIDTH_DP = 40
+private const val NAV_BUTTON_HEIGHT_DP = 32
 
 @Composable
 fun AppScaffold(
@@ -48,35 +55,36 @@ fun AppScaffold(
     when (navPosition) {
         NavPosition.LEFT -> Row(modifier = rootModifier) {
             NavRail(destinations = destinations, selectedId = selectedId, onSelect = onSelect)
-            RailDivider()
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
         }
         NavPosition.RIGHT -> Row(modifier = rootModifier) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
-            RailDivider()
             NavRail(destinations = destinations, selectedId = selectedId, onSelect = onSelect)
         }
         NavPosition.TOP -> Column(modifier = rootModifier) {
             TopNavBar(destinations = destinations, selectedId = selectedId, onSelect = onSelect)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(DIVIDER_DP.dp)
-                    .background(ImmichTheme.colors.border),
-            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
         }
     }
 }
 
 @Composable
-private fun RailDivider() {
+private fun BrandBadge() {
+    val colors = ImmichTheme.colors
     Box(
         modifier = Modifier
-            .fillMaxHeight()
-            .width(DIVIDER_DP.dp)
-            .background(ImmichTheme.colors.border),
-    )
+            .size(BRAND_BOX_DP.dp)
+            .clip(ImmichTheme.shapes.chip)
+            .background(colors.accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_bento_brand),
+            contentDescription = stringResource(R.string.app_name),
+            tint = colors.onAccent,
+            modifier = Modifier.size(BRAND_ICON_DP.dp),
+        )
+    }
 }
 
 @Composable
@@ -87,33 +95,44 @@ private fun NavRail(
 ) {
     val spacing = ImmichTheme.spacing
     val components = ImmichTheme.components
+    val primary = destinations.filterNot { it.id == HomeSection.SETTINGS.name }
+    val settings = destinations.firstOrNull { it.id == HomeSection.SETTINGS.name }
+
     Column(
         modifier = Modifier
             .width(RAIL_WIDTH_DP.dp)
             .fillMaxHeight()
-            .background(ImmichTheme.colors.surface)
-            .padding(horizontal = spacing.md, vertical = spacing.screenVertical),
+            .padding(vertical = spacing.screenVertical),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = ImmichTheme.typography.title,
-            color = ImmichTheme.colors.onSurface,
-        )
+        BrandBadge()
         Spacer(modifier = Modifier.height(spacing.md))
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
             contentPadding = PaddingValues(vertical = spacing.xxs),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            items(destinations, key = { it.id }) { destination ->
+            items(primary, key = { it.id }) { destination ->
                 components.NavItem(
                     item = destination,
                     selected = destination.id == selectedId,
                     onClick = { onSelect(destination.id) },
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .size(width = NAV_BUTTON_WIDTH_DP.dp, height = NAV_BUTTON_HEIGHT_DP.dp)
                         .testTag("nav_item_${destination.id}"),
                 )
             }
+        }
+        if (settings != null) {
+            components.NavItem(
+                item = settings,
+                selected = settings.id == selectedId,
+                onClick = { onSelect(settings.id) },
+                modifier = Modifier
+                    .size(width = NAV_BUTTON_WIDTH_DP.dp, height = NAV_BUTTON_HEIGHT_DP.dp)
+                    .testTag("nav_item_${settings.id}"),
+            )
         }
     }
 }
@@ -129,16 +148,11 @@ private fun TopNavBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ImmichTheme.colors.surface)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.md),
+            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = ImmichTheme.typography.title,
-            color = ImmichTheme.colors.onSurface,
-        )
+        BrandBadge()
         LazyRow(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -148,7 +162,9 @@ private fun TopNavBar(
                     item = destination,
                     selected = destination.id == selectedId,
                     onClick = { onSelect(destination.id) },
-                    modifier = Modifier.testTag("nav_item_${destination.id}"),
+                    modifier = Modifier
+                        .height(NAV_BUTTON_HEIGHT_DP.dp)
+                        .testTag("nav_item_${destination.id}"),
                 )
             }
         }

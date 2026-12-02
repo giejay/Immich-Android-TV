@@ -24,19 +24,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
+import nl.giejay.android.tv.immich.ui.components.BentoSwitch
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvPillButton
-import nl.giejay.android.tv.immich.ui.components.TvToggleRow
+import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayVisibility
-import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.Readability
 import nl.giejay.mediaslider.overlay.TextScale
 
-private const val LEFT_PANE_WEIGHT = 0.46f
-private const val RIGHT_PANE_WEIGHT = 0.54f
+private const val LEFT_PANE_WEIGHT = 0.56f
+private const val RIGHT_PANE_WEIGHT = 0.44f
 
 @Composable
 fun OverlayEditorScreen(
@@ -86,16 +86,57 @@ private fun OverlayEditorHeader(
     onAction: (OverlayEditorAction) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
+    val colors = ImmichTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(
+                text = stringResource(R.string.overlay_breadcrumb),
+                style = ImmichTheme.typography.caption,
+                color = colors.muted,
+            )
+            Text(
+                text = stringResource(R.string.overlay_editor_title),
+                style = ImmichTheme.typography.display,
+                color = colors.onBackground,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = stringResource(R.string.overlay_editor_title),
-            style = ImmichTheme.typography.display,
-            color = ImmichTheme.colors.onBackground,
+            text = stringResource(R.string.overlay_layout_for),
+            style = ImmichTheme.typography.caption,
+            color = colors.muted,
         )
+        SegmentedTargetToggle(state = state, onAction = onAction)
+        if (state.screen == MetaDataScreen.SCREENSAVER) {
+            ScreensaverSameLayoutToggle(
+                checked = state.screensaverUsesSliderOverlay,
+                onToggle = { onAction(OverlayEditorAction.SetScreensaverUsesSliderOverlay(it)) },
+            )
+        }
+        TvPillButton(
+            label = stringResource(R.string.overlay_reset_defaults),
+            onClick = { onAction(OverlayEditorAction.ResetToDefaults) },
+        )
+    }
+}
+
+@Composable
+private fun SegmentedTargetToggle(
+    state: OverlayEditorUiState,
+    onAction: (OverlayEditorAction) -> Unit,
+) {
+    val spacing = ImmichTheme.spacing
+    Row(
+        modifier = Modifier
+            .clip(ImmichTheme.shapes.pill)
+            .background(ImmichTheme.colors.surface)
+            .padding(spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+    ) {
         TvChip(
             label = stringResource(R.string.overlay_target_slideshow),
             selected = state.screen == MetaDataScreen.VIEWER,
@@ -106,15 +147,37 @@ private fun OverlayEditorHeader(
             selected = state.screen == MetaDataScreen.SCREENSAVER,
             onClick = { onAction(OverlayEditorAction.SelectScreen(MetaDataScreen.SCREENSAVER)) },
         )
-        Spacer(modifier = Modifier.weight(1f))
-        TvPillButton(
-            label = stringResource(R.string.overlay_reset_defaults),
-            onClick = { onAction(OverlayEditorAction.ResetToDefaults) },
-        )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ScreensaverSameLayoutToggle(
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val spacing = ImmichTheme.spacing
+    val colors = ImmichTheme.colors
+    Row(
+        modifier = Modifier
+            .tvSelectable(
+                shape = ImmichTheme.shapes.pill,
+                selected = checked,
+                onClick = { onToggle(!checked) },
+            )
+            .background(colors.surface)
+            .padding(horizontal = spacing.sm, vertical = spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Text(
+            text = stringResource(R.string.screensaver_uses_slider_overlay),
+            style = ImmichTheme.typography.caption,
+            color = colors.muted,
+        )
+        BentoSwitch(checked = checked)
+    }
+}
+
 @Composable
 private fun OverlayLeftPane(
     state: OverlayEditorUiState,
@@ -122,84 +185,65 @@ private fun OverlayLeftPane(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
-    LazyColumn(
+    Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        item {
-            Text(
-                text = stringResource(R.string.overlay_preview_label),
-                style = ImmichTheme.typography.label,
-                color = ImmichTheme.colors.muted,
-            )
-            Spacer(modifier = Modifier.height(spacing.xs))
-            OverlayPreviewCanvas(
-                layout = state.layout,
-                selectedZone = state.selectedZone,
-                modifier = Modifier.testTag("overlay_preview_canvas"),
-            )
-        }
-        item {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                OverlayZone.entries.forEach { zone ->
-                    TvChip(
-                        label = stringResource(zone.labelRes()),
-                        selected = zone == state.selectedZone,
-                        onClick = { onAction(OverlayEditorAction.SelectZone(zone)) },
-                    )
-                }
-            }
-        }
-        item {
-            OverlayStyleSelectors(state = state, onAction = onAction)
-        }
+        OverlayPreviewCanvas(
+            layout = state.layout,
+            selectedZone = state.selectedZone,
+            onSelectZone = { onAction(OverlayEditorAction.SelectZone(it)) },
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag("overlay_preview_canvas"),
+        )
+        OverlayStyleBar(state = state, onAction = onAction)
+        Text(
+            text = stringResource(R.string.overlay_hint_bar),
+            style = ImmichTheme.typography.caption,
+            color = ImmichTheme.colors.muted,
+        )
     }
 }
 
 @Composable
-private fun OverlayStyleSelectors(
+private fun OverlayStyleBar(
     state: OverlayEditorUiState,
     onAction: (OverlayEditorAction) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm)) {
-        ChipSelectorRow(
-            label = stringResource(R.string.overlay_scale_label),
+    val spacing = ImmichTheme.spacing
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.lg),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        SegmentedStyleGroup(
+            label = stringResource(R.string.overlay_scale_label).uppercase(),
             options = TextScale.entries,
             selected = state.layout.textScale,
             labelProvider = { stringResource(it.labelRes()) },
             onSelect = { onAction(OverlayEditorAction.SetTextScale(it)) },
         )
-        ChipSelectorRow(
-            label = stringResource(R.string.overlay_readability_label),
+        SegmentedStyleGroup(
+            label = stringResource(R.string.overlay_readability_label).uppercase(),
             options = Readability.entries,
             selected = state.layout.readability,
             labelProvider = { stringResource(it.labelRes()) },
             onSelect = { onAction(OverlayEditorAction.SetReadability(it)) },
         )
-        ChipSelectorRow(
-            label = stringResource(R.string.overlay_visibility_label),
+        SegmentedStyleGroup(
+            label = stringResource(R.string.overlay_visibility_label).uppercase(),
             options = OverlayVisibility.entries,
             selected = state.layout.visibility,
             labelProvider = { stringResource(it.labelRes()) },
             onSelect = { onAction(OverlayEditorAction.SetVisibility(it)) },
         )
-        if (state.screen == MetaDataScreen.SCREENSAVER) {
-            TvToggleRow(
-                title = stringResource(R.string.screensaver_uses_slider_overlay),
-                summary = stringResource(R.string.screensaver_uses_slider_overlay_desc),
-                checked = state.screensaverUsesSliderOverlay,
-                onToggle = { onAction(OverlayEditorAction.SetScreensaverUsesSliderOverlay(it)) },
-            )
-        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> ChipSelectorRow(
+private fun <T> SegmentedStyleGroup(
     label: String,
     options: List<T>,
     selected: T,
@@ -207,15 +251,18 @@ private fun <T> ChipSelectorRow(
     onSelect: (T) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
         Text(
             text = label,
             style = ImmichTheme.typography.caption,
             color = ImmichTheme.colors.muted,
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        Row(
+            modifier = Modifier
+                .clip(ImmichTheme.shapes.pill)
+                .background(ImmichTheme.colors.surface)
+                .padding(spacing.xxs),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
             options.forEach { option ->
                 TvChip(
@@ -247,11 +294,22 @@ private fun OverlayRightPane(
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         item {
-            Text(
-                text = stringResource(R.string.overlay_fields_in_zone, stringResource(state.selectedZone.labelRes())),
-                style = ImmichTheme.typography.title,
-                color = colors.onBackground,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = stringResource(state.selectedZone.labelRes()),
+                    style = ImmichTheme.typography.title,
+                    color = colors.onBackground,
+                )
+                Text(
+                    text = stringResource(R.string.overlay_fields_count, fields.size),
+                    style = ImmichTheme.typography.caption,
+                    color = colors.muted,
+                )
+            }
         }
         if (fields.isEmpty()) {
             item {
@@ -310,9 +368,9 @@ private fun AvailableFieldsSection(
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
         Spacer(modifier = Modifier.height(spacing.sm))
         Text(
-            text = stringResource(R.string.overlay_available_fields),
-            style = ImmichTheme.typography.title,
-            color = ImmichTheme.colors.onBackground,
+            text = stringResource(R.string.overlay_available_fields).uppercase(),
+            style = ImmichTheme.typography.caption,
+            color = ImmichTheme.colors.muted,
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(spacing.xs),

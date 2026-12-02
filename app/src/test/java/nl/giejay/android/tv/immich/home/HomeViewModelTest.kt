@@ -63,6 +63,7 @@ class HomeViewModelTest {
             albums = listOf(album),
             people = listOf(person),
             recentAssets = listOf(asset),
+            folderPaths = listOf("/library/2025", "/library/2024"),
         )
     }
 

@@ -18,17 +18,23 @@ import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.HomeSectionState
 import nl.giejay.android.tv.immich.ui.theme.MediaCardModel
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5000L
 private const val HOME_CARD_LIMIT = 15
-private const val HOME_PEOPLE_LIMIT = 18
+private const val HOME_PEOPLE_LIMIT = 4
+private const val RANDOM_BACKDROP_OFFSET = 1
+private const val SEASONAL_BACKDROP_OFFSET = 2
 
 private data class AppearanceSettings(
     val themeId: ThemeId,
@@ -78,7 +84,13 @@ class HomeViewModel @Inject constructor(
             navPosition = appearance.navPosition,
             destinations = destinations,
             selectedDestinationId = selectedId,
-            sections = buildHomeSections(appearance.layout, content.snapshot, preferences.hostName),
+            sections = buildHomeSections(
+                layout = appearance.layout,
+                snapshot = content.snapshot,
+                hostName = preferences.hostName,
+                screensaverIntervalSec = preferences.get(SCREENSAVER_INTERVAL),
+            ),
+            clockLabel = formatHeaderClock(),
             isLoading = content.isLoading,
             errorMessage = content.errorMessage,
         )
@@ -134,6 +146,12 @@ class HomeViewModel @Inject constructor(
     fun recentAssets(): List<Asset> = contentState.value.snapshot.recentAssets
 }
 
+private fun formatHeaderClock(): String {
+    val now = LocalDateTime.now()
+    val formatter = DateTimeFormatter.ofPattern("HH:mm · EEE d MMM", Locale.getDefault())
+    return now.format(formatter)
+}
+
 private fun buildDestinations(layout: List<HomeSectionSetting>): List<NavDestination> {
     val visibleSections = layout
         .filter { (it.visible || !it.section.canHide) && it.section.isNavDestination }
@@ -150,6 +168,7 @@ private fun buildHomeSections(
     layout: List<HomeSectionSetting>,
     snapshot: HomeSnapshot,
     hostName: String,
+    screensaverIntervalSec: Int,
 ): List<HomeSectionState> =
     layout
         .filter { it.visible || !it.section.canHide }
@@ -159,6 +178,26 @@ private fun buildHomeSections(
                 HomeSection.ALBUMS -> buildAlbumsSection(snapshot, hostName)
                 HomeSection.PEOPLE -> buildPeopleSection(snapshot, hostName)
                 HomeSection.RECENT -> buildRecentSection(snapshot.recentAssets, hostName)
+                HomeSection.RANDOM -> buildBackdropSection(
+                    HomeSection.RANDOM,
+                    snapshot.recentAssets.getOrNull(RANDOM_BACKDROP_OFFSET),
+                    hostName,
+                )
+                HomeSection.SEASONAL -> buildBackdropSection(
+                    HomeSection.SEASONAL,
+                    snapshot.recentAssets.getOrNull(SEASONAL_BACKDROP_OFFSET) ?: snapshot.recentAssets.firstOrNull(),
+                    hostName,
+                )
+                HomeSection.FOLDERS -> HomeSectionState(
+                    sectionId = HomeSection.FOLDERS.name,
+                    titleRes = HomeSection.FOLDERS.titleRes,
+                    subtitle = snapshot.folderPaths.joinToString("\n").ifBlank { null },
+                )
+                HomeSection.SETTINGS -> HomeSectionState(
+                    sectionId = HomeSection.SETTINGS.name,
+                    titleRes = HomeSection.SETTINGS.titleRes,
+                    subtitle = screensaverIntervalSec.toString(),
+                )
                 else -> HomeSectionState(
                     sectionId = entry.section.name,
                     titleRes = entry.section.titleRes,
@@ -173,11 +212,14 @@ private fun buildMemoriesSection(
     val cards = memories
         .filter { it.assets.isNotEmpty() }
         .map { memory ->
+            val firstAsset = memory.assets.first()
+            val placeTitle = firstAsset.exifInfo?.city ?: memory.data.year.toString()
             MediaCardModel(
                 id = memory.id,
-                title = memory.data.year.toString(),
-                badge = memory.assets.size.toString(),
-                thumbnailUrl = assetThumbnailUrl(hostName, memory.assets.first().id),
+                title = placeTitle,
+                subtitle = memory.assets.size.toString(),
+                badge = memory.data.year.toString(),
+                thumbnailUrl = assetThumbnailUrl(hostName, firstAsset.id),
             )
         }
     if (cards.isEmpty()) return null
@@ -203,6 +245,7 @@ private fun buildAlbumsSection(
     return HomeSectionState(
         sectionId = HomeSection.ALBUMS.name,
         titleRes = HomeSection.ALBUMS.titleRes,
+        subtitle = snapshot.albums.size.toString(),
         cards = cards,
     )
 }
@@ -221,6 +264,7 @@ private fun buildPeopleSection(
     return HomeSectionState(
         sectionId = HomeSection.PEOPLE.name,
         titleRes = HomeSection.PEOPLE.titleRes,
+        subtitle = snapshot.people.size.toString(),
         people = people,
     )
 }
@@ -242,7 +286,27 @@ private fun buildRecentSection(
     return HomeSectionState(
         sectionId = HomeSection.RECENT.name,
         titleRes = HomeSection.RECENT.titleRes,
+        subtitle = assets.size.toString(),
         cards = cards,
+    )
+}
+
+private fun buildBackdropSection(
+    section: HomeSection,
+    asset: Asset?,
+    hostName: String,
+): HomeSectionState {
+    val card = asset?.let {
+        MediaCardModel(
+            id = it.id,
+            title = it.originalFileName.orEmpty(),
+            thumbnailUrl = assetThumbnailUrl(hostName, it.id),
+        )
+    }
+    return HomeSectionState(
+        sectionId = section.name,
+        titleRes = section.titleRes,
+        cards = listOfNotNull(card),
     )
 }
 

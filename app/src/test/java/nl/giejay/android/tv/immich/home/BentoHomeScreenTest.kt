@@ -6,12 +6,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.settings.AppearanceAction
-import nl.giejay.android.tv.immich.settings.AppearanceScreen
 import nl.giejay.android.tv.immich.settings.AppearanceUiState
+import nl.giejay.android.tv.immich.settings.SettingsHubScreen
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
@@ -22,7 +22,6 @@ import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
-import nl.giejay.android.tv.immich.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,52 +38,82 @@ class BentoHomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun fixtureUiState(navPosition: NavPosition = NavPosition.LEFT): HomeUiState {
-        val destinations = listOf(
-            NavDestination(HOME_OVERVIEW_ID, R.string.home_overview),
-            NavDestination(HomeSection.TIMELINE.name, R.string.timeline),
-            NavDestination(HomeSection.ALBUMS.name, R.string.albums),
-            NavDestination(HomeSection.PEOPLE.name, R.string.people),
-            NavDestination(HomeSection.RECENT.name, R.string.recent),
-            NavDestination(HomeSection.SETTINGS.name, R.string.settings),
-        )
-        val sections = listOf(
-            HomeSectionState(
-                sectionId = HomeSection.MEMORIES.name,
-                titleRes = HomeSection.MEMORIES.titleRes,
-                cards = listOf(MediaCardModel(id = "m1", title = "4 years ago · 2022", subtitle = "8 highlights")),
-            ),
-            HomeSectionState(sectionId = HomeSection.TIMELINE.name, titleRes = HomeSection.TIMELINE.titleRes),
-            HomeSectionState(sectionId = HomeSection.PHOTOS.name, titleRes = HomeSection.PHOTOS.titleRes),
-            HomeSectionState(sectionId = HomeSection.RANDOM.name, titleRes = HomeSection.RANDOM.titleRes),
-            HomeSectionState(
-                sectionId = HomeSection.ALBUMS.name,
-                titleRes = HomeSection.ALBUMS.titleRes,
-                cards = listOf(
-                    MediaCardModel(id = "a1", title = "Alps Trip", badge = "24"),
-                    MediaCardModel(id = "a2", title = "Kyoto Autumn", badge = "61"),
-                ),
-            ),
-            HomeSectionState(
-                sectionId = HomeSection.PEOPLE.name,
-                titleRes = HomeSection.PEOPLE.titleRes,
-                people = listOf(
-                    PersonModel(id = "p1", name = "Alex"),
-                    PersonModel(id = "p2", name = "Maya"),
-                ),
-            ),
-            HomeSectionState(sectionId = HomeSection.SETTINGS.name, titleRes = HomeSection.SETTINGS.titleRes),
-        )
-        return HomeUiState(
+    private fun fixtureUiState(navPosition: NavPosition = NavPosition.LEFT): HomeUiState =
+        HomeUiState(
             themeId = ThemeId.BENTO,
-            accent = AccentPreset.INDIGO,
+            accent = AccentPreset.LIME,
             navPosition = navPosition,
-            destinations = destinations,
+            destinations = fixtureDestinations(),
             selectedDestinationId = HOME_OVERVIEW_ID,
-            sections = sections,
+            sections = fixtureSections(),
+            clockLabel = "20:41 · Mon 30 Nov",
             isLoading = false,
         )
-    }
+
+    private fun fixtureDestinations(): List<NavDestination> = listOf(
+        NavDestination(HOME_OVERVIEW_ID, R.string.home_overview),
+        NavDestination(HomeSection.ALBUMS.name, R.string.albums),
+        NavDestination(HomeSection.PHOTOS.name, R.string.photos),
+        NavDestination(HomeSection.PEOPLE.name, R.string.people),
+        NavDestination(HomeSection.RANDOM.name, R.string.random),
+        NavDestination(HomeSection.SEASONAL.name, R.string.seasonal),
+        NavDestination(HomeSection.FOLDERS.name, R.string.folders),
+        NavDestination(HomeSection.SETTINGS.name, R.string.settings),
+    )
+
+    private fun fixtureSections(): List<HomeSectionState> = listOf(
+        HomeSectionState(
+            sectionId = HomeSection.MEMORIES.name,
+            titleRes = HomeSection.MEMORIES.titleRes,
+            cards = listOf(
+                MediaCardModel(
+                    id = "m1",
+                    title = "Summit day, Longs Peak",
+                    subtitle = "104 photos",
+                    badge = "3 years ago today",
+                ),
+            ),
+        ),
+        HomeSectionState(
+            sectionId = HomeSection.PEOPLE.name,
+            titleRes = HomeSection.PEOPLE.titleRes,
+            subtitle = "12",
+            people = listOf(
+                PersonModel(id = "p1", name = "Gerard"),
+                PersonModel(id = "p2", name = "Rachelle"),
+                PersonModel(id = "p3", name = "Sasha"),
+                PersonModel(id = "p4", name = "Maya"),
+            ),
+        ),
+        HomeSectionState(sectionId = HomeSection.RANDOM.name, titleRes = HomeSection.RANDOM.titleRes),
+        HomeSectionState(sectionId = HomeSection.SEASONAL.name, titleRes = HomeSection.SEASONAL.titleRes),
+        HomeSectionState(
+            sectionId = HomeSection.ALBUMS.name,
+            titleRes = HomeSection.ALBUMS.titleRes,
+            subtitle = "49",
+            cards = listOf(MediaCardModel(id = "a1", title = "Alps Trip", badge = "24")),
+        ),
+        HomeSectionState(
+            sectionId = HomeSection.RECENT.name,
+            titleRes = HomeSection.RECENT.titleRes,
+            subtitle = "48",
+            cards = listOf(
+                MediaCardModel(id = "r1", title = "Coast"),
+                MediaCardModel(id = "r2", title = "Peak"),
+                MediaCardModel(id = "r3", title = "City"),
+            ),
+        ),
+        HomeSectionState(
+            sectionId = HomeSection.FOLDERS.name,
+            titleRes = HomeSection.FOLDERS.titleRes,
+            subtitle = "/library/2025\n/library/2024\n/phone/camera",
+        ),
+        HomeSectionState(
+            sectionId = HomeSection.SETTINGS.name,
+            titleRes = HomeSection.SETTINGS.titleRes,
+            subtitle = "10",
+        ),
+    )
 
     @Test
     fun bentoHomeLeftNavRendersAndDispatchesActions() {
@@ -105,20 +134,25 @@ class BentoHomeScreenTest {
 
         composeRule.onNodeWithTag("app_scaffold_left").assertIsDisplayed()
         composeRule.onNodeWithTag("bento_hero_tile").assertIsDisplayed()
-        composeRule.onNodeWithTag("bento_quick_${HomeSection.TIMELINE.name}").assertIsDisplayed()
-        composeRule.onNodeWithText("Home").assertIsDisplayed()
-        composeRule.onNodeWithText("Alps Trip").assertIsDisplayed()
+        composeRule.onNodeWithText("Tonight").assertIsDisplayed()
+        composeRule.onNodeWithText("Summit day, Longs Peak").assertIsDisplayed()
+        composeRule.onNodeWithText("49").assertIsDisplayed()
+        composeRule.onNodeWithText("/library/2025").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Alps Trip").performClick()
+        composeRule.onNodeWithTag("bento_hero_tile").performClick()
+        composeRule.onNodeWithTag("bento_tile_${HomeSection.ALBUMS.name}").performClick()
         composeRule.onNodeWithTag("nav_item_${HomeSection.ALBUMS.name}").performClick()
 
-        assertThat(dispatchedActions.first()).isInstanceOf(HomeAction.OpenCard::class.java)
+        assertThat(dispatchedActions).containsExactly(
+            HomeAction.OpenCard(
+                HomeSection.MEMORIES.name,
+                state.sections.first().cards.first(),
+            ),
+            HomeAction.OpenSection(HomeSection.ALBUMS.name),
+        ).inOrder()
         assertThat(selectedNav).containsExactly(HomeSection.ALBUMS.name)
 
         composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_home_left.png"))
-
-        composeRule.onNodeWithTag("bento_home_feed").performScrollToKey(HomeSection.PEOPLE.name)
-        composeRule.onNodeWithText("Alex").assertIsDisplayed()
     }
 
     @Test
@@ -160,30 +194,32 @@ class BentoHomeScreenTest {
         val recordedActions = mutableListOf<AppearanceAction>()
         val state = AppearanceUiState(
             themeId = ThemeId.BENTO,
-            accent = AccentPreset.INDIGO,
+            accent = AccentPreset.LIME,
             navPosition = NavPosition.LEFT,
             sections = HomeLayoutDefaults.defaultLayout(),
         )
 
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
-                AppearanceScreen(
-                    state = state,
-                    onAction = { recordedActions.add(it) },
+                SettingsHubScreen(
+                    appearanceState = state,
+                    onAppearanceAction = { recordedActions.add(it) },
+                    onSelectCategory = {},
                 )
             }
         }
 
-        composeRule.onNodeWithText("Appearance").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_hub_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Appearance & home").assertIsDisplayed()
         composeRule.onNodeWithText("Bento").assertIsDisplayed()
         composeRule.onNodeWithText("Classic").assertIsDisplayed()
-        composeRule.onNodeWithText("Left").assertIsDisplayed()
-        composeRule.onNodeWithText("Top").assertIsDisplayed()
-        composeRule.onNodeWithText("Right").assertIsDisplayed()
+        composeRule.onNodeWithText("Left rail").assertIsDisplayed()
+        composeRule.onNodeWithText("Top bar").assertIsDisplayed()
+        composeRule.onNodeWithText("Right rail").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Classic").performClick()
-        composeRule.onNodeWithText("Emerald").performClick()
-        composeRule.onNodeWithText("Top").performClick()
+        composeRule.onNodeWithTag("appearance_theme_${ThemeId.CLASSIC.name}").performClick()
+        composeRule.onNodeWithTag("appearance_accent_${AccentPreset.EMERALD.name}").performClick()
+        composeRule.onNodeWithTag("appearance_nav_${NavPosition.TOP.name}").performClick()
 
         assertThat(recordedActions).containsExactly(
             AppearanceAction.SelectTheme(ThemeId.CLASSIC),

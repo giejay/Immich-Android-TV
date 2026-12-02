@@ -1,7 +1,14 @@
 package nl.giejay.android.tv.immich.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
@@ -37,12 +44,48 @@ fun BentoHomeScreen(
                     message = state.errorMessage.ifBlank { stringResource(R.string.home_error_title) },
                     onRetry = onRetry,
                 )
-                else -> ImmichTheme.current.home.Render(
-                    sections = state.sections,
-                    onAction = onHomeAction,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                else -> Column(modifier = Modifier.fillMaxSize()) {
+                    BentoHomeHeader(clockLabel = state.clockLabel)
+                    ImmichTheme.current.home.Render(
+                        sections = state.sections,
+                        onAction = onHomeAction,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun BentoHomeHeader(clockLabel: String) {
+    val spacing = ImmichTheme.spacing
+    val colors = ImmichTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = spacing.screenHorizontal,
+                end = spacing.screenHorizontal,
+                top = spacing.screenVertical,
+                bottom = spacing.xs,
+            ),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.greeting_tonight),
+            style = ImmichTheme.typography.display,
+            color = colors.onBackground,
+        )
+        if (clockLabel.isNotBlank()) {
+            Text(
+                text = clockLabel,
+                style = ImmichTheme.typography.subtitle,
+                color = colors.muted,
+            )
         }
     }
 }

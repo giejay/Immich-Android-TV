@@ -1,15 +1,15 @@
 package nl.giejay.android.tv.immich.overlay
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.FieldSize
@@ -36,25 +38,27 @@ import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.Readability
 import nl.giejay.mediaslider.overlay.TextScale
 
-private const val PREVIEW_ASPECT_RATIO = 16f / 9f
 private const val PREVIEW_GRADIENT_TOP = 0xFF1E3A5F
-private const val PREVIEW_GRADIENT_MID = 0xFF334155
-private const val PREVIEW_GRADIENT_BOTTOM = 0xFF0F172A
-private const val PREVIEW_SCRIM_ALPHA = 0.72f
+private const val PREVIEW_GRADIENT_MID = 0xFF283A4E
+private const val PREVIEW_GRADIENT_BOTTOM = 0xFF0E141C
+private const val PREVIEW_TOP_SCRIM_ALPHA = 0.35f
+private const val PREVIEW_SCRIM_ALPHA = 0.65f
 private const val PREVIEW_SCALE_RATIO = 0.56f
 private const val PREVIEW_MIN_SP = 8f
 private const val PREVIEW_SHADOW_BLUR = 6f
-private const val SELECTED_ZONE_BORDER_DP = 1.5f
-private const val UNSELECTED_ZONE_BORDER_ALPHA = 0.25f
+private const val SELECTED_ZONE_TINT_ALPHA = 0.08f
+private const val ZONE_MAX_WIDTH_DP = 190
+private const val CENTER_ZONE_MAX_WIDTH_DP = 130
 
 /**
- * Live 16:9 TV frame previewing all five [OverlayZone] slots with sample metadata values.
+ * Interactive 16:9 TV frame previewing all five [OverlayZone] slots with live selection.
  */
 @Composable
 fun OverlayPreviewCanvas(
     layout: OverlayLayout,
     selectedZone: OverlayZone,
     modifier: Modifier = Modifier,
+    onSelectZone: (OverlayZone) -> Unit = {},
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
@@ -62,7 +66,6 @@ fun OverlayPreviewCanvas(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(PREVIEW_ASPECT_RATIO)
             .clip(ImmichTheme.shapes.tile)
             .border(1.dp, colors.border, ImmichTheme.shapes.tile)
             .background(
@@ -75,22 +78,7 @@ fun OverlayPreviewCanvas(
                 ),
             ),
     ) {
-        if (layout.readability == Readability.SHADOW && layout.hasBottomFields &&
-            layout.visibility != OverlayVisibility.NEVER
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = PREVIEW_SCRIM_ALPHA),
-                            ),
-                        ),
-                    ),
-            )
-        }
+        PreviewBackgroundScrim(layout)
 
         if (layout.visibility == OverlayVisibility.NEVER) {
             Text(
@@ -109,6 +97,7 @@ fun OverlayPreviewCanvas(
                     fields = layout.fieldsIn(zone),
                     layout = layout,
                     isSelected = zone == selectedZone,
+                    onClick = { onSelectZone(zone) },
                     modifier = Modifier
                         .align(zoneAlignment(zone))
                         .padding(spacing.sm),
@@ -119,42 +108,61 @@ fun OverlayPreviewCanvas(
 }
 
 @Composable
+private fun PreviewBackgroundScrim(layout: OverlayLayout) {
+    if (layout.readability == Readability.SHADOW && layout.visibility != OverlayVisibility.NEVER) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = PREVIEW_TOP_SCRIM_ALPHA),
+                            Color.Transparent,
+                            Color.Black.copy(alpha = PREVIEW_SCRIM_ALPHA),
+                        ),
+                    ),
+                ),
+        )
+    }
+}
+
+@Composable
 private fun PreviewZoneBox(
     zone: OverlayZone,
     fields: List<OverlayField>,
     layout: OverlayLayout,
     isSelected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
     val textAlign = zoneTextAlign(zone)
-    val glassBg = if (layout.readability == Readability.GLASS && fields.isNotEmpty()) {
-        Modifier.background(colors.scrim, ImmichTheme.shapes.chip)
-    } else {
-        Modifier
-    }
-    val borderColor = if (isSelected) {
-        colors.accent
-    } else {
-        colors.border.copy(alpha = UNSELECTED_ZONE_BORDER_ALPHA)
+    val maxWidth = if (zone == OverlayZone.BOTTOM_CENTER) CENTER_ZONE_MAX_WIDTH_DP.dp else ZONE_MAX_WIDTH_DP.dp
+    val zoneBg = when {
+        isSelected -> colors.accent.copy(alpha = SELECTED_ZONE_TINT_ALPHA)
+        layout.readability == Readability.GLASS && fields.isNotEmpty() -> colors.scrim
+        else -> colors.background.copy(alpha = 0.25f)
     }
 
     Column(
         modifier = modifier
-            .clip(ImmichTheme.shapes.chip)
-            .then(glassBg)
-            .border(
-                border = BorderStroke(if (isSelected) SELECTED_ZONE_BORDER_DP.dp else 1.dp, borderColor),
-                shape = ImmichTheme.shapes.chip,
+            .testTag("overlay_zone_${zone.name}")
+            .widthIn(min = 96.dp, max = maxWidth)
+            .tvSelectable(
+                shape = ImmichTheme.shapes.card,
+                selected = isSelected,
+                onClick = onClick,
             )
-            .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+            .background(zoneBg)
+            .padding(horizontal = spacing.sm, vertical = spacing.xs),
         horizontalAlignment = zoneHorizontalAlign(zone),
         verticalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
+        ZonePillTag(zone = zone, isSelected = isSelected)
         if (fields.isEmpty()) {
             Text(
-                text = stringResource(zone.labelRes()),
+                text = stringResource(R.string.overlay_empty_short),
                 style = ImmichTheme.typography.caption,
                 color = if (isSelected) colors.accent else colors.muted,
                 textAlign = textAlign,
@@ -163,6 +171,38 @@ private fun PreviewZoneBox(
             fields.forEach { field ->
                 PreviewZoneField(field = field, layout = layout, textAlign = textAlign)
             }
+        }
+    }
+}
+
+@Composable
+private fun ZonePillTag(
+    zone: OverlayZone,
+    isSelected: Boolean,
+) {
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+    val bg = if (isSelected) colors.accent else colors.background
+    val fg = if (isSelected) colors.onAccent else colors.muted
+    Row(
+        modifier = Modifier
+            .clip(ImmichTheme.shapes.pill)
+            .background(bg)
+            .padding(horizontal = spacing.xs, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = stringResource(zone.labelRes()),
+            style = ImmichTheme.typography.caption,
+            color = fg,
+        )
+        if (isSelected) {
+            Text(
+                text = stringResource(R.string.overlay_editing_suffix),
+                style = ImmichTheme.typography.caption,
+                color = fg,
+            )
         }
     }
 }

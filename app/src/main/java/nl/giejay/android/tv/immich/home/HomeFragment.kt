@@ -34,7 +34,13 @@ import nl.giejay.android.tv.immich.assets.RecentAssetsFragment
 import nl.giejay.android.tv.immich.assets.SimilarTimeAssetsFragment
 import nl.giejay.android.tv.immich.partners.PartnersFragment
 import nl.giejay.android.tv.immich.people.PeopleFragment
-import nl.giejay.android.tv.immich.settings.SettingsFragment
+import nl.giejay.android.tv.immich.settings.AppearanceViewModel
+import nl.giejay.android.tv.immich.settings.SettingsCategory
+import nl.giejay.android.tv.immich.settings.SettingsHubScreen
+import nl.giejay.android.tv.immich.shared.prefs.DebugPrefScreen
+import nl.giejay.android.tv.immich.shared.prefs.HomeScreenChannelsPrefScreen
+import nl.giejay.android.tv.immich.shared.prefs.ScreensaverPrefScreen
+import nl.giejay.android.tv.immich.shared.prefs.ViewPrefScreen
 import nl.giejay.android.tv.immich.timeline.TimelineFragment
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -49,6 +55,7 @@ private const val SECTION_TAG_PREFIX = "shell_section_"
 class HomeFragment : Fragment() {
 
     private val viewModel: HomeViewModel by viewModels()
+    private val appearanceViewModel: AppearanceViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
     private lateinit var classicContainer: FragmentContainerView
@@ -69,8 +76,11 @@ class HomeFragment : Fragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
+                val appearanceState by appearanceViewModel.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.selectedDestinationId) {
-                    if (state.selectedDestinationId == HOME_OVERVIEW_ID) {
+                    if (state.selectedDestinationId == HOME_OVERVIEW_ID ||
+                        state.selectedDestinationId == HomeSection.SETTINGS.name
+                    ) {
                         clearSectionFragment()
                     }
                 }
@@ -82,15 +92,23 @@ class HomeFragment : Fragment() {
                             onHomeAction = ::handleHomeAction,
                             onRetry = viewModel::refresh,
                             sectionContent = { sectionId ->
-                                AndroidView(
-                                    factory = { viewContext ->
-                                        FragmentContainerView(viewContext).apply {
-                                            id = R.id.shell_section_container
-                                        }
-                                    },
-                                    update = { showSectionFragment(sectionId) },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
+                                if (sectionId == HomeSection.SETTINGS.name) {
+                                    SettingsHubScreen(
+                                        appearanceState = appearanceState,
+                                        onAppearanceAction = appearanceViewModel::onAction,
+                                        onSelectCategory = ::handleSettingsCategory,
+                                    )
+                                } else {
+                                    AndroidView(
+                                        factory = { viewContext ->
+                                            FragmentContainerView(viewContext).apply {
+                                                id = R.id.shell_section_container
+                                            }
+                                        },
+                                        update = { showSectionFragment(sectionId) },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                             },
                         )
                     }
@@ -110,6 +128,30 @@ class HomeFragment : Fragment() {
                     syncThemeMode(useClassic)
                 }
             }
+        }
+    }
+
+    private fun handleSettingsCategory(category: SettingsCategory) {
+        val nav = findNavController()
+        when (category) {
+            SettingsCategory.SERVER -> nav.navigate(HomeFragmentDirections.actionGlobalSignInFragment())
+            SettingsCategory.APPEARANCE -> Unit
+            SettingsCategory.VIEW -> nav.navigate(
+                HomeFragmentDirections.actionGlobalToSettingsDialog(ViewPrefScreen.key),
+            )
+            SettingsCategory.OVERLAY -> nav.navigate(
+                HomeFragmentDirections.actionGlobalToSettingsDialog("meta_data_customizer", fullscreen = true),
+            )
+            SettingsCategory.SCREENSAVER -> nav.navigate(
+                HomeFragmentDirections.actionGlobalToSettingsDialog(ScreensaverPrefScreen.key),
+            )
+            SettingsCategory.CHANNELS -> nav.navigate(
+                HomeFragmentDirections.actionGlobalToSettingsDialog(HomeScreenChannelsPrefScreen.key),
+            )
+            SettingsCategory.DEBUG -> nav.navigate(
+                HomeFragmentDirections.actionGlobalToSettingsDialog(DebugPrefScreen.key),
+            )
+            SettingsCategory.DONATE -> nav.navigate(HomeFragmentDirections.actionHomeToDonate())
         }
     }
 
@@ -166,7 +208,6 @@ class HomeFragment : Fragment() {
             HomeSection.SEASONAL.name -> SimilarTimeAssetsFragment()
             HomeSection.FOLDERS.name -> FolderFragment()
             HomeSection.PARTNERS.name -> PartnersFragment()
-            HomeSection.SETTINGS.name -> SettingsFragment()
             else -> null
         }
 

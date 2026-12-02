@@ -11,6 +11,7 @@ data class HomeSnapshot(
     val albums: List<Album> = emptyList(),
     val people: List<Person> = emptyList(),
     val recentAssets: List<Asset> = emptyList(),
+    val folderPaths: List<String> = emptyList(),
 )
 
 interface HomeRepository {
