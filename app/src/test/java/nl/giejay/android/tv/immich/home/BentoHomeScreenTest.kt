@@ -41,7 +41,7 @@ class BentoHomeScreenTest {
     private fun fixtureUiState(navPosition: NavPosition = NavPosition.LEFT): HomeUiState =
         HomeUiState(
             themeId = ThemeId.BENTO,
-            accent = AccentPreset.LIME,
+            accent = AccentPreset.INDIGO,
             navPosition = navPosition,
             destinations = fixtureDestinations(),
             selectedDestinationId = HOME_OVERVIEW_ID,
@@ -133,6 +133,7 @@ class BentoHomeScreenTest {
         }
 
         composeRule.onNodeWithTag("app_scaffold_left").assertIsDisplayed()
+        composeRule.onNodeWithTag("brand_logo").assertIsDisplayed()
         composeRule.onNodeWithTag("bento_hero_tile").assertIsDisplayed()
         composeRule.onNodeWithText("Tonight").assertIsDisplayed()
         composeRule.onNodeWithText("Summit day, Longs Peak").assertIsDisplayed()
@@ -169,6 +170,7 @@ class BentoHomeScreenTest {
             }
         }
         composeRule.onNodeWithTag("app_scaffold_top").assertIsDisplayed()
+        composeRule.onNodeWithTag("brand_logo").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_home_top.png"))
     }
 
@@ -194,7 +196,7 @@ class BentoHomeScreenTest {
         val recordedActions = mutableListOf<AppearanceAction>()
         val state = AppearanceUiState(
             themeId = ThemeId.BENTO,
-            accent = AccentPreset.LIME,
+            accent = AccentPreset.INDIGO,
             navPosition = NavPosition.LEFT,
             sections = HomeLayoutDefaults.defaultLayout(),
         )

@@ -19,21 +19,21 @@ import nl.giejay.android.tv.immich.ui.theme.ThemeSpacing
 import nl.giejay.android.tv.immich.ui.theme.ThemeTokens
 import nl.giejay.android.tv.immich.ui.theme.ThemeTypography
 
-private const val BENTO_BG = 0xFF0B0D10
-private const val BENTO_SURFACE = 0xFF15191F
-private const val BENTO_SURFACE_RAISED = 0xFF1A1F27
-private const val BENTO_SURFACE_VARIANT = 0xFF232932
-private const val BENTO_ON_SURFACE = 0xFFF2F4F7
-private const val BENTO_MUTED = 0xFF8A94A6
-private const val BENTO_BORDER = 0xFF2A313B
+private const val BENTO_BG = 0xFF000000
+private const val BENTO_SURFACE = 0xFF14161D
+private const val BENTO_SURFACE_RAISED = 0xFF1C1F28
+private const val BENTO_SURFACE_VARIANT = 0xFF252935
+private const val BENTO_ON_SURFACE = 0xFFF4F5F8
+private const val BENTO_MUTED = 0xFF98A1B3
+private const val BENTO_BORDER = 0xFF2B303E
 private const val BENTO_DANGER = 0xFFEF4444
-private const val BENTO_SCRIM = 0xCC0B0D10
+private const val BENTO_SCRIM = 0xCC000000
 private const val BENTO_FOCUS_SCALE = 1.02f
 private const val PILL_PERCENT = 50
 
 object BentoTheme {
 
-    fun tokens(accent: AccentPreset = AccentPreset.LIME): ThemeTokens = ThemeTokens(
+    fun tokens(accent: AccentPreset = AccentPreset.INDIGO): ThemeTokens = ThemeTokens(
         colors = ThemeColors(
             background = Color(BENTO_BG),
             surface = Color(BENTO_SURFACE),
@@ -83,7 +83,7 @@ object BentoTheme {
     )
 
     fun create(
-        accent: AccentPreset = AccentPreset.LIME,
+        accent: AccentPreset = AccentPreset.INDIGO,
         homeRenderer: HomeRenderer = BentoHomeRenderer,
     ): AppTheme = AppTheme(
         id = ThemeId.BENTO,

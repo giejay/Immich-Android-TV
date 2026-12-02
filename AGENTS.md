@@ -112,8 +112,10 @@ Every change ships with tests at the lowest level that can catch the bug.
 | Robolectric | Robolectric, AndroidX Test | Prefs round-trips against real `SharedPreferences`, fragments, Compose UI tests. |
 | Screenshot | Roborazzi (Robolectric) — *added in redesign phase 0* | Each theme × key screen; catches visual regressions in themes. |
 | API contract | OkHttp `MockWebServer` + JSON fixtures in `src/test/resources` — *added in phase 0* | Retrofit models and repositories against recorded Immich responses. |
-| End-to-end | Emulator + Immich in Docker (see redesign doc) | A few critical journeys: sign-in, browse album, slideshow, screensaver. Nightly, not per PR. |
+| End-to-end | Emulator + Immich in Docker (see redesign doc) | Critical journeys (sign-in, browse album, slideshow, screensaver) and every new feature. Executed on every PR. |
 
+- New features always require both new unit tests and new end-to-end tests.
+- Every PR must execute unit tests, `detekt`, and end-to-end tests before review.
 - Tests are named for behaviour: `migratesLeftAlignedFieldsToBottomLeftZone`, not `test1`.
 - Use the existing `CoroutinesTestRule` / `StandardTestDispatcher` setup; no `Thread.sleep`.
 - Every stored-format change (pref, JSON) has a migration test from the previous format.
@@ -122,8 +124,10 @@ Every change ships with tests at the lowest level that can catch the bug.
 
 ## Before you open a PR
 
-- [ ] `./gradlew assembleDebug test detekt` passes locally.
-- [ ] New behaviour has tests; changed stored formats have migration tests.
+- [ ] `./gradlew assembleDebug test detekt` passes locally (unit tests + detekt).
+- [ ] End-to-end tests are executed and pass for the PR.
+- [ ] PR includes screenshots covering the changes.
+- [ ] New features always include both new unit tests and new end-to-end tests; changed stored formats have migration tests.
 - [ ] No file you touched grew past the size limits; no new singletons, `!!` on app context,
       RxJava, Gson or Leanback screens.
 - [ ] Strings are in resources; new prefs follow the `Pref` pattern with stable keys.

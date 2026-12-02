@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.ui.shell
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,8 +32,7 @@ import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 
 private const val RAIL_WIDTH_DP = 64
-private const val BRAND_BOX_DP = 28
-private const val BRAND_ICON_DP = 15
+private const val BRAND_LOGO_DP = 32
 private const val NAV_BUTTON_WIDTH_DP = 40
 private const val NAV_BUTTON_HEIGHT_DP = 32
 
@@ -70,21 +68,13 @@ fun AppScaffold(
 
 @Composable
 private fun BrandBadge() {
-    val colors = ImmichTheme.colors
-    Box(
+    Image(
+        painter = painterResource(R.drawable.icon),
+        contentDescription = stringResource(R.string.app_name),
         modifier = Modifier
-            .size(BRAND_BOX_DP.dp)
-            .clip(ImmichTheme.shapes.chip)
-            .background(colors.accent),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_bento_brand),
-            contentDescription = stringResource(R.string.app_name),
-            tint = colors.onAccent,
-            modifier = Modifier.size(BRAND_ICON_DP.dp),
-        )
-    }
+            .size(BRAND_LOGO_DP.dp)
+            .testTag("brand_logo"),
+    )
 }
 
 @Composable

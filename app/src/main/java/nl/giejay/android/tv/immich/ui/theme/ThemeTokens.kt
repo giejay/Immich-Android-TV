@@ -11,10 +11,10 @@ import kotlinx.serialization.Serializable
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.prefs.EnumWithTitle
 
+private const val COLOR_INDIGO = 0xFFADC0FA
+private const val COLOR_ON_INDIGO = 0xFF0B0D10
 private const val COLOR_LIME = 0xFFC6F432
 private const val COLOR_ON_LIME = 0xFF0B0D10
-private const val COLOR_INDIGO = 0xFF9DB4FF
-private const val COLOR_ON_INDIGO = 0xFF0B0D10
 private const val COLOR_OCEAN = 0xFF38BDF8
 private const val COLOR_ON_OCEAN = 0xFF082030
 private const val COLOR_EMERALD = 0xFF34D399
@@ -43,8 +43,8 @@ enum class AccentPreset(
     val accentHex: Long,
     val onAccentHex: Long,
 ) : EnumWithTitle {
-    LIME(R.string.accent_lime, COLOR_LIME, COLOR_ON_LIME),
     INDIGO(R.string.accent_indigo, COLOR_INDIGO, COLOR_ON_INDIGO),
+    LIME(R.string.accent_lime, COLOR_LIME, COLOR_ON_LIME),
     OCEAN(R.string.accent_ocean, COLOR_OCEAN, COLOR_ON_OCEAN),
     EMERALD(R.string.accent_emerald, COLOR_EMERALD, COLOR_ON_EMERALD),
     AMBER(R.string.accent_amber, COLOR_AMBER, COLOR_ON_AMBER),
