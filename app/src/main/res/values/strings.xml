@@ -324,4 +324,50 @@
     <string name="favorite_removed">Removed from favorites</string>
     <string name="favorite_add_failed">Failed to add to favorites</string>
     <string name="favorite_remove_failed">Failed to remove from favorites</string>
+
+    <!-- Themes & Accents -->
+    <string name="theme_bento">Bento</string>
+    <string name="theme_ambient">Ambient</string>
+    <string name="theme_gallery">Gallery</string>
+    <string name="accent_indigo">Indigo</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_emerald">Emerald</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_violet">Violet</string>
+
+    <!-- Overlay Editor -->
+    <string name="overlay_editor_title">Photo Overlay</string>
+    <string name="overlay_target_slideshow">Slideshow</string>
+    <string name="overlay_target_screensaver">Screensaver</string>
+    <string name="overlay_zone_top_left">Top left</string>
+    <string name="overlay_zone_top_right">Top right</string>
+    <string name="overlay_zone_bottom_left">Bottom left</string>
+    <string name="overlay_zone_bottom_center">Bottom center</string>
+    <string name="overlay_zone_bottom_right">Bottom right</string>
+    <string name="overlay_size_small">Small</string>
+    <string name="overlay_size_medium">Medium</string>
+    <string name="overlay_size_large">Large</string>
+    <string name="overlay_size_headline">Headline</string>
+    <string name="overlay_scale_label">Text scale</string>
+    <string name="overlay_scale_small">S</string>
+    <string name="overlay_scale_medium">M</string>
+    <string name="overlay_scale_large">L</string>
+    <string name="overlay_readability_label">Readability</string>
+    <string name="overlay_readability_shadow">Shadow</string>
+    <string name="overlay_readability_glass">Glass</string>
+    <string name="overlay_readability_none">None</string>
+    <string name="overlay_visibility_label">Visibility</string>
+    <string name="overlay_visibility_always">Always</string>
+    <string name="overlay_visibility_on_pause">On pause</string>
+    <string name="overlay_visibility_never">Never</string>
+    <string name="overlay_fields_in_zone">Fields in %1$s</string>
+    <string name="overlay_available_fields">Available fields</string>
+    <string name="overlay_empty_zone">No fields in this zone yet</string>
+    <string name="overlay_reset_defaults">Reset defaults</string>
+    <string name="overlay_move_up">Move up</string>
+    <string name="overlay_move_down">Move down</string>
+    <string name="overlay_remove_field">Remove</string>
+    <string name="overlay_reusing_slideshow_notice">Screensaver is set to reuse the Slideshow overlay layout. Turn off "Use slideshow overlay" to customize it separately.</string>
+    <string name="overlay_preview_label">Live preview</string>
 </resources>

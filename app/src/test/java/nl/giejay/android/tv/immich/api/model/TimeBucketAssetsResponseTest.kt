@@ -1,6 +1,6 @@
 package nl.giejay.android.tv.immich.api.model
 
-import com.google.gson.Gson
+import nl.giejay.android.tv.immich.api.serializer.ApiJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,8 +9,6 @@ import org.junit.Test
 import java.time.ZoneOffset
 
 class TimeBucketAssetsResponseTest {
-
-    private val gson = Gson()
 
     @Test
     fun `toTimelineAssets unzips struct-of-arrays by index`() {
@@ -25,7 +23,7 @@ class TimeBucketAssetsResponseTest {
             thumbhash = listOf("hash", null),
             fileCreatedAt = listOf("2026-07-01T10:00:00Z", "2026-07-02T11:00:00Z"),
             localOffsetHours = listOf(2.0, -5.0),
-            duration = listOf(null, "00:00:48.113")
+            duration = listOf(null, "00:00:48.113"),
         )
 
         val assets = response.toTimelineAssets()
@@ -63,17 +61,17 @@ class TimeBucketAssetsResponseTest {
     }
 
     @Test
-    fun `gson deserializes bucket with offset-less fileCreatedAt and string duration`() {
+    fun `deserializes bucket with offset-less fileCreatedAt and string duration`() {
         val json = bucketJson(durationJson = """["00:00:48.113"]""")
-        val parsed = gson.fromJson(json, TimeBucketAssetsResponse::class.java)
+        val parsed = ApiJson.decodeFromString<TimeBucketAssetsResponse>(json)
         assertEquals("00:00:48.113", parsed.duration.single())
         assertEquals(1, parsed.toTimelineAssets().size)
     }
 
     @Test
-    fun `gson deserializes bucket response with millisecond durations`() {
+    fun `deserializes bucket response with millisecond durations`() {
         val json = bucketJson(durationJson = """[48113]""")
-        val parsed = gson.fromJson(json, TimeBucketAssetsResponse::class.java)
+        val parsed = ApiJson.decodeFromString<TimeBucketAssetsResponse>(json)
         assertEquals("48113", parsed.duration.single())
     }
 

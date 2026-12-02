@@ -11,9 +11,12 @@ import android.view.ViewGroup
 import android.view.Window
 import android.widget.RelativeLayout
 import androidx.fragment.app.DialogFragment
+import dagger.hilt.android.AndroidEntryPoint
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.overlay.OverlayEditorFragment
 
 
+@AndroidEntryPoint
 class SettingsDialogFragment : DialogFragment() {
 
     override fun onCreateView(inflater: LayoutInflater,
@@ -31,16 +34,10 @@ class SettingsDialogFragment : DialogFragment() {
             "generic_asset_settings" -> {
                 GenericAssetsSettingsFragment()
             }
-            "meta_data_item" -> {
-                // todo refactor this, make MetaDataItemCustomizerFragment a child of SettingsDialogFragment and include it in the navGraph
-                val frag = MetaDataItemCustomizerFragment()
-                frag.arguments = requireArguments()
-                frag
-            }
             "meta_data_customizer" -> {
-                val frag = MetaDataCustomizerFragment()
-                frag.arguments = requireArguments()
-                frag
+                OverlayEditorFragment().apply {
+                    arguments = requireArguments()
+                }
             }
             else -> {
                 val frag = PrefSettingsFragment()

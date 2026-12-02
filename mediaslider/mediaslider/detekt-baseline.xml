@@ -101,8 +101,6 @@
     <ID>NewLineAtEndOfFile:FixedSpeedScroller.kt:nl.giejay.mediaslider.util.FixedSpeedScroller.kt</ID>
     <ID>NewLineAtEndOfFile:GlideTransformations.kt:nl.giejay.mediaslider.transformations.GlideTransformations.kt</ID>
     <ID>NewLineAtEndOfFile:MediaSliderListener.kt:nl.giejay.mediaslider.util.MediaSliderListener.kt</ID>
-    <ID>NewLineAtEndOfFile:MetaDataConverter.kt:nl.giejay.mediaslider.util.MetaDataConverter.kt</ID>
-    <ID>NewLineAtEndOfFile:MetaDataSerializer.kt:nl.giejay.mediaslider.adapter.MetaDataSerializer.kt</ID>
     <ID>NewLineAtEndOfFile:SafeCenterCrop.kt:nl.giejay.mediaslider.transformations.SafeCenterCrop.kt</ID>
     <ID>NewLineAtEndOfFile:ScreenSlidePagerAdapter.kt:nl.giejay.mediaslider.adapter.ScreenSlidePagerAdapter.kt</ID>
     <ID>ReturnCount:MediaRemoteControlsKeyEventPlugin.kt:MediaRemoteControlsKeyEventPlugin$override fun onKeyDown: SliderKeyEventResult</ID>
