@@ -226,8 +226,7 @@ open a photo, return to the same position). Until then: bug fixes only, no new f
 
 Each phase is one or a few PRs and leaves the app shippable.
 
-0. **Guardrails.** AGENTS.md (done), detekt with a baseline for existing code (`LargeClass`,
-   `LongMethod`, `ComplexMethod`, no new violations), Roborazzi, MockWebServer contract tests with
+0. **Guardrails.** AGENTS.md (done), detekt with a baseline for existing code (done), Roborazzi, MockWebServer contract tests with
    recorded Immich v3 fixtures, kotlinx.serialization + Hilt set up, P1, P2.
 1. **Overlay model.** P3 (`JsonPref<T>` on kotlinx.serialization), P4 for the overlay plugin, P5,
    migration + tests, `OverlayViewPlugin` in the current slider. Users see the same overlay as

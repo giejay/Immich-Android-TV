@@ -1,0 +1,8 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+# Keep this file short: only list rules whose settings differ from the defaults, and say why.
+# The thresholds mirror the code rules in AGENTS.md.
+
+complexity:
+  LargeClass:
+    # AGENTS.md: a file over 500 lines must not grow further.
+    allowedLines: 500
