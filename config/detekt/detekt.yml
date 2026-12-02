@@ -6,6 +6,7 @@ complexity:
   LargeClass:
     # AGENTS.md: a file over 500 lines must not grow further.
     allowedLines: 500
+
 naming:
   FunctionNaming:
     # Jetpack Compose UI functions use PascalCase by convention.
