@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bento — Overlay editor</title>
+</head>
+<body>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffffff}a:hover{color:#e6ffb0}
+.ph{background-repeat:no-repeat;background-color:#1a1e24}
+.mtn{background-image:url(../../../../../screenshots/picture-view.png);background-size:115% 114.9%;background-position:36% 100%}
+.old11{background-image:url(../../../../../screenshots/photos.png);background-size:827.6% 465.5%;background-position:65.8% 39.4%}
+.dark11{background-image:url(../../../../../screenshots/photos.png);background-size:827.6% 465.5%;background-position:91.2% 39.4%}
+.scrim{background:linear-gradient(0deg,rgba(6,8,12,.6) 0%,rgba(6,8,12,0) 40%),linear-gradient(180deg,rgba(6,8,12,.35) 0%,rgba(6,8,12,0) 20%)}
+.ts{text-shadow:0 2px 10px rgba(0,0,0,.6)}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0;text-align:left}
+.zone{position:absolute;border:2px dashed rgba(255,255,255,.45);border-radius:14px;padding:12px 14px;box-sizing:border-box}
+.ztag{position:absolute;top:-14px;left:12px;height:26px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:600;display:flex;align-items:center;background:#0B0D10;color:#B5BDCB}
+.seg{display:flex;gap:4px;background:#15191F;border-radius:999px;padding:5px}
+.sg{height:46px;padding:0 20px;border-radius:999px;font-size:18px;color:#B5BDCB}
+.sgo{background:#F2F4F7;color:#0B0D10;font-weight:600}
+.fr{display:flex;align-items:center;gap:16px;height:76px;padding:0 18px;border-radius:18px;background:#15191F;box-sizing:border-box;width:100%}
+.fh{width:20px;display:flex;flex-direction:column;gap:4px;flex:none}
+.fh span{display:block;height:2px;border-radius:2px;background:#6B7586}
+.fname{font-size:20px;font-weight:500;flex:1}
+.fmt{height:38px;padding:0 14px;border-radius:999px;background:#232932;font-size:16px;color:#DCE1E8;display:flex;align-items:center}
+.av{height:46px;padding:0 18px;border-radius:999px;border:1px solid #2A313B;font-size:17px;color:#B5BDCB;display:flex;align-items:center;gap:8px}
+.lbl{font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6B7586}
+</style>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0B0D10; color: #F2F4F7; font-family: 'Inter', system-ui, sans-serif">
+
+  <header style="position: absolute; top: 44px; left: 64px; right: 64px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 18px; color: #8A94A6; display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Settings · Slideshow</span>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 600; letter-spacing: -0.03em">Photo overlay</h1>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px">
+      <span style="font-size: 18px; color: #8A94A6">Layout for</span>
+      <div class="seg">
+        <button class="sg sgo">Slideshow</button>
+        <button class="sg">Screensaver</button>
+      </div>
+      <button style="height: 56px; padding: 0 20px; border-radius: 999px; background: #15191F; font-size: 18px; color: #B5BDCB; display: flex; align-items: center; gap: 12px">
+        Screensaver uses same layout
+        <span style="width: 52px; height: 30px; border-radius: 999px; background: #2A313B; position: relative"><span style="position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 999px; background: #8A94A6"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Preview" class="ph mtn" style="position: absolute; top: 172px; left: 64px; width: 1120px; height: 630px; border-radius: 24px; overflow: hidden">
+    <div class="scrim" style="position: absolute; inset: 0"></div>
+
+    <div class="zone" style="top: 28px; left: 28px; width: 260px; height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; color: #DCE1E8; background: rgba(11,13,16,.35)">
+      <span class="ztag">Top left</span>
+      <span class="ts">Album name</span>
+    </div>
+
+    <div class="zone" style="top: 28px; right: 28px; width: 180px; height: 64px; display: flex; align-items: center; justify-content: flex-end">
+      <span class="ztag">Top right</span>
+      <span class="ts" style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 500">20:41</span>
+    </div>
+
+    <div class="zone" style="left: 28px; bottom: 28px; width: 400px; height: 150px; border: 3px solid #C6F432; background: rgba(198,244,50,.06); display: flex; flex-direction: column; justify-content: flex-end; gap: 4px">
+      <span class="ztag" style="background: #C6F432; color: #0B0D10">Bottom left · editing</span>
+      <span class="ts" style="font-size: 14px; color: rgba(255,255,255,.85)">Colorado, USA</span>
+      <span class="ts" style="font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">Longs Peak</span>
+      <span class="ts" style="font-size: 15px; color: rgba(255,255,255,.85)">Saturday 17 June 2023 · 11:42</span>
+    </div>
+
+    <div class="zone" style="right: 28px; bottom: 28px; width: 220px; height: 150px; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 6px">
+      <span class="ztag">Bottom right</span>
+      <div style="display: flex"><span class="ph old11" style="width: 34px; height: 34px; border-radius: 999px; border: 2px solid #ffffff"></span><span class="ph dark11" style="width: 34px; height: 34px; border-radius: 999px; border: 2px solid #ffffff; margin-left: -8px"></span></div>
+      <span class="ts" style="font-size: 14px">Gerard, Rachelle</span>
+      <span class="ts" style="font-size: 15px; font-weight: 600">6 / 104</span>
+    </div>
+
+    <div class="zone" style="left: 440px; right: 440px; bottom: 28px; height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; color: rgba(255,255,255,.7)">
+      <span class="ztag">Bottom centre</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+      Empty
+    </div>
+  </section>
+
+  <section aria-label="Overlay style" style="position: absolute; top: 834px; left: 64px; width: 1120px; display: flex; gap: 40px; align-items: flex-end">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">Text size</span>
+      <div class="seg"><button class="sg">S</button><button class="sg sgo">M</button><button class="sg">L</button><button class="sg">XL</button></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">Readability</span>
+      <div class="seg"><button class="sg sgo">Soft shadow</button><button class="sg">Glass chip</button><button class="sg">None</button></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span class="lbl">Visibility</span>
+      <div class="seg"><button class="sg sgo">Always</button><button class="sg">Fade after 10 s</button></div>
+    </div>
+  </section>
+  <p style="position: absolute; top: 960px; left: 64px; margin: 0; font-size: 18px; color: #8A94A6">◀ ▶ ▲ ▼ move between zones · OK edits a zone · fields without data (no location, no people) are skipped automatically</p>
+
+  <aside aria-label="Zone fields" style="position: absolute; top: 172px; left: 1232px; width: 624px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600">Bottom left</span>
+      <span style="font-size: 17px; color: #8A94A6">3 fields · top to bottom</span>
+    </div>
+
+    <button class="fr">
+      <span class="fh"><span></span><span></span><span></span></span>
+      <span class="fname">Region, country</span>
+      <span class="fmt">Small</span>
+    </button>
+    <button class="fr" style="background: #1A1F27; box-shadow: 0 0 0 3px #C6F432">
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; width: 20px; flex: none; font-size: 12px; color: #C6F432">▲<br>▼</span>
+      <span class="fname" style="font-weight: 600">Place name</span>
+      <span class="fmt" style="background: rgba(198,244,50,.14); color: #C6F432">Large · headline</span>
+    </button>
+    <button class="fr">
+      <span class="fh"><span></span><span></span><span></span></span>
+      <span class="fname">Date &amp; time</span>
+      <span class="fmt">Sat 17 June 2023 · 11:42</span>
+    </button>
+    <button class="fr" style="background: transparent; border: 2px dashed #2A313B; justify-content: center; color: #B5BDCB; gap: 10px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B5BDCB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+      <span style="font-size: 19px">Add field to this zone</span>
+    </button>
+
+    <span class="lbl" style="margin-top: 28px">Available fields</span>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <span class="av">Album name <span style="color: #6B7586">· top left</span></span>
+      <span class="av">Clock <span style="color: #6B7586">· top right</span></span>
+      <span class="av">People <span style="color: #6B7586">· bottom right</span></span>
+      <span class="av">Counter <span style="color: #6B7586">· bottom right</span></span>
+      <span class="av" style="color: #F2F4F7; border-color: #3A424E">Description</span>
+      <span class="av" style="color: #F2F4F7; border-color: #3A424E">“3 years ago”</span>
+      <span class="av" style="color: #F2F4F7; border-color: #3A424E">Camera &amp; lens</span>
+      <span class="av" style="color: #F2F4F7; border-color: #3A424E">File name</span>
+      <span class="av" style="color: #F2F4F7; border-color: #3A424E">Folder path</span>
+      <span class="av" style="color: #F2F4F7; border-color: #3A424E">Media count</span>
+    </div>
+  </aside>
+</div>
+</body>
+</html>
