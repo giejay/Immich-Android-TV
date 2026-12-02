@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bento — Album details</title>
+</head>
+<body>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffffff}a:hover{color:#e6ffb0}
+.ph{background-repeat:no-repeat;background-color:#1a1e24}
+.mtnW{background-image:url(../../../../../screenshots/picture-view.png);background-size:100% 226%;background-position:0% 93%}
+.mtn11{background-image:url(../../../../../screenshots/picture-view.png);background-size:369.2% 207.7%;background-position:50% 100%}
+.hat11{background-image:url(../../../../../screenshots/screensaver-portrait.png);background-size:266.7% 150%;background-position:12.5% 16.7%}
+.hood11{background-image:url(../../../../../screenshots/screensaver-portrait.png);background-size:320% 180%;background-position:87.1% 31.25%}
+.paint11{background-image:url(../../../../../screenshots/photos.png);background-size:827.6% 465.5%;background-position:38.5% 39.4%}
+.old11{background-image:url(../../../../../screenshots/photos.png);background-size:827.6% 465.5%;background-position:65.8% 39.4%}
+.dark11{background-image:url(../../../../../screenshots/photos.png);background-size:827.6% 465.5%;background-position:91.2% 39.4%}
+.shadeL{background:linear-gradient(90deg,rgba(8,10,13,.9) 0%,rgba(8,10,13,.55) 45%,rgba(8,10,13,0) 80%)}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0}
+.ri{width:72px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center}
+.sq{width:230px;height:230px;border-radius:18px;position:relative}
+.vid{position:absolute;left:12px;bottom:12px;height:30px;padding:0 10px;border-radius:999px;background:rgba(11,13,16,.75);font-size:14px;font-weight:600;display:flex;align-items:center}
+.btn2{height:64px;padding:0 26px;border-radius:999px;background:rgba(255,255,255,.14);font-size:21px;font-weight:500;display:flex;align-items:center;gap:10px}
+</style>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0B0D10; color: #F2F4F7; font-family: 'Inter', system-ui, sans-serif">
+
+  <nav aria-label="Main" style="position: absolute; left: 32px; top: 40px; bottom: 40px; width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 10px; align-items: center">
+      <div style="width: 56px; height: 56px; border-radius: 18px; background: #C6F432; display: flex; align-items: center; justify-content: center; margin-bottom: 28px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><circle cx="9" cy="11" r="2"></circle><path d="M21 15l-5-5-8 8"></path></svg></div>
+      <button class="ri" aria-label="Home"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="5" rx="2"></rect><rect x="13" y="10" width="8" height="11" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect></svg></button>
+      <button class="ri" aria-label="Albums" style="background: rgba(198,244,50,.14)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg></button>
+      <button class="ri" aria-label="Photos"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-5-5L5 21"></path></svg></button>
+      <button class="ri" aria-label="People"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21a7 7 0 0 0-4-6.3"></path></svg></button>
+      <button class="ri" aria-label="Random"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg></button>
+      <button class="ri" aria-label="Seasonal"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></button>
+      <button class="ri" aria-label="Folders"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button>
+    </div>
+    <button class="ri" aria-label="Settings"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg></button>
+  </nav>
+
+  <section class="ph mtnW" style="position: absolute; top: 40px; left: 168px; width: 1688px; height: 440px; border-radius: 32px; overflow: hidden">
+    <div class="shadeL" style="position: absolute; inset: 0"></div>
+    <div style="position: absolute; left: 48px; top: 40px; display: flex; align-items: center; gap: 10px; font-size: 19px; color: #B5BDCB">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B5BDCB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      Albums
+    </div>
+    <div style="position: absolute; left: 48px; bottom: 44px; display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 76px; font-weight: 600; letter-spacing: -0.035em; line-height: 1">Hiking 2023</h1>
+      <div style="display: flex; gap: 10px; font-size: 19px; color: #DCE1E8">
+        <span>98 photos · 6 videos</span><span style="color: #8A94A6">•</span><span>3 – 24 June 2023</span><span style="color: #8A94A6">•</span><span>Colorado, USA</span>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: 10px">
+        <button style="height: 64px; padding: 0 30px 0 24px; border-radius: 999px; background: #C6F432; color: #0B0D10; font-size: 21px; font-weight: 600; display: flex; align-items: center; gap: 10px; box-shadow: 0 0 0 4px rgba(198,244,50,.3)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#0B0D10" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>
+          Play slideshow
+        </button>
+        <button class="btn2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg>Shuffle</button>
+        <button class="btn2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M6 12h12"></path><path d="M10 18h4"></path></svg>Oldest first</button>
+        <button class="btn2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>Use as screensaver</button>
+      </div>
+    </div>
+    <div style="position: absolute; right: 40px; bottom: 44px; display: flex">
+      <div class="ph old11" style="width: 56px; height: 56px; border-radius: 999px; border: 3px solid #0B0D10"></div>
+      <div class="ph dark11" style="width: 56px; height: 56px; border-radius: 999px; border: 3px solid #0B0D10; margin-left: -14px"></div>
+      <div class="ph hat11" style="width: 56px; height: 56px; border-radius: 999px; border: 3px solid #0B0D10; margin-left: -14px"></div>
+    </div>
+  </section>
+
+  <section style="position: absolute; top: 520px; left: 168px; width: 1688px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: baseline; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">Saturday 17 June</h2>
+      <span style="font-size: 18px; color: #8A94A6">Longs Peak · 24 items</span>
+    </div>
+    <div style="display: flex; gap: 13px">
+      <div class="sq ph mtn11"></div>
+      <div class="sq ph hat11" style="box-shadow: 0 0 0 4px #C6F432; transform: scale(1.05)"></div>
+      <div class="sq ph hood11"><span class="vid">▶ 0:42</span></div>
+      <div class="sq ph paint11"></div>
+      <div class="sq ph old11"></div>
+      <div class="sq ph dark11"></div>
+      <div class="sq ph mtn11"></div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 14px; margin-top: 18px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">Sunday 18 June</h2>
+      <span style="font-size: 18px; color: #8A94A6">Estes Park · 11 items</span>
+    </div>
+    <div style="display: flex; gap: 13px">
+      <div class="sq ph dark11"></div>
+      <div class="sq ph paint11"></div>
+      <div class="sq ph mtn11"></div>
+      <div class="sq ph old11"></div>
+      <div class="sq ph hood11"></div>
+      <div class="sq ph hat11"></div>
+      <div class="sq ph paint11"></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
