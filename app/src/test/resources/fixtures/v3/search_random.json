@@ -1,0 +1,26 @@
+[
+  {
+    "id": "asset-random-1",
+    "type": "IMAGE",
+    "deviceAssetId": null,
+    "fileCreatedAt": "2025-12-25T09:00:00.000Z",
+    "fileModifiedAt": "2025-12-25T09:00:00.000Z",
+    "originalPath": "/upload/2025/12/xmas.jpg",
+    "originalFileName": "xmas.jpg",
+    "isFavorite": false,
+    "albumName": null,
+    "exifInfo": {
+      "description": null,
+      "orientation": 6,
+      "exifImageWidth": 3024,
+      "exifImageHeight": 4032,
+      "city": "Amsterdam",
+      "country": "Netherlands",
+      "dateTimeOriginal": "2025-12-25T09:00:00.000Z",
+      "make": "Google",
+      "model": "Pixel 9 Pro"
+    },
+    "people": [],
+    "tags": []
+  }
+]

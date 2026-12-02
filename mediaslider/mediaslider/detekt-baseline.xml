@@ -39,7 +39,6 @@
     <ID>MagicNumber:MetaDataType.kt:MetaDataType.MEDIA_COUNT$18</ID>
     <ID>MagicNumber:MetaDataType.kt:MetaDataType.PEOPLE$18</ID>
     <ID>MagicNumber:MetaDataType.kt:MetaDataType.TIME$18</ID>
-    <ID>MagicNumber:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$1000L</ID>
     <ID>MagicNumber:TouchImageView.kt:TouchImageView$0.56f</ID>
     <ID>MagicNumber:TouchImageView.kt:TouchImageView$0.5f</ID>
     <ID>MagicNumber:TouchImageView.kt:TouchImageView$0.9f</ID>
@@ -69,17 +68,11 @@
     <ID>MaxLineLength:MediaSliderController.kt:MediaSliderController$val reverseSlideshowButton = controllerRootView.findViewById&lt;ImageButton&gt;(R.id.image_slideshow_reverse) ?: return</ID>
     <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView$val scroller = FixedSpeedScroller(mPager.context, DecelerateInterpolator(0.75F), config.animationSpeedMillis)</ID>
     <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$Toast.makeText(context, "Player is not initialized properly, cannot play video.", Toast.LENGTH_LONG).show()</ID>
-    <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$entry.plugin.onPageSettled(viewPluginContext, config, sliderItem, sliderItemIndex, mainHandler, entry.state)</ID>
     <ID>MaxLineLength:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$if</ID>
-    <ID>MaxLineLength:MetadataViewPlugin.kt:MetadataViewPlugin$override</ID>
-    <ID>MaxLineLength:MetadataViewPlugin.kt:MetadataViewPlugin$rootView.findViewById&lt;LinearLayout&gt;(R.id.meta_data_holder)?.setBackgroundResource(R.drawable.gradient_overlay)</ID>
     <ID>MaxLineLength:SafeCenterCrop.kt:SafeCenterCrop$Timber.i("Not safe cropping because height differs with ${percentageDiffHeight}% vs screen size. Max cut off: $maxCutOffHeight")</ID>
     <ID>MaxLineLength:SafeCenterCrop.kt:SafeCenterCrop$Timber.i("Not safe cropping because width differs with ${percentageDiffWidth}% vs screen size. Max cut off: $maxCutOffWidth")</ID>
     <ID>MaxLineLength:SafeCenterCrop.kt:SafeCenterCrop$Timber.i("Safe cropping because width differs with ${percentageDiffWidth}% vs screen size. Max cut off: $maxCutOffWidth and height differs with ${percentageDiffHeight}% vs screen size. Max cut off: $maxCutOffHeight")</ID>
     <ID>MaxLineLength:ScreenSlidePagerAdapter.kt:ScreenSlidePagerAdapter$"Player error at position $position for url ${model.url}. Already failed: ${failedPositions.contains(model.url)}."</ID>
-    <ID>MaxLineLength:SliderPlugins.kt:SliderControllerPlugin$fun onControllerVisibilityChanged</ID>
-    <ID>MaxLineLength:SliderPlugins.kt:SliderControllerPlugin$return</ID>
-    <ID>MaxLineLength:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$private</ID>
     <ID>MaxLineLength:TouchImageView.kt:TouchImageView$//Zoomed In To New Random, if slide animation is 100 or less, and thumbnails are being used below 10 second interval</ID>
     <ID>MaxLineLength:TouchImageView.kt:TouchImageView$Log.d(DEBUG, "Scale: " + n[Matrix.MSCALE_X] + " TransX: " + n[Matrix.MTRANS_X] + " TransY: " + n[Matrix.MTRANS_Y])</ID>
     <ID>MaxLineLength:TouchImageView.kt:TouchImageView$class</ID>
@@ -124,7 +117,6 @@
     <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun toggleOverlayControls: Boolean</ID>
     <ID>ReturnCount:MediaSliderController.kt:MediaSliderController$private fun updateVideoProgress</ID>
     <ID>ReturnCount:MediaSliderView.kt:MediaSliderView.&lt;no name provided&gt;$override fun onPageScrolled</ID>
-    <ID>ReturnCount:MetadataViewPlugin.kt:MetadataViewPlugin$override fun onLoadConfig</ID>
     <ID>ReturnCount:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$override fun onKeyDown: SliderKeyEventResult</ID>
     <ID>ReturnCount:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin$private fun updateStoryProgressChrome</ID>
     <ID>ReturnCount:TimelineStoryProgressPlugin.kt:TimelineStoryProgressPlugin.&lt;no name provided&gt;$override fun run</ID>

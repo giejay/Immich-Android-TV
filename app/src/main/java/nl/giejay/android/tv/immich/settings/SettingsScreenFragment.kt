@@ -17,7 +17,6 @@ import nl.giejay.android.tv.immich.shared.prefs.EnumWithTitle
 import nl.giejay.android.tv.immich.shared.prefs.PrefScreen
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 
-
 abstract class SettingsScreenFragment : LeanbackSettingsFragmentCompat() {
 
     abstract fun getFragment(): SettingsInnerFragment
@@ -30,17 +29,16 @@ abstract class SettingsScreenFragment : LeanbackSettingsFragmentCompat() {
 
     override fun onPreferenceStartFragment(
         caller: PreferenceFragmentCompat,
-        pref: Preference
+        pref: Preference,
     ): Boolean {
         val args = pref.extras
         val f = childFragmentManager.fragmentFactory.instantiate(
-            requireActivity().classLoader, pref.fragment
+            requireActivity().classLoader,
+            pref.fragment,
         )
         f.arguments = args
         f.setTargetFragment(caller, 0)
-        if (f is PreferenceFragmentCompat
-            || f is PreferenceDialogFragmentCompat
-        ) {
+        if (f is PreferenceFragmentCompat || f is PreferenceDialogFragmentCompat) {
             startPreferenceFragment(f)
         } else {
             startImmersiveFragment(f)
@@ -50,7 +48,7 @@ abstract class SettingsScreenFragment : LeanbackSettingsFragmentCompat() {
 
     override fun onPreferenceStartScreen(
         caller: PreferenceFragmentCompat,
-        pref: PreferenceScreen
+        pref: PreferenceScreen,
     ): Boolean {
         val fragment: Fragment = getFragment()
         val args = Bundle(1)
@@ -66,38 +64,41 @@ abstract class SettingsScreenFragment : LeanbackSettingsFragmentCompat() {
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
 
-            // after changing a pref, set the summary again for all listprefs with enumWithTitle
+            // Refresh summaries for EnumByTitlePref items whenever the fragment view is created.
+            val context = requireContext()
             getLayout().map { prefScreen ->
                 val prefs = prefScreen.children.flatMap { it.children }
-                prefs.filterIsInstance(EnumByTitlePref::class.java).forEach{
-                    val value: EnumWithTitle = it.getValue(PreferenceManager.sharedPreference) as EnumWithTitle
-                    findPreference<Preference>(it.key())!!.summary = value.getTitle()
+                prefs.filterIsInstance(EnumByTitlePref::class.java).forEach { pref ->
+                    val value = pref.getValue(PreferenceManager.sharedPreference) as EnumWithTitle
+                    findPreference<Preference>(pref.key())!!.summary = value.getTitle(context)
                 }
             }
         }
 
         abstract fun handlePreferenceClick(preference: Preference?): Boolean
+
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-            // Load the preferences from an XML resource
+            val context = requireContext()
             setPreferencesFromResource(R.xml.preferences_empty, rootKey)
             val layout = getLayout()
             layout.fold(
                 { layoutId -> setPreferencesFromResource(layoutId, rootKey) },
                 { prefScreen ->
-                    preferenceScreen.title = prefScreen.title
-                    prefScreen.children.forEach {
-                        val preferenceCategory = PreferenceCategory(requireContext())
+                    preferenceScreen.title = prefScreen.resolveTitle(context)
+                    prefScreen.children.forEach { category ->
+                        val preferenceCategory = PreferenceCategory(context)
                         preferenceScreen.addPreference(preferenceCategory)
-                        if(it.title.isNotBlank()){
-                            preferenceCategory.title = it.title
+                        val categoryTitle = category.resolveTitle(context)
+                        if (categoryTitle.isNotBlank()) {
+                            preferenceCategory.title = categoryTitle
                         }
-                        it.children.forEach { child ->
-                            preferenceCategory.addPreference(child.createPreference(requireContext()))
+                        category.children.forEach { child ->
+                            preferenceCategory.addPreference(child.createPreference(context))
                         }
                     }
-                })
+                },
+            )
         }
-
 
         override fun onPreferenceTreeClick(preference: Preference?): Boolean {
             val handled = handlePreferenceClick(preference!!)

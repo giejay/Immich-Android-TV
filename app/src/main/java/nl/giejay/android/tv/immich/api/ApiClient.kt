@@ -300,10 +300,17 @@ class ApiClient(private val config: ApiClientConfig) {
     }
 
     /** @param userId another user's (partner's) timeline; null for the signed-in user's own. */
-    suspend fun getTimeBuckets(userId: String? = null): Either<String, List<TimeBucketSummary>> =
+    suspend fun getTimeBuckets(
+        userId: String? = null,
+        showPartnerPhotos: Boolean = if (PreferenceManager.isInitialized()) {
+            PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)
+        } else {
+            SHOW_PARTNER_PHOTOS_IN_TIMELINE.defaultValue
+        },
+    ): Either<String, List<TimeBucketSummary>> =
         executeAPICall(200) {
             service.getTimeBuckets(
-                withPartners = resolveTimelineWithPartners(userId, PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)),
+                withPartners = resolveTimelineWithPartners(userId, showPartnerPhotos),
                 userId = userId
             )
         }
@@ -314,11 +321,19 @@ class ApiClient(private val config: ApiClientConfig) {
      * V1 gap: [excludeByTag] / EXCLUDE_ASSETS_IN_ALBUM cannot apply here — bucket responses
      * omit tags and album membership. Filtering those requires a follow-up ID set cross-check.
      */
-    suspend fun getTimeBucket(timeBucket: String, userId: String? = null): Either<String, List<TimelineAsset>> =
+    suspend fun getTimeBucket(
+        timeBucket: String,
+        userId: String? = null,
+        showPartnerPhotos: Boolean = if (PreferenceManager.isInitialized()) {
+            PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)
+        } else {
+            SHOW_PARTNER_PHOTOS_IN_TIMELINE.defaultValue
+        },
+    ): Either<String, List<TimelineAsset>> =
         executeAPICall(200) {
             service.getTimeBucket(
                 timeBucket,
-                withPartners = resolveTimelineWithPartners(userId, PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)),
+                withPartners = resolveTimelineWithPartners(userId, showPartnerPhotos),
                 userId = userId
             )
         }.map { it.toTimelineAssets() }

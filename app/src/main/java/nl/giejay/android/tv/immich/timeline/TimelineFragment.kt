@@ -1085,14 +1085,13 @@ class TimelineFragment : BrandedSupportFragment(), BrowseSupportFragment.MainFra
                     glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
                     enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
                     gradiantOverlay = false,
-                    metaDataConfig = PreferenceManager.getAllMetaData(MetaDataScreen.VIEWER)
-                        .filter { it.type != MetaDataType.MEDIA_COUNT },
+                    overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER)
+                        .withoutField(MetaDataType.MEDIA_COUNT),
                     zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
                     zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
                     panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
                     useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
                     dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
-                    showDateTopLeft = PreferenceManager.get(SLIDER_SHOW_DATE_TOP_LEFT)
                 )
                 sliderViewModel.configuration = config
                 findNavController().navigate(
@@ -1130,14 +1129,13 @@ class TimelineFragment : BrandedSupportFragment(), BrowseSupportFragment.MainFra
             glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
             enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
             gradiantOverlay = false,
-            metaDataConfig = PreferenceManager.getAllMetaData(MetaDataScreen.VIEWER)
-                .filter { it.type != MetaDataType.MEDIA_COUNT },
+            overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER)
+                .withoutField(MetaDataType.MEDIA_COUNT),
             zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
             zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
             panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
             useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
             dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
-            showDateTopLeft = PreferenceManager.get(SLIDER_SHOW_DATE_TOP_LEFT)
         )
         sliderViewModel.configuration = config
         findNavController().navigate(

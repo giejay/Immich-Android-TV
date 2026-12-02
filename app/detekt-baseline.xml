@@ -2,64 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ClassNaming:Preferences.kt:ALBUMS_SORTING : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:ALL_ASSETS_SHOW_FAVORITES_ONLY : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:ALL_ASSETS_SORTING : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:API_KEY : StringPref</ID>
-    <ID>ClassNaming:Preferences.kt:CHANNEL_ALBUMS : StringSetPref</ID>
-    <ID>ClassNaming:Preferences.kt:CHANNEL_REFRESH_NOW : ActionPref</ID>
-    <ID>ClassNaming:Preferences.kt:DEBUG_MODE : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:DISABLE_SSL_VERIFICATION : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:ENABLE_HOME_SCREEN_CHANNELS : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:EXCLUDE_ASSETS_IN_ALBUM : StringSetPref</ID>
-    <ID>ClassNaming:Preferences.kt:FILTER_CONTENT_TYPE : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:HIDDEN_HOME_ITEMS : StringSetPref</ID>
-    <ID>ClassNaming:Preferences.kt:HOST_NAME : StringPref</ID>
-    <ID>ClassNaming:Preferences.kt:LOAD_BACKGROUND_IMAGE : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:PHOTOS_SORTING : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:PHOTOS_SORTING_FOR_SPECIFIC_ALBUM : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:RECENT_ASSETS_MONTHS_BACK : IntListPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_ALBUMS : StringSetPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_ANIMATE_ASSET_SLIDE : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_INCLUDE_VIDEOS : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_INTERVAL : IntListPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_METADATA_CUSTOMIZER : ActionPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_PEOPLE : StringSetPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_PLAY_SOUND : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SET : ActionPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SHOW_ALBUM_NAME : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SHOW_CLOCK : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SHOW_DATE : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SHOW_DATE_TOP_LEFT : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SHOW_DESCRIPTION : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_SHOW_FAVORITES_ONLY : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_START_NOW : ActionPref</ID>
-    <ID>ClassNaming:Preferences.kt:SCREENSAVER_TYPE : EnumByTitlePref</ID>
-    <ID>ClassNaming:Preferences.kt:SHOW_PARTNER_PHOTOS_IN_TIMELINE : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SIMILAR_ASSETS_PERIOD_DAYS : IntListPref</ID>
-    <ID>ClassNaming:Preferences.kt:SIMILAR_ASSETS_YEARS_BACK : IntListPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_ANIMATION_SPEED : IntListPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_DPAD_SEEK_IN_VIDEO : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_FORCE_ORIGINAL_VIDEO : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_GLIDE_TRANSFORMATION : EnumPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_INTERVAL : IntListPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_LOAD_EDITED_PHOTO : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_MAX_CUT_OFF_HEIGHT : IntSeekbarPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_MAX_CUT_OFF_WIDTH : IntSeekbarPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_MERGE_PORTRAIT_PHOTOS : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_METADATA_CUSTOMIZER : ActionPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_ONLY_USE_THUMBNAILS : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_PAN_EFFECT : IntSeekbarPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_SHOW_CITY : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_SHOW_DATE : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_SHOW_DATE_TOP_LEFT : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_SHOW_DESCRIPTION : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_SHOW_MEDIA_COUNT : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_ZOOM_EFFECT : IntSeekbarPref</ID>
-    <ID>ClassNaming:Preferences.kt:SLIDER_ZOOM_SCROLL_PANORAMAS : BooleanPref</ID>
-    <ID>ClassNaming:Preferences.kt:USER_ID : ActionPref</ID>
     <ID>ComplexCondition:AssetUtil.kt:this.exifInfo != null &amp;&amp; this.exifInfo.exifImageHeight != null &amp;&amp; this.exifInfo.exifImageWidth != null &amp;&amp; this.exifInfo.exifImageHeight &gt; 0</ID>
     <ID>ComplexCondition:FolderFragment.kt:FolderFragment$!i.isAsset() &amp;&amp; !i2.isAsset() || (i.isAsset() &amp;&amp; i2.isAsset())</ID>
     <ID>ComplexCondition:TimelineFragment.kt:TimelineFragment$anchorAssetId != null &amp;&amp; layoutManager != null &amp;&amp; !deferAnchor &amp;&amp; scrubberView?.hasFocus() != true</ID>
@@ -79,7 +21,6 @@
     <ID>EmptyFunctionBlock:DonateService.kt:DonateService.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:LivePreference.kt:LivePreference.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:MultiPreference.kt:MultiPreference.&lt;no name provided&gt;${ }</ID>
-    <ID>EmptyFunctionBlock:Pref.kt:ActionPref${ }</ID>
     <ID>EmptyFunctionBlock:UnsafeOkHttpClient.kt:UnsafeOkHttpClient.&lt;no name provided&gt;${ }</ID>
     <ID>ExplicitItLambdaParameter:GenericAssetFragment.kt:GenericAssetFragment${ it -&gt; it.id }</ID>
     <ID>InvalidPackageDeclaration:CustomRowHeaderPresenter.kt:package androidx.leanback.widget</ID>
@@ -102,15 +43,6 @@
     <ID>MagicNumber:MemoryPresenter.kt:MemoryPresenter$1.14f</ID>
     <ID>MagicNumber:MemoryPresenter.kt:MemoryPresenter$120</ID>
     <ID>MagicNumber:MemoryPresenter.kt:MemoryPresenter$24f</ID>
-    <ID>MagicNumber:Preferences.kt:RECENT_ASSETS_MONTHS_BACK$5</ID>
-    <ID>MagicNumber:Preferences.kt:SCREENSAVER_INTERVAL$3</ID>
-    <ID>MagicNumber:Preferences.kt:SIMILAR_ASSETS_PERIOD_DAYS$30</ID>
-    <ID>MagicNumber:Preferences.kt:SIMILAR_ASSETS_YEARS_BACK$10</ID>
-    <ID>MagicNumber:Preferences.kt:SLIDER_INTERVAL$6</ID>
-    <ID>MagicNumber:Preferences.kt:SLIDER_MAX_CUT_OFF_HEIGHT$20</ID>
-    <ID>MagicNumber:Preferences.kt:SLIDER_MAX_CUT_OFF_WIDTH$20</ID>
-    <ID>MagicNumber:Preferences.kt:SLIDER_PAN_EFFECT$50</ID>
-    <ID>MagicNumber:Preferences.kt:SLIDER_ZOOM_EFFECT$50</ID>
     <ID>MagicNumber:ResponseLoggingInterceptor.kt:ResponseLoggingInterceptor$500</ID>
     <ID>MagicNumber:TimelineDateFormatter.kt:TimelineDateFormatter$6</ID>
     <ID>MagicNumber:TimelineFocusNavigator.kt:TimelineFocusNavigator$4</ID>
@@ -166,8 +98,6 @@
     <ID>MaxLineLength:GenericAssetFragment.kt:GenericAssetFragment$apiClient.listAssetsFromAlbum(listOf(it), pageCount = MAX_SEARCH_PAGE_SIZE, isFavorite = isFavoriteFilter)</ID>
     <ID>MaxLineLength:GenericAssetFragment.kt:GenericAssetFragment$return</ID>
     <ID>MaxLineLength:GenericAssetFragment.kt:GenericAssetFragment${ item -&gt; manualUpdatePosition(this@GenericAssetFragment.assets.indexOfFirst { item.ids().contains(it.id) }) }</ID>
-    <ID>MaxLineLength:GenericAssetsSettingsFragment.kt:GenericAssetsInnerSettingsFragment$findPreference&lt;ListPreference&gt;(ALL_ASSETS_SORTING.key())!!.summary = ALL_ASSETS_SORTING.getValue(PreferenceManager.sharedPreference).getTitle()</ID>
-    <ID>MaxLineLength:GenericAssetsSettingsFragment.kt:GenericAssetsInnerSettingsFragment$findPreference&lt;ListPreference&gt;(FILTER_CONTENT_TYPE.key())!!.summary = FILTER_CONTENT_TYPE.getValue(PreferenceManager.sharedPreference).getTitle()</ID>
     <ID>MaxLineLength:GridFragment.kt:GridFragment$open</ID>
     <ID>MaxLineLength:HomeFragment.kt:HomeFragment$mRowsAdapter.addAll(0, rows.filter { !PreferenceManager.itemInStringSet(it.headerItem.name, HIDDEN_HOME_ITEMS) })</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$?:</ID>
@@ -181,7 +111,6 @@
     <ID>MaxLineLength:HomeScreenChannelReceiver.kt:HomeScreenChannelReceiver$TvContractCompat.ACTION_PREVIEW_PROGRAM_BROWSABLE_DISABLED -&gt; handleProgramBrowsableDisabled(context, intent)</ID>
     <ID>MaxLineLength:HomeScreenChannelReceiver.kt:HomeScreenChannelReceiver$val</ID>
     <ID>MaxLineLength:LiveSharedPreferences.kt:LiveSharedPreferences$return</ID>
-    <ID>MaxLineLength:MainActivity.kt:MainActivity$PreferenceManager.saveMetaData(AlignOption.RIGHT, MetaDataScreen.SCREENSAVER, screenSaverMetaDataFromOldPrefs)</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$if</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$navController.navigate(R.id.action_to_photo_slider, ImmichMediaSliderArgs(timelineView = false).toBundle())</ID>
     <ID>MaxLineLength:MetaDataCustomizerAdapter.kt:MetaDataCustomizerAdapter$val layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)</ID>
@@ -191,43 +120,9 @@
     <ID>MaxLineLength:MetaDataItemCustomizerFragment.kt:MetaDataItemInnerCustomizerFragment$val filteredTypes = MetaDataType.entries.filterNot { e -&gt; e != metaDataItem.type &amp;&amp; allItems.any { it.type == e } }</ID>
     <ID>MaxLineLength:PeopleFragment.kt:PeopleFragment$else -&gt; { SCREENSAVER_PEOPLE }</ID>
     <ID>MaxLineLength:PeopleFragment.kt:PeopleFragment$get() = (arguments?.getString("selectionType")?.let { SelectionType.valueOf(it) } ?: SelectionType.SET_SCREENSAVER) as SelectionType</ID>
-    <ID>MaxLineLength:Pref.kt:ActionPref$open</ID>
-    <ID>MaxLineLength:Pref.kt:BooleanPref$sealed</ID>
-    <ID>MaxLineLength:Pref.kt:EnumByTitlePref$sealed</ID>
-    <ID>MaxLineLength:Pref.kt:IntListPref$val titlesResourceId: Int</ID>
-    <ID>MaxLineLength:Pref.kt:IntSeekbarPref$sealed</ID>
-    <ID>MaxLineLength:Pref.kt:NotUserEditableStringPref$sealed</ID>
-    <ID>MaxLineLength:Pref.kt:Pref$// by default stored pref value and the type of the Pref is the same, but it can differ with for example ListPreferences&lt;Int&gt;</ID>
-    <ID>MaxLineLength:Pref.kt:PrefScreen$sealed</ID>
-    <ID>MaxLineLength:Pref.kt:StringPref$sealed</ID>
-    <ID>MaxLineLength:Pref.kt:StringSetPref$sealed</ID>
     <ID>MaxLineLength:PrefSettingsFragment.kt:PrefSettingsInnerFragment$val prefScreen = PreferenceManager.subclasses(PrefScreen::class).find { it.objectInstance?.key == settingsType}?.objectInstance!!</ID>
     <ID>MaxLineLength:PreferenceManager.kt:PreferenceManager$return MetaDataConverter.metaDataListFromJson(sharedPreference.getString(createKey(metaDataScreen, align), "[]")!!)</ID>
     <ID>MaxLineLength:PreferenceManager.kt:PreferenceManager$sharedPreference.edit().putString(createKey(metaDataScreen, align), MetaDataConverter.metaDataListToJson(metaData)).apply()</ID>
-    <ID>MaxLineLength:Preferences.kt:AlbumDetailsSettingsScreen$PrefCategory(ImmichApplication.appContext!!.getString(R.string.ordering), listOf(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(albumId, albumName)))</ID>
-    <ID>MaxLineLength:Preferences.kt:AlbumDetailsSettingsScreen$val albumName: String</ID>
-    <ID>MaxLineLength:Preferences.kt:CHANNEL_REFRESH_NOW$data</ID>
-    <ID>MaxLineLength:Preferences.kt:FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM$data</ID>
-    <ID>MaxLineLength:Preferences.kt:GenericAssetsSettingsScreen$PrefCategory(ImmichApplication.appContext!!.getString(R.string.filtering), listOf(FILTER_CONTENT_TYPE, ALL_ASSETS_SHOW_FAVORITES_ONLY))</ID>
-    <ID>MaxLineLength:Preferences.kt:HomeScreenChannelsPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:PHOTOS_SORTING_FOR_SPECIFIC_ALBUM$data</ID>
-    <ID>MaxLineLength:Preferences.kt:SCREENSAVER_METADATA_CUSTOMIZER$AlbumFragmentDirections.actionGlobalToSettingsDialog("meta_data_customizer", screen = MetaDataScreen.SCREENSAVER, fullscreen = true)</ID>
-    <ID>MaxLineLength:Preferences.kt:SCREENSAVER_METADATA_CUSTOMIZER$data</ID>
-    <ID>MaxLineLength:Preferences.kt:SCREENSAVER_SET$if</ID>
-    <ID>MaxLineLength:Preferences.kt:SCREENSAVER_START_NOW$data</ID>
-    <ID>MaxLineLength:Preferences.kt:SCREENSAVER_START_NOW$if</ID>
-    <ID>MaxLineLength:Preferences.kt:SLIDER_METADATA_CUSTOMIZER$AlbumFragmentDirections.actionGlobalToSettingsDialog("meta_data_customizer", screen = MetaDataScreen.VIEWER, fullscreen = true)</ID>
-    <ID>MaxLineLength:Preferences.kt:SLIDER_METADATA_CUSTOMIZER$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ScreensaverPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewContentPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewGeneralPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewOrderingPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewPrefScreen$ActionPref</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewSlideshowDisplayPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewSlideshowEffectsPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewSlideshowPrefScreen$ActionPref</ID>
-    <ID>MaxLineLength:Preferences.kt:ViewSlideshowPrefScreen$data</ID>
-    <ID>MaxLineLength:Preferences.kt:dialog</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$// load assets not randomly. This can happen because the logged in User/API key does not have any own photo's, only shared access</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$ScreenSaverType.RECENT -&gt; apiClient.recentAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$ScreenSaverType.SIMILAR_TIME_PERIOD -&gt; apiClient.similarAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)</ID>
@@ -243,25 +138,20 @@
     <ID>MaxLineLength:TimelineMosaicAdapter.kt:TimelineMosaicAdapter.RowVH$if (hasFocus) v.setBackgroundResource(R.drawable.border_timeline_cell) else v.setBackgroundResource(0)</ID>
     <ID>MaxLineLength:VerticalCardGridFragment.kt:VerticalCardGridFragment$if</ID>
     <ID>MaxLineLength:VerticalCardGridFragment.kt:VerticalCardGridFragment$}</ID>
-    <ID>MayBeConstant:Preferences.kt:// screensaver private val SCREENSAVER_SETTINGS = "android.settings.DREAM_SETTINGS"</ID>
     <ID>NewLineAtEndOfFile:AbstractPresenter.kt:nl.giejay.android.tv.immich.shared.presenter.AbstractPresenter.kt</ID>
     <ID>NewLineAtEndOfFile:Album.kt:nl.giejay.android.tv.immich.api.model.Album.kt</ID>
-    <ID>NewLineAtEndOfFile:AlbumDetailsSettingsFragment.kt:nl.giejay.android.tv.immich.settings.AlbumDetailsSettingsFragment.kt</ID>
     <ID>NewLineAtEndOfFile:AlbumFragment.kt:nl.giejay.android.tv.immich.album.AlbumFragment.kt</ID>
     <ID>NewLineAtEndOfFile:ApiClientFactory.kt:nl.giejay.android.tv.immich.api.ApiClientFactory.kt</ID>
     <ID>NewLineAtEndOfFile:ApiUtil.kt:nl.giejay.android.tv.immich.api.util.ApiUtil.kt</ID>
     <ID>NewLineAtEndOfFile:AuthenticationClient.kt:nl.giejay.android.tv.immich.api.AuthenticationClient.kt</ID>
     <ID>NewLineAtEndOfFile:CardPresenter.kt:nl.giejay.android.tv.immich.card.CardPresenter.kt</ID>
     <ID>NewLineAtEndOfFile:CardPresenterSelector.kt:nl.giejay.android.tv.immich.card.CardPresenterSelector.kt</ID>
-    <ID>NewLineAtEndOfFile:ContentType.kt:nl.giejay.android.tv.immich.shared.prefs.ContentType.kt</ID>
     <ID>NewLineAtEndOfFile:CustomGlideModule.kt:nl.giejay.android.tv.immich.shared.CustomGlideModule.kt</ID>
     <ID>NewLineAtEndOfFile:CustomGlideModuleOld.kt:.CustomGlideModuleOld.kt</ID>
     <ID>NewLineAtEndOfFile:CustomHeadersSupportFragment.kt:nl.giejay.android.tv.immich.home.CustomHeadersSupportFragment.kt</ID>
     <ID>NewLineAtEndOfFile:CustomRowHeaderPresenter.kt:androidx.leanback.widget.CustomRowHeaderPresenter.kt</ID>
     <ID>NewLineAtEndOfFile:Debouncer.kt:nl.giejay.android.tv.immich.shared.util.Debouncer.kt</ID>
     <ID>NewLineAtEndOfFile:DonateService.kt:nl.giejay.android.tv.immich.shared.donate.DonateService.kt</ID>
-    <ID>NewLineAtEndOfFile:EnumWithTitle.kt:nl.giejay.android.tv.immich.shared.prefs.EnumWithTitle.kt</ID>
-    <ID>NewLineAtEndOfFile:GenericAssetsSettingsFragment.kt:nl.giejay.android.tv.immich.settings.GenericAssetsSettingsFragment.kt</ID>
     <ID>NewLineAtEndOfFile:GridFragment.kt:nl.giejay.android.tv.immich.shared.fragment.GridFragment.kt</ID>
     <ID>NewLineAtEndOfFile:GuidedStepUtil.kt:nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.kt</ID>
     <ID>NewLineAtEndOfFile:ICard.kt:nl.giejay.android.tv.immich.card.ICard.kt</ID>
@@ -272,11 +162,9 @@
     <ID>NewLineAtEndOfFile:MultiPreference.kt:nl.giejay.android.tv.immich.shared.prefs.MultiPreference.kt</ID>
     <ID>NewLineAtEndOfFile:PeopleFragment.kt:nl.giejay.android.tv.immich.people.PeopleFragment.kt</ID>
     <ID>NewLineAtEndOfFile:Person.kt:nl.giejay.android.tv.immich.api.model.Person.kt</ID>
-    <ID>NewLineAtEndOfFile:PreferenceManager.kt:nl.giejay.android.tv.immich.shared.prefs.PreferenceManager.kt</ID>
     <ID>NewLineAtEndOfFile:ResponseLoggingInterceptor.kt:nl.giejay.android.tv.immich.api.interceptor.ResponseLoggingInterceptor.kt</ID>
     <ID>NewLineAtEndOfFile:SettingsCard.kt:nl.giejay.android.tv.immich.settings.SettingsCard.kt</ID>
     <ID>NewLineAtEndOfFile:SettingsIconPresenter.kt:nl.giejay.android.tv.immich.settings.SettingsIconPresenter.kt</ID>
-    <ID>NewLineAtEndOfFile:SettingsScreenFragment.kt:nl.giejay.android.tv.immich.settings.SettingsScreenFragment.kt</ID>
     <ID>NewLineAtEndOfFile:SizeLimitedQueue.kt:nl.giejay.android.tv.immich.shared.util.SizeLimitedQueue.kt</ID>
     <ID>NewLineAtEndOfFile:UnsafeOkHttpClient.kt:nl.giejay.android.tv.immich.api.util.UnsafeOkHttpClient.kt</ID>
     <ID>NewLineAtEndOfFile:Utils.kt:nl.giejay.android.tv.immich.shared.util.Utils.kt</ID>

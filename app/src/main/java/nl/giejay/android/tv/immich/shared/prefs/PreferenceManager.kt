@@ -13,15 +13,17 @@ import nl.giejay.mediaslider.adapter.MetaDataItem
 import nl.giejay.mediaslider.adapter.MetaDataMediaCount
 import nl.giejay.mediaslider.adapter.MetaDataSliderItem
 import nl.giejay.mediaslider.model.MetaDataType
-import nl.giejay.mediaslider.plugin.DateOverlayViewPlugin
+import nl.giejay.mediaslider.overlay.FieldSize
+import nl.giejay.mediaslider.overlay.OverlayField
+import nl.giejay.mediaslider.overlay.OverlayLayout
+import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.plugin.ExternalPlayerButtonControllerPlugin
 import nl.giejay.mediaslider.plugin.MediaRemoteControlsKeyEventPlugin
-import nl.giejay.mediaslider.plugin.MetadataViewPlugin
+import nl.giejay.mediaslider.plugin.OverlayViewPlugin
 import nl.giejay.mediaslider.plugin.SliderControllerPlugin
 import nl.giejay.mediaslider.plugin.SliderKeyEventPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPlugin
 import nl.giejay.mediaslider.util.MetaDataConverter
-import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlin.reflect.KClass
 
@@ -29,10 +31,10 @@ enum class MetaDataScreen {
     SCREENSAVER, VIEWER
 }
 
-/** Default Immich slider plugins with a shared [MetadataViewPlugin] instance. */
+/** Default Immich slider plugins with a shared [OverlayViewPlugin] instance. */
 data class EnabledSliderPlugins(
     val controllerPlugins: List<SliderControllerPlugin>,
-    val viewPlugins: List<SliderViewPlugin<*>>,
+    val viewPlugins: List<SliderViewPlugin>,
     val keyEventPlugins: List<SliderKeyEventPlugin>
 )
 
@@ -42,6 +44,8 @@ object PreferenceManager {
 
     // stores the typed values, not the internal PrefTypes (String, Int)
     private val liveContext: MutableMap<String, Any?> = mutableMapOf()
+
+    fun isInitialized(): Boolean = ::sharedPreference.isInitialized
 
     fun <T : Any> subclasses(clazz: KClass<T>): List<KClass<out T>> {
         return clazz.sealedSubclasses.flatMap { subclasses(it) + it }
@@ -171,6 +175,13 @@ object PreferenceManager {
 
     fun saveMetaData(align: AlignOption, metaDataScreen: MetaDataScreen, metaData: List<MetaDataItem>) {
         sharedPreference.edit().putString(createKey(metaDataScreen, align), MetaDataConverter.metaDataListToJson(metaData)).apply()
+        val pref = if (metaDataScreen == MetaDataScreen.VIEWER) SLIDER_OVERLAY_LAYOUT else SCREENSAVER_OVERLAY_LAYOUT
+        val targetZone = if (align == AlignOption.LEFT) OverlayZone.BOTTOM_LEFT else OverlayZone.BOTTOM_RIGHT
+        val mapped = metaData.map { OverlayField(it.type, FieldSize.fromLegacyFontSize(it.fontSize)) }
+        val updatedZones = get(pref).zones.toMutableMap().apply {
+            if (mapped.isEmpty()) remove(targetZone) else put(targetZone, mapped)
+        }
+        save(pref, get(pref).copy(zones = updatedZones))
     }
 
     private fun createKey(metaDataScreen: MetaDataScreen, align: AlignOption) = "meta_data_${metaDataScreen}_${align}"
@@ -187,24 +198,32 @@ object PreferenceManager {
         return sharedPreference.contains(createKey(metaDataScreen, align))
     }
 
+    fun resolveOverlayLayout(screen: MetaDataScreen): OverlayLayout =
+        when (screen) {
+            MetaDataScreen.VIEWER -> get(SLIDER_OVERLAY_LAYOUT)
+            MetaDataScreen.SCREENSAVER -> if (get(SCREENSAVER_USES_SLIDER_OVERLAY)) {
+                get(SLIDER_OVERLAY_LAYOUT)
+            } else {
+                get(SCREENSAVER_OVERLAY_LAYOUT)
+            }
+        }
+
     /**
      * Builds a fresh set of Immich slider plugins for one slider session.
-     * [MetadataViewPlugin] is shared across view + controller lists.
-     * [DateOverlayViewPlugin] optionally renders DATE at the top of the slider.
+     * [OverlayViewPlugin] is shared across view + controller lists.
      * [MediaRemoteControlsKeyEventPlugin] handles remote/D-pad seek and related keys.
      */
     fun createEnabledSliderPlugins(scope: CoroutineScope, favoriteService: FavoriteService): EnabledSliderPlugins {
-        val metadataPlugin = MetadataViewPlugin()
+        val overlayPlugin = OverlayViewPlugin()
         val remoteControlsPlugin = MediaRemoteControlsKeyEventPlugin()
         return EnabledSliderPlugins(
             controllerPlugins = listOf(
                 FavoriteButtonControllerPlugin(favoriteService, scope),
                 ExternalPlayerButtonControllerPlugin(),
-                metadataPlugin
+                overlayPlugin,
             ),
-            viewPlugins = listOf(metadataPlugin, DateOverlayViewPlugin()),
-            keyEventPlugins = listOf(remoteControlsPlugin)
+            viewPlugins = listOf(overlayPlugin),
+            keyEventPlugins = listOf(remoteControlsPlugin),
         )
     }
-
 }

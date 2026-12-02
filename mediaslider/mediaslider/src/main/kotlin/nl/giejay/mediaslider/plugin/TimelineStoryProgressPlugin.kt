@@ -17,10 +17,14 @@ import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.view.MediaSliderController
 import nl.giejay.mediaslider.view.StoryProgressView
 
+private const val VIDEO_PROGRESS_POLL_MS = 50L
+private const val MILLIS_PER_SECOND = 1000L
+
 /**
  * Timeline/memories plugin: mounts story-progress chrome and controls autoplay progress behavior.
  */
-class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugin, SliderKeyEventPlugin {
+class TimelineStoryProgressPlugin : SliderViewPlugin, SliderControllerPlugin, SliderKeyEventPlugin {
+    private var rowView: View? = null
     private var storyProgress: StoryProgressView? = null
     private var storyProgressCount: TextView? = null
     private var storyProgressAnimator: ValueAnimator? = null
@@ -28,13 +32,14 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
     private var currentIndex: Int = 0
     private var lastIntervalMs: Long = 0L
 
-    override fun createState(context: SliderViewPluginContext, config: MediaSliderConfiguration): Any? = null
-
-    override fun attachView(rootView: ConstraintLayout, state: Any?) {
+    override fun attachView(rootView: ConstraintLayout) {
         val view = View.inflate(rootView.context, R.layout.story_progress_row, null)
+        rowView = view
+        storyProgress = view.findViewById(R.id.story_progress)
+        storyProgressCount = view.findViewById(R.id.story_progress_count)
         val params = ConstraintLayout.LayoutParams(
             ConstraintLayout.LayoutParams.MATCH_CONSTRAINT,
-            ConstraintLayout.LayoutParams.WRAP_CONTENT
+            ConstraintLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
             topToTop = ConstraintLayout.LayoutParams.PARENT_ID
             startToStart = ConstraintLayout.LayoutParams.PARENT_ID
@@ -43,11 +48,8 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         rootView.addView(view, params)
     }
 
-    override fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration, state: Any?) {
-        val view = context.rootView.findViewById<View>(R.id.story_progress_row) ?: return
-        view.visibility = View.VISIBLE
-        storyProgress = view.findViewById(R.id.story_progress)
-        storyProgressCount = view.findViewById(R.id.story_progress_count)
+    override fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration) {
+        rowView?.visibility = View.VISIBLE
     }
 
     override fun onPageSettled(
@@ -56,7 +58,6 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         sliderItem: SliderItemViewHolder,
         sliderItemIndex: Int,
         handler: Handler,
-        state: Any?
     ) {
         currentIndex = sliderItemIndex
         updateStoryProgressChrome(config, context.context, sliderItemIndex, 0f)
@@ -68,17 +69,18 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
             startStoryProgressAnimation(
                 config,
                 context.context,
-                lastIntervalMs.takeIf { it > 0 } ?: (config.interval * 1000L),
-                handler
+                lastIntervalMs.takeIf { it > 0 } ?: (config.interval * MILLIS_PER_SECOND),
+                handler,
             )
         }
     }
 
-    override fun onDestroy(context: SliderViewPluginContext, state: Any?) {
+    override fun onDestroy(context: SliderViewPluginContext) {
         stopStoryProgressAnimation(Handler(Looper.getMainLooper()))
-        context.rootView.findViewById<View>(R.id.story_progress_row)?.let { view ->
+        rowView?.let { view ->
             (view.parent as? ViewGroup)?.removeView(view)
         }
+        rowView = null
         storyProgress = null
         storyProgressCount = null
         videoStoryProgressRunnable = null
@@ -89,7 +91,7 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         controller: MediaSliderController,
         config: MediaSliderConfiguration,
         context: Context,
-        handler: Handler
+        handler: Handler,
     ) {
         lastIntervalMs = intervalMs
         startStoryProgressAnimation(config, context, intervalMs, handler)
@@ -104,7 +106,7 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         controller: MediaSliderController,
         config: MediaSliderConfiguration,
         context: Context,
-        handler: Handler
+        handler: Handler,
     ) {
         when (itemType) {
             SliderItemType.VIDEO -> startVideoStoryProgress(config, context, controller, handler)
@@ -121,7 +123,6 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         if (!state.isSlideshowPlaying || state.currentItemType != SliderItemType.IMAGE) {
             return SliderKeyEventResult.UNHANDLED
         }
-        // When the image/video controller overlay is open, leave D-pad for focus navigation.
         if (state.isControllerVisible) {
             return SliderKeyEventResult.UNHANDLED
         }
@@ -130,17 +131,20 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
                 state.controller.skipToNextAndRestartTimer()
                 SliderKeyEventResult.HANDLED_CONSUME
             }
-
             KeyEvent.KEYCODE_DPAD_LEFT -> {
                 state.controller.skipToPreviousAndRestartTimer()
                 SliderKeyEventResult.HANDLED_CONSUME
             }
-
             else -> SliderKeyEventResult.UNHANDLED
         }
     }
 
-    private fun updateStoryProgressChrome(config: MediaSliderConfiguration, context: Context, index: Int, progress: Float) {
+    private fun updateStoryProgressChrome(
+        config: MediaSliderConfiguration,
+        context: Context,
+        index: Int,
+        progress: Float,
+    ) {
         val progressView = storyProgress ?: return
         val countView = storyProgressCount ?: return
 
@@ -160,7 +164,7 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         config: MediaSliderConfiguration,
         context: Context,
         intervalMs: Long,
-        handler: Handler
+        handler: Handler,
     ) {
         stopStoryProgressAnimation(handler)
         val durationMs = intervalMs.coerceAtLeast(1L)
@@ -179,7 +183,7 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
         config: MediaSliderConfiguration,
         context: Context,
         controller: MediaSliderController,
-        handler: Handler
+        handler: Handler,
     ) {
         videoStoryProgressRunnable?.let { handler.removeCallbacks(it) }
         if (!controller.slideShowPlaying) return
@@ -198,11 +202,11 @@ class TimelineStoryProgressPlugin : SliderViewPlugin<Any>, SliderControllerPlugi
                             config,
                             context,
                             currentIndex,
-                            player.currentPosition.toFloat() / duration.toFloat()
+                            player.currentPosition.toFloat() / duration.toFloat(),
                         )
                     }
                 }
-                handler.postDelayed(this, 50)
+                handler.postDelayed(this, VIDEO_PROGRESS_POLL_MS)
             }
         }
         videoStoryProgressRunnable = runnable
