@@ -1,11 +1,10 @@
 package nl.giejay.android.tv.immich.api.util
 
 import arrow.core.Either
-import com.google.gson.Gson
 import nl.giejay.android.tv.immich.api.model.ImmichErrorResponse
 import nl.giejay.android.tv.immich.api.model.toDisplayMessage
+import nl.giejay.android.tv.immich.api.serializer.ApiJson
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
-import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import retrofit2.HttpException
 import retrofit2.Response
@@ -91,7 +90,7 @@ object ApiUtil {
     private fun parseErrorBodySafely(body: String?): ImmichErrorResponse? {
         if (body.isNullOrBlank()) return null
         return try {
-            Gson().fromJson(body, ImmichErrorResponse::class.java)
+            ApiJson.decodeFromString<ImmichErrorResponse>(body)
         } catch (e: Exception) {
             Timber.w(e, "Could not parse structured error response, falling back to raw message")
             null

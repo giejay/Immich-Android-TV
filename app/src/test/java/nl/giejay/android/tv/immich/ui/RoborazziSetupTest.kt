@@ -1,16 +1,14 @@
 package nl.giejay.android.tv.immich.ui
 
-import android.content.Context
+import android.app.Activity
 import android.graphics.Color
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -21,22 +19,20 @@ import java.io.File
 @Config(qualifiers = "w960dp-h540dp-xhdpi")
 class RoborazziSetupTest {
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
     @Test
     fun capturesTvViewportScreenshotOnRobolectricNativeGraphics() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = FrameLayout(context).apply {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val container = FrameLayout(activity).apply {
             setBackgroundColor(Color.BLACK)
             addView(
-                TextView(context).apply {
+                TextView(activity).apply {
                     text = "Immich TV"
                     setTextColor(Color.WHITE)
                 },
             )
         }
-        val outputFile = File(tempFolder.root, "smoke.png")
+        activity.setContentView(container)
+        val outputFile = File("src/test/screenshots/roborazzi_smoke.png")
 
         container.captureRoboImage(outputFile)
 

@@ -19,3 +19,6 @@ mediasliderold
 mediaslider2
 commits.txt
 service-account-key.json
+e2e/node_modules/
+e2e/reports/
+e2e/.appium/

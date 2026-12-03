@@ -1,0 +1,27 @@
+{
+  "name": "immich-android-tv-e2e",
+  "private": true,
+  "description": "End-to-end tests for Immich Android TV using @giejay/android-e2e-runner against a pinned Immich server stack",
+  "type": "module",
+  "scripts": {
+    "setup:appium": "android-e2e setup:appium",
+    "test:android": "android-e2e run",
+    "test:android:report": "android-e2e report",
+    "test:android:retry": "android-e2e retry",
+    "test:android:single": "npm run test:android -- --skip-static --slots 1 --name",
+    "test:android:suite": "npm run test:android -- --skip-static --feature",
+    "test:dry": "android-e2e dry-run",
+    "emulators": "android-e2e emulators",
+    "typecheck": "tsc --noEmit",
+    "stack:up": "docker compose -p immich-tv-e2e -f docker-compose.e2e.yml up -d --wait",
+    "stack:down": "docker compose -p immich-tv-e2e -f docker-compose.e2e.yml down -v"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@giejay/android-e2e-runner": "git+https://github.com/giejay/android-e2e-runner.git#v0.1.1",
+    "@types/node": "^22.15.0",
+    "@wdio/globals": "^10.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

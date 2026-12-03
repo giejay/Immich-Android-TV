@@ -133,7 +133,7 @@
 
     <fragment
         android:id="@+id/metaDataCustomizer"
-        android:name="nl.giejay.android.tv.immich.settings.MetaDataCustomizerFragment"
+        android:name="nl.giejay.android.tv.immich.overlay.OverlayEditorFragment"
         android:label="MetaDataFragment">
         <argument
             android:name="screen"

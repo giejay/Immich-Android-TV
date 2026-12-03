@@ -1,13 +1,18 @@
 package nl.giejay.android.tv.immich.api.model
 
+import kotlinx.serialization.Serializable
+import nl.giejay.android.tv.immich.api.serializer.DateSerializer
 import java.util.Date
 
+@Serializable
 data class Album(
     val albumName: String,
-    val description: String,
+    val description: String = "",
     val id: String,
-    val albumThumbnailAssetId: String?,
+    val albumThumbnailAssetId: String? = null,
+    @Serializable(with = DateSerializer::class)
     val updatedAt: Date,
-    val endDate: Date?,
-    val assetCount: Int
+    @Serializable(with = DateSerializer::class)
+    val endDate: Date? = null,
+    val assetCount: Int = 0,
 )

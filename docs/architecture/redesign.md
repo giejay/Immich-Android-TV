@@ -231,7 +231,7 @@ Each phase is one or a few PRs and leaves the app shippable.
 1. **Overlay model** *(done).* P3 (`JsonPref<T>` on kotlinx.serialization), P4 for the overlay plugin, P5,
    migration + tests, `OverlayViewPlugin` in the current slider. Users see the same overlay as
    before, now coming from the new model.
-2. **Compose foundation.** Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base
+2. **Compose foundation** *(done).* Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base
    components, Roborazzi baselines. First Compose screen: the overlay editor (self-contained,
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
 3. **Shell and home.** P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.

@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias libs.plugins.android.application
+    alias libs.plugins.compose.compiler
     alias libs.plugins.google.gms.google.services
     alias libs.plugins.google.firebase.crashlytics
     id 'kotlin-parcelize'
@@ -48,10 +49,9 @@ android {
     }
 
     buildFeatures {
-        // View binding allows efficient, type-safe view access
-        // See more at https://developer.android.com/topic/libraries/view-binding
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     compileOptions {
@@ -109,6 +109,8 @@ dependencies {
 //    implementation "com.google.android.gms:play-services-cast:$cast_version"
 
     debugImplementation libs.androidx.fragment.testing
+    debugImplementation platform(libs.androidx.compose.bom)
+    debugImplementation libs.androidx.compose.ui.test.manifest
 
     // Work library used for simplifying work done in the background
 //    def work_version = "2.7.1"
@@ -126,7 +128,14 @@ dependencies {
 
     implementation libs.billing.ktx
 
-    implementation libs.gson
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.tv.material
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.lifecycle.viewmodel.compose
+
     implementation libs.kotlinx.serialization.json
     implementation libs.hilt.android
     implementation libs.glide
@@ -137,7 +146,7 @@ dependencies {
 
     // Retrofit for HTTP requests
     implementation libs.retrofit
-    implementation libs.converter.gson
+    implementation libs.converter.kotlinx.serialization
 
     // Logging
     implementation(libs.timber)
@@ -161,9 +170,12 @@ dependencies {
     testImplementation libs.mockito.core
     testImplementation libs.mockito.inline
     testImplementation libs.mockito.kotlin
+    testImplementation platform(libs.androidx.compose.bom)
+    testImplementation libs.androidx.compose.ui.test.junit4
     testImplementation libs.mockwebserver
     testImplementation libs.robolectric
     testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.compose
     testImplementation libs.roborazzi.junit.rule
     testImplementation libs.hilt.android.testing
     kspTest libs.hilt.compiler

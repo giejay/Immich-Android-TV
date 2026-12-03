@@ -1,0 +1,218 @@
+package nl.giejay.android.tv.immich.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
+import nl.giejay.android.tv.immich.ui.theme.MediaCardModel
+import nl.giejay.android.tv.immich.ui.theme.NavDestination
+import nl.giejay.android.tv.immich.ui.theme.PersonModel
+import nl.giejay.android.tv.immich.ui.theme.ThemeComponents
+
+private const val CARD_ASPECT_RATIO = 1.5f
+private const val AVATAR_SIZE_DP = 96
+private const val CARD_SCRIM_ALPHA = 0.82f
+
+object DefaultThemeComponents : ThemeComponents {
+
+    @Composable
+    override fun MediaCard(
+        model: MediaCardModel,
+        onClick: () -> Unit,
+        modifier: Modifier,
+        onFocus: () -> Unit,
+    ) {
+        val colors = ImmichTheme.colors
+        val spacing = ImmichTheme.spacing
+        Box(
+            modifier = modifier
+                .aspectRatio(CARD_ASPECT_RATIO)
+                .tvSelectable(
+                    shape = ImmichTheme.shapes.card,
+                    selected = model.selected,
+                    onFocusChanged = { if (it) onFocus() },
+                    onClick = onClick,
+                )
+                .background(colors.surface),
+        ) {
+            ImmichAsyncImage(
+                url = model.thumbnailUrl,
+                contentDescription = model.title,
+                fallbackLabel = model.title,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, colors.background.copy(alpha = CARD_SCRIM_ALPHA)),
+                        ),
+                    ),
+            )
+            MediaCardBadge(
+                model = model,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(spacing.xs),
+            )
+            MediaCardCaption(
+                title = model.title,
+                subtitle = model.subtitle,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(spacing.sm),
+            )
+        }
+    }
+
+    @Composable
+    override fun PersonAvatar(
+        model: PersonModel,
+        onClick: () -> Unit,
+        modifier: Modifier,
+    ) {
+        val colors = ImmichTheme.colors
+        val spacing = ImmichTheme.spacing
+        Column(
+            modifier = modifier
+                .tvSelectable(
+                    shape = ImmichTheme.shapes.card,
+                    selected = model.selected,
+                    onClick = onClick,
+                )
+                .background(focusContainerColor(model.selected))
+                .padding(spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ImmichAsyncImage(
+                url = model.thumbnailUrl,
+                contentDescription = model.name,
+                fallbackLabel = model.name,
+                modifier = Modifier
+                    .size(AVATAR_SIZE_DP.dp)
+                    .clip(CircleShape),
+            )
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Text(
+                text = model.name,
+                style = ImmichTheme.typography.label,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+
+    @Composable
+    override fun NavItem(
+        item: NavDestination,
+        selected: Boolean,
+        onClick: () -> Unit,
+        modifier: Modifier,
+    ) {
+        val colors = ImmichTheme.colors
+        val spacing = ImmichTheme.spacing
+        val bg = if (selected) colors.accent else colors.surface
+        val fg = if (selected) colors.onAccent else colors.onSurface
+        Row(
+            modifier = modifier
+                .tvSelectable(
+                    shape = ImmichTheme.shapes.pill,
+                    selected = selected,
+                    onClick = onClick,
+                )
+                .background(bg)
+                .padding(horizontal = spacing.md, vertical = spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Text(
+                text = stringResource(item.titleRes),
+                style = ImmichTheme.typography.label,
+                color = fg,
+                maxLines = 1,
+            )
+            if (!item.badge.isNullOrBlank()) {
+                Text(
+                    text = item.badge,
+                    style = ImmichTheme.typography.caption,
+                    color = if (selected) colors.onAccent else colors.muted,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaCardBadge(
+    model: MediaCardModel,
+    modifier: Modifier = Modifier,
+) {
+    val topBadge = when {
+        model.selected -> "✓"
+        model.badge != null -> model.badge
+        model.isVideo -> "VIDEO"
+        model.isFavorite -> "★"
+        else -> null
+    } ?: return
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+    Text(
+        text = topBadge,
+        style = ImmichTheme.typography.caption,
+        color = if (model.selected) colors.onAccent else colors.onSurface,
+        modifier = modifier
+            .clip(ImmichTheme.shapes.pill)
+            .background(if (model.selected) colors.accent else colors.scrim)
+            .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+    )
+}
+
+@Composable
+private fun MediaCardCaption(
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ImmichTheme.colors
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = ImmichTheme.typography.body,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = ImmichTheme.typography.caption,
+                color = colors.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

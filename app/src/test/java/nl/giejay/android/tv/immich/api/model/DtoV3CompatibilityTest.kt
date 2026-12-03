@@ -1,14 +1,12 @@
 package nl.giejay.android.tv.immich.api.model
 
-import com.google.gson.Gson
+import nl.giejay.android.tv.immich.api.serializer.ApiJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DtoV3CompatibilityTest {
-
-    private val gson = Gson()
 
     @Test
     fun `parses v3-shaped Album JSON without owner or ownerId`() {
@@ -27,7 +25,7 @@ class DtoV3CompatibilityTest {
             }
         """.trimIndent()
 
-        val album = gson.fromJson(json, Album::class.java)
+        val album = ApiJson.decodeFromString<Album>(json)
 
         assertNotNull(album)
         assertEquals("My Album", album.albumName)
@@ -51,7 +49,7 @@ class DtoV3CompatibilityTest {
             }
         """.trimIndent()
 
-        val asset = gson.fromJson(json, Asset::class.java)
+        val asset = ApiJson.decodeFromString<Asset>(json)
 
         assertNotNull(asset)
         assertNull(asset.deviceAssetId)
@@ -67,7 +65,7 @@ class DtoV3CompatibilityTest {
             }
         """.trimIndent()
 
-        val response = gson.fromJson(json, SearchAssetResponseDto::class.java)
+        val response = ApiJson.decodeFromString<SearchAssetResponseDto>(json)
 
         assertNotNull(response)
         assertNull(response.total)
@@ -113,7 +111,7 @@ class DtoV3CompatibilityTest {
             }
         """.trimIndent()
 
-        val response = gson.fromJson(json, SearchResponse::class.java)
+        val response = ApiJson.decodeFromString<SearchResponse>(json)
 
         assertNotNull(response)
         assertEquals(1, response.albums.items.size)
