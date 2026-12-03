@@ -21,9 +21,6 @@ export default defineConfig({
         command: gradleWrapper,
         args: ['assembleDebug'],
         cwd: '..',
-        env: process.platform === 'win32' && !process.env.GRADLE_USER_HOME
-          ? { GRADLE_USER_HOME: `${path.parse(REPO_ROOT).root}gradle-home` }
-          : undefined,
       },
     },
   },
