@@ -307,4 +307,45 @@ class AppScaffoldFocusTest {
             assertThat(keyUpHandled).isFalse()
         }
     }
+
+    @Test
+    fun focusPreservingHostReturnsFocusToTheViewFocusedLastWhenEnteredFromOutside() {
+        var host: FocusPreservingHost? = null
+        var outside: View? = null
+        var lower: View? = null
+        composeRule.setContent {
+            AndroidView(
+                factory = { ctx ->
+                    LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        val nav = View(ctx).apply { isFocusable = true; isFocusableInTouchMode = true }
+                        val container = FocusPreservingHost(ctx)
+                        val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                        val top = View(ctx).apply { isFocusable = true; isFocusableInTouchMode = true }
+                        val bottom = View(ctx).apply { isFocusable = true; isFocusableInTouchMode = true }
+                        column.addView(top, LinearLayout.LayoutParams(100, 100))
+                        column.addView(bottom, LinearLayout.LayoutParams(100, 100))
+                        container.addView(column)
+                        addView(nav, LinearLayout.LayoutParams(100, 100))
+                        addView(container)
+                        host = container
+                        outside = nav
+                        lower = bottom
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnUiThread {
+            requireNotNull(lower).requestFocus()
+            requireNotNull(outside).requestFocus()
+            assertThat(requireNotNull(outside).isFocused).isTrue()
+
+            // Entering from the left would pick the nearest (top) view without the host's memory.
+            assertThat(requireNotNull(host).requestFocus(View.FOCUS_RIGHT)).isTrue()
+            assertThat(requireNotNull(lower).isFocused).isTrue()
+        }
+    }
 }

@@ -1,6 +1,16 @@
-package nl.giejay.android.tv.immich.home
+﻿package nl.giejay.android.tv.immich.home
 
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -12,6 +22,7 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.settings.AppearanceAction
 import nl.giejay.android.tv.immich.settings.AppearanceUiState
 import nl.giejay.android.tv.immich.settings.SettingsHubScreen
+import nl.giejay.android.tv.immich.settings.SettingsHubUiState
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
@@ -30,6 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w960dp-h540dp-xhdpi")
@@ -46,7 +58,7 @@ class BentoHomeScreenTest {
             destinations = fixtureDestinations(),
             selectedDestinationId = HOME_OVERVIEW_ID,
             sections = fixtureSections(),
-            clockLabel = "20:41 · Mon 30 Nov",
+            clockLabel = "20:41 Â· Mon 30 Nov",
             isLoading = false,
         )
 
@@ -114,6 +126,48 @@ class BentoHomeScreenTest {
             subtitle = "10",
         ),
     )
+
+    private fun showHomeWithKeyboardFocus(): HomeUiState {
+        val state = fixtureUiState(NavPosition.LEFT)
+        lateinit var inputModeManager: InputModeManager
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
+                BentoHomeScreen(state = state, onSelectDestination = {}, onHomeAction = {}, onRetry = {})
+            }
+        }
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        return state
+    }
+
+    private fun press(key: Key) {
+        composeRule.onRoot().performKeyInput { pressKey(key) }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun enteringHomeFromTheBottomNavItemFocusesTheHeroTileNotTheNearestTile() {
+        showHomeWithKeyboardFocus()
+        composeRule.onNodeWithTag("nav_item_${HomeSection.SETTINGS.name}")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+
+        press(Key.DirectionRight)
+
+        composeRule.onNodeWithTag("bento_hero_tile").assertIsFocused()
+    }
+
+    @Test
+    fun returningFromTheNavRestoresTheLastFocusedTile() {
+        showHomeWithKeyboardFocus()
+        val albums = "bento_tile_${HomeSection.ALBUMS.name}"
+        composeRule.onNodeWithTag(albums).performSemanticsAction(SemanticsActions.RequestFocus)
+        press(Key.DirectionLeft)
+        composeRule.onNodeWithTag("nav_item_$HOME_OVERVIEW_ID").assertIsFocused()
+
+        press(Key.DirectionRight)
+
+        composeRule.onNodeWithTag(albums).assertIsFocused()
+    }
 
     @Test
     fun bentoHomeLeftNavRendersAndDispatchesActions() {
@@ -206,9 +260,12 @@ class BentoHomeScreenTest {
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
                 SettingsHubScreen(
+                    state = SettingsHubUiState(),
                     appearanceState = state,
                     onAppearanceAction = { recordedActions.add(it) },
-                    onSelectCategory = {},
+                    onAction = {},
+                    onLaunchCategory = {},
+                    onRunPrefAction = {},
                 )
             }
         }

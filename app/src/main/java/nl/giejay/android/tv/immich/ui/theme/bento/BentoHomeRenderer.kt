@@ -8,9 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import nl.giejay.android.tv.immich.home.HomeSection
+import nl.giejay.android.tv.immich.ui.components.focusMemory
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
 import nl.giejay.android.tv.immich.ui.theme.HomeRenderer
 import nl.giejay.android.tv.immich.ui.theme.HomeSectionState
@@ -29,11 +33,14 @@ object BentoHomeRenderer : HomeRenderer {
     ) {
         val spacing = ImmichTheme.spacing
         val byId = sections.associateBy { it.sectionId }
+        // First entry from the nav lands on the hero tile, not the tile nearest the nav item.
+        val heroRequester = remember { FocusRequester() }
 
         Column(
             modifier = modifier
                 .fillMaxSize()
                 .testTag("bento_home_feed")
+                .focusMemory(heroRequester)
                 .padding(
                     start = spacing.screenHorizontal,
                     end = spacing.screenHorizontal,
@@ -46,6 +53,7 @@ object BentoHomeRenderer : HomeRenderer {
                 fallbackSectionId = sections.firstOrNull { it.sectionId != HomeSection.MEMORIES.name }?.sectionId
                     ?: HomeSection.TIMELINE.name,
                 onAction = onAction,
+                heroRequester = heroRequester,
                 modifier = Modifier
                     .weight(TOP_GRID_WEIGHT)
                     .fillMaxWidth(),
@@ -66,6 +74,7 @@ private fun TopBentoArea(
     byId: Map<String, HomeSectionState>,
     fallbackSectionId: String,
     onAction: (HomeAction) -> Unit,
+    heroRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
@@ -91,7 +100,8 @@ private fun TopBentoArea(
             },
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .focusRequester(heroRequester),
         )
         if (hasRightColumn) {
             RightBentoCluster(

@@ -22,9 +22,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,6 +38,7 @@ import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.ui.components.BentoSwitch
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvPillButton
+import nl.giejay.android.tv.immich.ui.components.focusMemory
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
@@ -52,15 +56,19 @@ fun AppearanceScreen(
     onAction: (AppearanceAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Entering from the category list starts at the selected theme, then remembers the last item.
+    val entryRequester = remember { FocusRequester() }
     Row(
         modifier = modifier
             .testTag("appearance_screen")
-            .fillMaxSize(),
+            .fillMaxSize()
+            .focusMemory(entryRequester),
         horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.lg),
     ) {
         AppearanceMiddleColumn(
             state = state,
             onAction = onAction,
+            entryRequester = entryRequester,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
@@ -79,6 +87,7 @@ fun AppearanceScreen(
 private fun AppearanceMiddleColumn(
     state: AppearanceUiState,
     onAction: (AppearanceAction) -> Unit,
+    entryRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
@@ -90,10 +99,12 @@ private fun AppearanceMiddleColumn(
             SectionLabel(stringResource(R.string.appearance_theme).uppercase())
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 AVAILABLE_THEMES.forEach { themeId ->
+                    val selected = state.themeId == themeId
                     ThemePreviewCard(
                         themeId = themeId,
-                        selected = state.themeId == themeId,
+                        selected = selected,
                         onClick = { onAction(AppearanceAction.SelectTheme(themeId)) },
+                        modifier = if (selected) Modifier.focusRequester(entryRequester) else Modifier,
                     )
                 }
             }

@@ -50,6 +50,7 @@ internal fun ThemePreviewCard(
     themeId: ThemeId,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
@@ -57,7 +58,7 @@ internal fun ThemePreviewCard(
 
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .testTag("appearance_theme_${themeId.name}")
                 .size(width = THEME_CARD_WIDTH_DP.dp, height = THEME_CARD_HEIGHT_DP.dp)
                 .tvSelectable(

@@ -2,7 +2,6 @@ package nl.giejay.android.tv.immich.ui.shell
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -35,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 
@@ -43,6 +42,13 @@ private const val BRAND_LOGO_DP = 32
 private const val NAV_BUTTON_WIDTH_DP = 40
 private const val NAV_BUTTON_HEIGHT_DP = 32
 
+/**
+ * App shell: a nav rail (left/right) or top bar around [content].
+ *
+ * Focus: entering the nav lands on the selected destination. Where focus lands when entering
+ * [content] is the content's job (see "D-pad focus rules" in docs/architecture/redesign.md): the
+ * Bento home and settings panes restore their last item, section fragments via [FocusPreservingHost].
+ */
 @Composable
 fun AppScaffold(
     destinations: List<NavDestination>,
@@ -110,7 +116,7 @@ private fun NavRail(
             .width(RAIL_WIDTH_DP.dp)
             .fillMaxHeight()
             .padding(vertical = spacing.screenVertical)
-            .selectedNavFocusGroup(selectedId, itemRequesters),
+            .focusEntryTarget { itemRequesters[selectedId] },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BrandBadge()
@@ -160,19 +166,6 @@ private fun NavRailButton(
     )
 }
 
-private fun Modifier.selectedNavFocusGroup(
-    selectedId: String,
-    itemRequesters: Map<String, FocusRequester>,
-): Modifier = this
-    .focusProperties {
-        onEnter = {
-            itemRequesters[selectedId]?.let { target ->
-                runCatching { target.requestFocus() }
-            }
-        }
-    }
-    .focusGroup()
-
 @Composable
 private fun TopNavBar(
     destinations: List<NavDestination>,
@@ -197,7 +190,7 @@ private fun TopNavBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm)
-            .selectedNavFocusGroup(selectedId, itemRequesters),
+            .focusEntryTarget { itemRequesters[selectedId] },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {

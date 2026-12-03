@@ -3,7 +3,6 @@ package nl.giejay.android.tv.immich.shared.prefs
 import android.content.Context
 import androidx.preference.Preference
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.album.AlbumFragmentDirections
 
 data object ViewSlideshowDisplayPrefScreen : PrefScreen(
     titleRes = R.string.display,
@@ -44,26 +43,18 @@ data object ViewSlideshowPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
-                ActionPref(
-                    keyOverride = "view_slideshow_display",
+                ScreenLinkPref(
+                    key = "view_slideshow_display",
                     titleRes = R.string.display,
                     summaryRes = R.string.display_desc,
-                ) { _, navController ->
-                    navController.navigate(
-                        AlbumFragmentDirections.actionGlobalToSettingsDialog("view_slideshow_display"),
-                    )
-                    true
-                },
-                ActionPref(
-                    keyOverride = "view_slideshow_effects",
+                    target = { ViewSlideshowDisplayPrefScreen },
+                ),
+                ScreenLinkPref(
+                    key = "view_slideshow_effects",
                     titleRes = R.string.effects,
                     summaryRes = R.string.effects_desc,
-                ) { _, navController ->
-                    navController.navigate(
-                        AlbumFragmentDirections.actionGlobalToSettingsDialog("view_slideshow_effects"),
-                    )
-                    true
-                },
+                    target = { ViewSlideshowEffectsPrefScreen },
+                ),
                 SLIDER_INTERVAL,
                 SLIDER_ANIMATION_SPEED,
                 SLIDER_METADATA_CUSTOMIZER,
@@ -107,38 +98,30 @@ data object ViewPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
-                ActionPref(
-                    keyOverride = "view_general",
+                ScreenLinkPref(
+                    key = "view_general",
                     titleRes = R.string.general,
                     summaryRes = R.string.general_desc,
-                ) { _, navController ->
-                    navController.navigate(AlbumFragmentDirections.actionGlobalToSettingsDialog("view_general"))
-                    true
-                },
-                ActionPref(
-                    keyOverride = "view_ordering",
+                    target = { ViewGeneralPrefScreen },
+                ),
+                ScreenLinkPref(
+                    key = "view_ordering",
                     titleRes = R.string.ordering,
                     summaryRes = R.string.ordering,
-                ) { _, navController ->
-                    navController.navigate(AlbumFragmentDirections.actionGlobalToSettingsDialog("view_ordering"))
-                    true
-                },
-                ActionPref(
-                    keyOverride = "view_slideshow",
+                    target = { ViewOrderingPrefScreen },
+                ),
+                ScreenLinkPref(
+                    key = "view_slideshow",
                     titleRes = R.string.slideshow,
                     summaryRes = R.string.slideshow,
-                ) { _, navController ->
-                    navController.navigate(AlbumFragmentDirections.actionGlobalToSettingsDialog("view_slideshow"))
-                    true
-                },
-                ActionPref(
-                    keyOverride = "view_content",
+                    target = { ViewSlideshowPrefScreen },
+                ),
+                ScreenLinkPref(
+                    key = "view_content",
                     titleRes = R.string.content,
                     summaryRes = R.string.content_desc,
-                ) { _, navController ->
-                    navController.navigate(AlbumFragmentDirections.actionGlobalToSettingsDialog("view_content"))
-                    true
-                },
+                    target = { ViewContentPrefScreen },
+                ),
             ),
         ),
     ),

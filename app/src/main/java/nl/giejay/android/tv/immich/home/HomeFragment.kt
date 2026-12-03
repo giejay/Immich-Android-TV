@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.home
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +9,7 @@ import android.widget.FrameLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -29,14 +31,12 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.settings.AppearanceViewModel
 import nl.giejay.android.tv.immich.settings.SettingsCategory
-import nl.giejay.android.tv.immich.settings.SettingsDialogFragment
-import nl.giejay.android.tv.immich.settings.SettingsHubScreen
-import nl.giejay.android.tv.immich.shared.prefs.DebugPrefScreen
-import nl.giejay.android.tv.immich.shared.prefs.HomeScreenChannelsPrefScreen
+import nl.giejay.android.tv.immich.settings.SettingsHubAction
+import nl.giejay.android.tv.immich.settings.SettingsHubNavigator
+import nl.giejay.android.tv.immich.settings.SettingsHubRoute
+import nl.giejay.android.tv.immich.settings.SettingsHubViewModel
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
-import nl.giejay.android.tv.immich.shared.prefs.ScreensaverPrefScreen
-import nl.giejay.android.tv.immich.shared.prefs.ViewPrefScreen
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.android.tv.immich.ui.shell.FocusPreservingHost
@@ -54,6 +54,7 @@ class HomeFragment : Fragment() {
 
     private val viewModel: HomeViewModel by viewModels()
     private val appearanceViewModel: AppearanceViewModel by viewModels()
+    private val settingsViewModel: SettingsHubViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
     private lateinit var classicContainer: FragmentContainerView
@@ -88,7 +89,6 @@ class HomeFragment : Fragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
-                val appearanceState by appearanceViewModel.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.selectedDestinationId) {
                     if (state.selectedDestinationId == HOME_OVERVIEW_ID ||
                         state.selectedDestinationId == HomeSection.SETTINGS.name
@@ -105,24 +105,16 @@ class HomeFragment : Fragment() {
                             onRetry = viewModel::refresh,
                             sectionContent = { sectionId ->
                                 if (sectionId == HomeSection.SETTINGS.name) {
-                                    SettingsHubScreen(
-                                        appearanceState = appearanceState,
-                                        onAppearanceAction = appearanceViewModel::onAction,
-                                        onSelectCategory = ::handleSettingsCategory,
+                                    SettingsHubRoute(
+                                        settingsViewModel = settingsViewModel,
+                                        appearanceViewModel = appearanceViewModel,
+                                        navigator = remember {
+                                            SettingsHubNavigator(requireContext(), findNavController())
+                                        },
                                     )
                                 } else {
                                     AndroidView(
-                                        factory = { viewContext ->
-                                            FocusPreservingHost(viewContext).apply {
-                                                addView(
-                                                    FragmentContainerView(viewContext).apply {
-                                                        id = R.id.shell_section_container
-                                                    },
-                                                    FrameLayout.LayoutParams.MATCH_PARENT,
-                                                    FrameLayout.LayoutParams.MATCH_PARENT,
-                                                )
-                                            }
-                                        },
+                                        factory = ::createSectionHost,
                                         update = { showSectionFragment(sectionId) },
                                         modifier = Modifier.fillMaxSize(),
                                     )
@@ -152,33 +144,6 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun handleSettingsCategory(category: SettingsCategory) {
-        val nav = findNavController()
-        when (category) {
-            SettingsCategory.SERVER -> nav.navigate(HomeFragmentDirections.actionGlobalSignInFragment())
-            SettingsCategory.APPEARANCE -> Unit
-            SettingsCategory.VIEW -> nav.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(ViewPrefScreen.key),
-            )
-            SettingsCategory.OVERLAY -> nav.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(
-                    SettingsDialogFragment.TYPE_OVERLAY_EDITOR,
-                    fullscreen = true,
-                ),
-            )
-            SettingsCategory.SCREENSAVER -> nav.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(ScreensaverPrefScreen.key),
-            )
-            SettingsCategory.CHANNELS -> nav.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(HomeScreenChannelsPrefScreen.key),
-            )
-            SettingsCategory.DEBUG -> nav.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(DebugPrefScreen.key),
-            )
-            SettingsCategory.DONATE -> nav.navigate(HomeFragmentDirections.actionHomeToDonate())
-        }
-    }
-
     private fun syncThemeMode(useClassic: Boolean) {
         if (useClassic) {
             composeView.visibility = View.GONE
@@ -199,6 +164,15 @@ class HomeFragment : Fragment() {
                 childFragmentManager.beginTransaction().remove(classic).commit()
             }
         }
+    }
+
+    /** Hosts section fragments; [FocusPreservingHost] keeps TV focus when a section is replaced. */
+    private fun createSectionHost(context: Context): View = FocusPreservingHost(context).apply {
+        addView(
+            FragmentContainerView(context).apply { id = R.id.shell_section_container },
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT,
+        )
     }
 
     private fun showSectionFragment(sectionId: String) {
@@ -241,9 +215,10 @@ class HomeFragment : Fragment() {
                     action.person.name,
                 ),
             )
-            HomeAction.OpenScreensaverSettings -> findNavController().navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(ScreensaverPrefScreen.key),
-            )
+            HomeAction.OpenScreensaverSettings -> {
+                settingsViewModel.onAction(SettingsHubAction.SelectCategory(SettingsCategory.SCREENSAVER))
+                viewModel.selectDestination(HomeSection.SETTINGS.name)
+            }
         }
     }
 

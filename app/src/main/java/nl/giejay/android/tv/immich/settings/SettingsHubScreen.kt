@@ -1,9 +1,8 @@
 package nl.giejay.android.tv.immich.settings
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,20 +13,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.settings.prefs.PrefRowCallbacks
+import nl.giejay.android.tv.immich.settings.prefs.PrefScreenPane
+import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
@@ -35,34 +41,35 @@ private const val CATEGORY_SIDEBAR_WIDTH_DP = 176
 private const val CATEGORY_ROW_HEIGHT_DP = 32
 private const val CATEGORY_ICON_DP = 14
 
-enum class SettingsCategory(
-    @StringRes val titleRes: Int,
-    @DrawableRes val iconRes: Int,
-) {
-    SERVER(R.string.settings_category_server, R.drawable.ic_bento_server),
-    APPEARANCE(R.string.settings_category_appearance, R.drawable.ic_bento_home),
-    VIEW(R.string.settings_category_view, R.drawable.ic_bento_view),
-    OVERLAY(R.string.settings_category_overlay, R.drawable.ic_bento_overlay),
-    SCREENSAVER(R.string.settings_category_screensaver, R.drawable.ic_bento_screensaver),
-    CHANNELS(R.string.settings_category_channels, R.drawable.ic_bento_albums),
-    DEBUG(R.string.settings_category_debug, R.drawable.ic_bento_debug),
-    DONATE(R.string.donate, R.drawable.ic_bento_play),
-}
-
+/**
+ * Settings as one screen: categories on the left, the selected category's settings on the right.
+ *
+ * Focus rules (D-pad):
+ * - Entering the category list from outside (nav rail, pane) lands on the selected category.
+ * - Moving focus onto a category that shows in the pane selects it; launch categories
+ *   (server, overlay editor, donate) only act on click.
+ * - Entering the pane returns to the item focused there last, else its first item (each pane
+ *   remembers its own focus).
+ */
 @Composable
 fun SettingsHubScreen(
+    state: SettingsHubUiState,
     appearanceState: AppearanceUiState,
     onAppearanceAction: (AppearanceAction) -> Unit,
-    onSelectCategory: (SettingsCategory) -> Unit,
+    onAction: (SettingsHubAction) -> Unit,
+    onLaunchCategory: (SettingsCategory) -> Unit,
+    onRunPrefAction: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
+    val categoryRequesters = remember { SettingsCategory.entries.associateWith { FocusRequester() } }
     Column(
         modifier = modifier
             .testTag("settings_hub_screen")
             .fillMaxSize()
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical),
+            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical)
+            .focusEntryTarget { categoryRequesters[state.selected] },
     ) {
         Text(
             text = stringResource(R.string.settings),
@@ -71,44 +78,95 @@ fun SettingsHubScreen(
         )
         Spacer(modifier = Modifier.height(spacing.md))
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             SettingsCategoryList(
-                onSelectCategory = onSelectCategory,
+                selected = state.selected,
+                requesters = categoryRequesters,
+                onFocusCategory = { onAction(SettingsHubAction.SelectCategory(it)) },
+                onLaunchCategory = onLaunchCategory,
                 modifier = Modifier
                     .width(CATEGORY_SIDEBAR_WIDTH_DP.dp)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .focusEntryTarget { categoryRequesters[state.selected] },
             )
-            AppearanceScreen(
-                state = appearanceState,
-                onAction = onAppearanceAction,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            )
+            // Keyed per category so the pane's focus memory starts fresh for each one.
+            key(state.selected) {
+                Box(
+                    modifier = Modifier
+                        .testTag("settings_pane")
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    SettingsPaneContent(state, appearanceState, onAppearanceAction, onAction, onRunPrefAction)
+                }
+            }
         }
     }
 }
 
 @Composable
+private fun SettingsPaneContent(
+    state: SettingsHubUiState,
+    appearanceState: AppearanceUiState,
+    onAppearanceAction: (AppearanceAction) -> Unit,
+    onAction: (SettingsHubAction) -> Unit,
+    onRunPrefAction: (String) -> Unit,
+) {
+    val screen = state.currentScreen
+    when {
+        state.selected.content == SettingsContent.Appearance -> AppearanceScreen(
+            state = appearanceState,
+            onAction = onAppearanceAction,
+            modifier = Modifier.fillMaxSize(),
+        )
+        screen != null -> PrefScreenPane(
+            screen = screen,
+            sections = state.sections,
+            depth = state.screenStack.size,
+            handlesBack = state.handlesBack,
+            focusRequest = state.focusRequest,
+            callbacks = PrefRowCallbacks(
+                onToggle = { onAction(SettingsHubAction.Toggle(it)) },
+                onToggleChoice = { onAction(SettingsHubAction.ToggleChoice(it)) },
+                onSelectChoice = { key, value -> onAction(SettingsHubAction.SelectChoice(key, value)) },
+                onStep = { key, delta -> onAction(SettingsHubAction.Step(key, delta)) },
+                onOpenLink = { onAction(SettingsHubAction.OpenLink(it)) },
+                onRunAction = onRunPrefAction,
+            ),
+            onBack = { onAction(SettingsHubAction.Back) },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@Composable
 private fun SettingsCategoryList(
-    onSelectCategory: (SettingsCategory) -> Unit,
+    selected: SettingsCategory,
+    requesters: Map<SettingsCategory, FocusRequester>,
+    onFocusCategory: (SettingsCategory) -> Unit,
+    onLaunchCategory: (SettingsCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = ImmichTheme.spacing
-    LazyColumn(
+    val focusManager = LocalFocusManager.current
+    Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+        verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xxs),
     ) {
-        items(SettingsCategory.entries, key = { it.name }) { category ->
-            val selected = category == SettingsCategory.APPEARANCE
+        SettingsCategory.entries.forEach { category ->
             SettingsCategoryRow(
                 category = category,
-                selected = selected,
-                onClick = { onSelectCategory(category) },
+                selected = category == selected,
+                requester = requesters.getValue(category),
+                onFocused = { if (category.showsInPane) onFocusCategory(category) },
+                onClick = {
+                    if (category.showsInPane) {
+                        focusManager.moveFocus(FocusDirection.Right)
+                    } else {
+                        onLaunchCategory(category)
+                    }
+                },
             )
         }
     }
@@ -118,6 +176,8 @@ private fun SettingsCategoryList(
 private fun SettingsCategoryRow(
     category: SettingsCategory,
     selected: Boolean,
+    requester: FocusRequester,
+    onFocused: () -> Unit,
     onClick: () -> Unit,
 ) {
     val colors = ImmichTheme.colors
@@ -131,9 +191,11 @@ private fun SettingsCategoryRow(
             .testTag("settings_category_${category.name}")
             .fillMaxWidth()
             .height(CATEGORY_ROW_HEIGHT_DP.dp)
+            .focusRequester(requester)
             .tvSelectable(
                 shape = ImmichTheme.shapes.chip,
                 selected = selected,
+                onFocusChanged = { focused -> if (focused) onFocused() },
                 onClick = onClick,
             )
             .background(bg)

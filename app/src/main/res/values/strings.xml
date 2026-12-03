@@ -384,6 +384,7 @@
     <string name="home_empty_hero_subtitle">Jump into your timeline, albums, and people</string>
     <string name="album_item_count">%1$d items</string>
     <string name="settings_category_server">Server &amp; account</string>
+    <string name="settings_selected_count">%1$d selected</string>
     <string name="settings_category_appearance">Appearance &amp; home</string>
     <string name="settings_category_view">Browsing &amp; slideshow</string>
     <string name="settings_category_overlay">Photo overlay</string>

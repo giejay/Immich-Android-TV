@@ -1,17 +1,35 @@
 package nl.giejay.android.tv.immich.ui.shell
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewParent
 import android.widget.FrameLayout
+import java.lang.ref.WeakReference
 
 /**
- * Wraps a View-based fragment container hosted inside a Compose `AndroidView` so unhandled
- * directional D-pad keys resolve internal focus moves (`View.focusSearch`) before Compose's
- * parent focus search can pull focus out to an adjacent navigation rail or top bar.
+ * Wraps a View-based fragment container hosted inside a Compose `AndroidView`:
+ * - unhandled directional D-pad keys resolve internal focus moves (`View.focusSearch`) before
+ *   Compose's parent focus search can pull focus out to an adjacent navigation rail or top bar;
+ * - focus entering from Compose (e.g. right from the nav rail) returns to the view focused here
+ *   last, as long as it is still shown, instead of the view nearest to the nav item.
  */
 class FocusPreservingHost(context: Context) : FrameLayout(context) {
+
+    private var lastFocused: WeakReference<View>? = null
+
+    override fun requestChildFocus(child: View?, focused: View?) {
+        super.requestChildFocus(child, focused)
+        lastFocused = focused?.let(::WeakReference)
+    }
+
+    override fun onRequestFocusInDescendants(direction: Int, previouslyFocusedRect: Rect?): Boolean {
+        val remembered = lastFocused?.get()
+            ?.takeIf { it.isAttachedToWindow && it.isShown && isStrictDescendant(it) }
+        return remembered?.requestFocus() == true ||
+            super.onRequestFocusInDescendants(direction, previouslyFocusedRect)
+    }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         super.dispatchKeyEvent(event) || moveInternalFocusIfPossible(event)
