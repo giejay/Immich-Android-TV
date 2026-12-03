@@ -94,7 +94,7 @@ Contributions are very welcome! Before opening a PR, please read [AGENTS.md](AGE
 - **Tests are required for every feature and bug fix:**
   - **Unit tests** (plain JVM JUnit tests and/or Robolectric tests) covering the new behavior or fix.
   - **End-to-end tests** in [`e2e/`](e2e/README.md) covering the feature or fix.
-- **Everything must be green before opening the PR.** Run `./gradlew assembleDebug test detekt` and the `e2e/` suite locally, verify they pass, and attach screenshots covering your changes in the PR description.
+- **Everything must be green before opening the PR.** Run `./gradlew assembleDebug test detekt` and the `e2e/` suite locally, verify they pass, and add screenshots you made yourself (PNG) of every changed behaviour or bug fix to the PR description, uploaded to the `pr-screenshots` branch and linked by blob URL (see [AGENTS.md](AGENTS.md#pr-screenshots)).
 
 ## Support the project
 

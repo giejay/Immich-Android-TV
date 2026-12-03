@@ -2,7 +2,10 @@
 <!-- Briefly describe what this PR changes and why. Link any related issues (e.g. Fixes #123). -->
 
 ## Screenshots
-<!-- Include screenshots (or a short recording) showing the changed or added UI. Write "N/A" only for non-UI changes. -->
+<!-- Screenshots you made yourself (adb exec-out screencap -p > name.png) of each changed behaviour or bug fix, as PNG.
+Push them to the `pr-screenshots` branch (see "PR screenshots" in AGENTS.md) and embed them with the blob URL:
+![what it shows](https://github.com/giejay/Immich-Android-TV/blob/pr-screenshots/<folder>/<file>.png?raw=true)
+Write "N/A" only for non-UI changes, and say why. -->
 
 ## Verification
 <!-- Describe how you tested this locally (emulator / TV device, Immich server version, scenarios verified). -->
@@ -19,4 +22,4 @@
 - [ ] Added/updated **end-to-end (`e2e/`) tests** covering the new feature or bug fix.
 - [ ] `./gradlew assembleDebug test detekt` passes locally with zero failures.
 - [ ] End-to-end tests (`e2e/`) were executed locally and are green.
-- [ ] Screenshots covering the changes are included above.
+- [ ] Screenshots of every changed behaviour or bug fix are included above as PNGs linked from the `pr-screenshots` branch.

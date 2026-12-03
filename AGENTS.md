@@ -124,11 +124,50 @@ Every change ships with tests at the lowest level that can catch the bug.
 - Don't use the public demo server in automated tests — it is shared and changes. Use it for
   manual smoke testing only.
 
+## PR screenshots
+
+Every PR that changes behaviour or fixes a bug shows it with screenshots in its description. The
+e2e runner only saves screenshots when a scenario fails, so make these yourself.
+
+- **What:** run the app on the emulator or a TV and capture each screen the change touches, in the
+  state that proves it: the new or changed UI, or, for a bug fix, the screen where it used to
+  break (with a "before" shot when that is practical). Capture the whole screen, as PNG:
+  `adb exec-out screencap -p > screen.png`. Name files for what they show
+  (`settings-screensaver-inline.png`), not `Screenshot1.png`. Non-UI changes say "N/A" and why.
+- **Where:** never commit screenshots to the feature branch. Push them to the `pr-screenshots`
+  branch, which holds nothing but images, is never merged and has no shared history with the code.
+  Use one folder per PR, named after the feature branch with `/` replaced by `-`
+  (`feature-redesign-phase-3/`).
+- **How:** use a separate worktree so your working tree stays untouched:
+
+  ```
+  # first time only, if origin/pr-screenshots does not exist yet
+  git worktree add --detach ../pr-screenshots && cd ../pr-screenshots
+  git checkout --orphan pr-screenshots && git rm -rf . && git commit --allow-empty -m "Start pr-screenshots"
+
+  # every time
+  git fetch origin pr-screenshots && git worktree add ../pr-screenshots pr-screenshots   # skip if it exists
+  cd ../pr-screenshots && git pull
+  mkdir -p <folder> && cp <your PNGs> <folder>/
+  git add <folder> && git commit -m "Screenshots for <folder>" && git push -u origin pr-screenshots
+  ```
+
+- **Refer to them** in the PR description with the branch blob URL and `?raw=true`, so GitHub
+  renders the image inline:
+
+  ```
+  ![Screensaver settings open in place](https://github.com/giejay/Immich-Android-TV/blob/pr-screenshots/<folder>/<file>.png?raw=true)
+  ```
+
+  Add one line under each image saying what it shows. Replacing a screenshot after review feedback:
+  overwrite the file and push again; the PR picks it up.
+
 ## Before you open a PR
 
 - [ ] `./gradlew assembleDebug test detekt` passes locally (unit tests + detekt).
 - [ ] End-to-end tests are executed and pass for the PR.
-- [ ] PR includes screenshots covering the changes.
+- [ ] PR description has manually made PNG screenshots of every changed behaviour or bug fix,
+      pushed to the `pr-screenshots` branch and linked by blob URL (see "PR screenshots").
 - [ ] New features always include both new unit tests and new end-to-end tests; changed stored formats have migration tests.
 - [ ] No file you touched grew past the size limits; no new singletons, `!!` on app context,
       RxJava, Gson or Leanback screens.
