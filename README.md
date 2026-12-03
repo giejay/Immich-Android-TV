@@ -85,6 +85,17 @@ When setting up your API key in Immich, make sure to grant the following permiss
    the address and API keys for your demo server.
 4. Build apk with `./gradlew assembleRelease`
 
+## Contributing & Pull Requests
+
+Contributions are very welcome! Before opening a PR, please read [AGENTS.md](AGENTS.md) for the codebase conventions and keep the following expectations in mind:
+
+- **AI-assisted coding is fine, vibe-coding is not.** I use AI myself to write code, so you are welcome to use it too — as long as you actually read, review, and understand every line you submit and can explain it during review.
+- **Run it locally first.** Build and run the app locally at least once (on an Android TV emulator or physical device) to verify your change works end-to-end.
+- **Tests are required for every feature and bug fix:**
+  - **Unit tests** (plain JVM JUnit tests and/or Robolectric tests) covering the new behavior or fix.
+  - **End-to-end tests** in [`e2e/`](e2e/README.md) covering the feature or fix.
+- **Everything must be green before opening the PR.** Run `./gradlew assembleDebug test detekt` and the `e2e/` suite locally, verify they pass, and attach screenshots covering your changes in the PR description.
+
 ## Support the project
 
 You can support the project in several ways. The first one is by creating nice descriptive bug

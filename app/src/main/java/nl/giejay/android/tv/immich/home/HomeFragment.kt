@@ -39,6 +39,7 @@ import nl.giejay.android.tv.immich.shared.prefs.ScreensaverPrefScreen
 import nl.giejay.android.tv.immich.shared.prefs.ViewPrefScreen
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
+import nl.giejay.android.tv.immich.ui.shell.FocusPreservingHost
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
@@ -112,8 +113,14 @@ class HomeFragment : Fragment() {
                                 } else {
                                     AndroidView(
                                         factory = { viewContext ->
-                                            FragmentContainerView(viewContext).apply {
-                                                id = R.id.shell_section_container
+                                            FocusPreservingHost(viewContext).apply {
+                                                addView(
+                                                    FragmentContainerView(viewContext).apply {
+                                                        id = R.id.shell_section_container
+                                                    },
+                                                    FrameLayout.LayoutParams.MATCH_PARENT,
+                                                    FrameLayout.LayoutParams.MATCH_PARENT,
+                                                )
                                             }
                                         },
                                         update = { showSectionFragment(sectionId) },

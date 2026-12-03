@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.ui.shell
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,48 +91,87 @@ private fun NavRail(
     onSelect: (String) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
-    val components = ImmichTheme.components
     val primary = destinations.filterNot { it.id == HomeSection.SETTINGS.name }
     val settings = destinations.firstOrNull { it.id == HomeSection.SETTINGS.name }
+    val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val listState = rememberLazyListState()
+    val selectedPrimaryIndex = primary.indexOfFirst { it.id == selectedId }
+
+    LaunchedEffect(selectedPrimaryIndex) {
+        if (selectedPrimaryIndex >= 0 &&
+            listState.layoutInfo.visibleItemsInfo.none { it.index == selectedPrimaryIndex }
+        ) {
+            listState.scrollToItem(selectedPrimaryIndex)
+        }
+    }
 
     Column(
         modifier = Modifier
             .width(RAIL_WIDTH_DP.dp)
             .fillMaxHeight()
-            .padding(vertical = spacing.screenVertical),
+            .padding(vertical = spacing.screenVertical)
+            .selectedNavFocusGroup(selectedId, itemRequesters),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BrandBadge()
         Spacer(modifier = Modifier.height(spacing.md))
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(spacing.xxs),
             contentPadding = PaddingValues(vertical = spacing.xxs),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             items(primary, key = { it.id }) { destination ->
-                components.NavItem(
-                    item = destination,
-                    selected = destination.id == selectedId,
-                    onClick = { onSelect(destination.id) },
-                    modifier = Modifier
-                        .size(width = NAV_BUTTON_WIDTH_DP.dp, height = NAV_BUTTON_HEIGHT_DP.dp)
-                        .testTag("nav_item_${destination.id}"),
+                NavRailButton(
+                    destination = destination,
+                    selectedId = selectedId,
+                    requester = itemRequesters.getOrPut(destination.id) { FocusRequester() },
+                    onSelect = onSelect,
                 )
             }
         }
         if (settings != null) {
-            components.NavItem(
-                item = settings,
-                selected = settings.id == selectedId,
-                onClick = { onSelect(settings.id) },
-                modifier = Modifier
-                    .size(width = NAV_BUTTON_WIDTH_DP.dp, height = NAV_BUTTON_HEIGHT_DP.dp)
-                    .testTag("nav_item_${settings.id}"),
+            NavRailButton(
+                destination = settings,
+                selectedId = selectedId,
+                requester = itemRequesters.getOrPut(settings.id) { FocusRequester() },
+                onSelect = onSelect,
             )
         }
     }
 }
+
+@Composable
+private fun NavRailButton(
+    destination: NavDestination,
+    selectedId: String,
+    requester: FocusRequester,
+    onSelect: (String) -> Unit,
+) {
+    ImmichTheme.components.NavItem(
+        item = destination,
+        selected = destination.id == selectedId,
+        onClick = { onSelect(destination.id) },
+        modifier = Modifier
+            .size(width = NAV_BUTTON_WIDTH_DP.dp, height = NAV_BUTTON_HEIGHT_DP.dp)
+            .focusRequester(requester)
+            .testTag("nav_item_${destination.id}"),
+    )
+}
+
+private fun Modifier.selectedNavFocusGroup(
+    selectedId: String,
+    itemRequesters: Map<String, FocusRequester>,
+): Modifier = this
+    .focusProperties {
+        onEnter = {
+            itemRequesters[selectedId]?.let { target ->
+                runCatching { target.requestFocus() }
+            }
+        }
+    }
+    .focusGroup()
 
 @Composable
 private fun TopNavBar(
@@ -135,25 +181,43 @@ private fun TopNavBar(
 ) {
     val spacing = ImmichTheme.spacing
     val components = ImmichTheme.components
+    val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val listState = rememberLazyListState()
+    val selectedIndex = destinations.indexOfFirst { it.id == selectedId }
+
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex >= 0 &&
+            listState.layoutInfo.visibleItemsInfo.none { it.index == selectedIndex }
+        ) {
+            listState.scrollToItem(selectedIndex)
+        }
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm),
+            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm)
+            .selectedNavFocusGroup(selectedId, itemRequesters),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         BrandBadge()
         LazyRow(
+            state = listState,
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
             items(destinations, key = { it.id }) { destination ->
+                val requester = remember(destination.id) {
+                    itemRequesters.getOrPut(destination.id) { FocusRequester() }
+                }
                 components.NavItem(
                     item = destination,
                     selected = destination.id == selectedId,
                     onClick = { onSelect(destination.id) },
                     modifier = Modifier
                         .height(NAV_BUTTON_HEIGHT_DP.dp)
+                        .focusRequester(requester)
                         .testTag("nav_item_${destination.id}"),
                 )
             }
