@@ -71,8 +71,9 @@ Follow the existing pattern before inventing a new one. These are the establishe
   types. A model class does not inflate views; a view does not call the API.
 - **Names say what it is.** No `Manager`, `Helper`, `Util` or `Handler` dumping grounds for new
   code. `AlbumRepository`, `OverlayLayoutMigration`, `ClockFieldResolver` — not `MetaDataHelper`.
-- **No speculative abstraction.** Add an interface when there is a second implementation or a test
-  needs it, not "for later". Three similar lines beat a premature generic.
+- **Purposeful abstractions.** Interfaces and sealed classes are welcome when they support the
+  planned architecture/roadmap, improve readability, or make adding future features cleaner.
+  Avoid dead abstractions that have no clear role in the codebase or roadmap.
 - **No dead code.** Don't add commented-out code, unused parameters or TODOs without an issue link.
 - **Thin fragments and screens.** A fragment or screen wires state to views and forwards events;
   it holds no business logic and no pile of mutable fields. Focus handling, scrolling maths,

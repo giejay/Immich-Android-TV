@@ -142,6 +142,7 @@ class BentoHomeScreenTest {
 
         composeRule.onNodeWithTag("bento_hero_tile").performClick()
         composeRule.onNodeWithTag("bento_tile_${HomeSection.ALBUMS.name}").performClick()
+        composeRule.onNodeWithTag("bento_tile_${HomeSection.SETTINGS.name}").performClick()
         composeRule.onNodeWithTag("nav_item_${HomeSection.ALBUMS.name}").performClick()
 
         assertThat(dispatchedActions).containsExactly(
@@ -150,6 +151,7 @@ class BentoHomeScreenTest {
                 state.sections.first().cards.first(),
             ),
             HomeAction.OpenSection(HomeSection.ALBUMS.name),
+            HomeAction.OpenScreensaverSettings,
         ).inOrder()
         assertThat(selectedNav).containsExactly(HomeSection.ALBUMS.name)
 

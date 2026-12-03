@@ -63,7 +63,10 @@ class SettingsFragment : RowsSupportFragment() {
                             "icon_view"
                         ) {
                             findNavController().navigate(
-                                HomeFragmentDirections.actionGlobalToSettingsDialog("appearance", fullscreen = true)
+                                HomeFragmentDirections.actionGlobalToSettingsDialog(
+                                    SettingsDialogFragment.TYPE_APPEARANCE,
+                                    fullscreen = true,
+                                )
                             )
                         },
                         SettingsCard(

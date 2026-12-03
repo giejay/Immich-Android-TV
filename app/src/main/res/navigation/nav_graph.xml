@@ -50,10 +50,6 @@
         app:destination="@id/photoSlider" />
 
     <action
-        android:id="@+id/action_to_metadata_fragment"
-        app:destination="@id/metaDataCustomizer" />
-
-    <action
         android:id="@+id/action_global_screensaver_preview"
         app:destination="@id/screenSaverPreviewFragment" />
 
@@ -129,15 +125,6 @@
             android:name="returnTo"
             android:defaultValue=""
             app:argType="string" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/metaDataCustomizer"
-        android:name="nl.giejay.android.tv.immich.overlay.OverlayEditorFragment"
-        android:label="MetaDataFragment">
-        <argument
-            android:name="screen"
-            app:argType="nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen" />
     </fragment>
 
     <fragment
@@ -276,14 +263,6 @@
             app:argType="string" />
         <argument
             android:name="albumName"
-            android:defaultValue=""
-            app:argType="string" />
-        <argument
-            android:name="meta_data_item"
-            android:defaultValue=""
-            app:argType="string" />
-        <argument
-            android:name="meta_data_items"
             android:defaultValue=""
             app:argType="string" />
         <argument

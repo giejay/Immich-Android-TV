@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.activityViewModels
@@ -23,25 +22,23 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.album.AlbumFragment
-import nl.giejay.android.tv.immich.assets.AllAssetFragment
-import nl.giejay.android.tv.immich.assets.FolderFragment
-import nl.giejay.android.tv.immich.assets.RandomAssetsFragment
-import nl.giejay.android.tv.immich.assets.RecentAssetsFragment
-import nl.giejay.android.tv.immich.assets.SimilarTimeAssetsFragment
-import nl.giejay.android.tv.immich.partners.PartnersFragment
-import nl.giejay.android.tv.immich.people.PeopleFragment
+import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.settings.AppearanceViewModel
 import nl.giejay.android.tv.immich.settings.SettingsCategory
+import nl.giejay.android.tv.immich.settings.SettingsDialogFragment
 import nl.giejay.android.tv.immich.settings.SettingsHubScreen
 import nl.giejay.android.tv.immich.shared.prefs.DebugPrefScreen
 import nl.giejay.android.tv.immich.shared.prefs.HomeScreenChannelsPrefScreen
+import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
 import nl.giejay.android.tv.immich.shared.prefs.ScreensaverPrefScreen
 import nl.giejay.android.tv.immich.shared.prefs.ViewPrefScreen
-import nl.giejay.android.tv.immich.timeline.TimelineFragment
+import nl.giejay.android.tv.immich.shared.util.toSliderItems
+import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
@@ -60,6 +57,20 @@ class HomeFragment : Fragment() {
 
     private lateinit var classicContainer: FragmentContainerView
     private lateinit var composeView: ComposeView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            // Section fragments live inside a Compose AndroidView container that does not exist yet
+            // during FragmentManager state restoration; clear them so Compose re-attaches cleanly.
+            val stale = childFragmentManager.fragments.filter { it.tag?.startsWith(SECTION_TAG_PREFIX) == true }
+            if (stale.isNotEmpty()) {
+                childFragmentManager.beginTransaction().apply {
+                    stale.forEach { remove(it) }
+                }.commitNowAllowingStateLoss()
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -124,9 +135,12 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.map { it.themeId == ThemeId.CLASSIC }.collect { useClassic ->
-                    syncThemeMode(useClassic)
-                }
+                viewModel.uiState
+                    .map { it.themeId == ThemeId.CLASSIC }
+                    .distinctUntilChanged()
+                    .collect { useClassic ->
+                        syncThemeMode(useClassic)
+                    }
             }
         }
     }
@@ -140,7 +154,10 @@ class HomeFragment : Fragment() {
                 HomeFragmentDirections.actionGlobalToSettingsDialog(ViewPrefScreen.key),
             )
             SettingsCategory.OVERLAY -> nav.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog("meta_data_customizer", fullscreen = true),
+                HomeFragmentDirections.actionGlobalToSettingsDialog(
+                    SettingsDialogFragment.TYPE_OVERLAY_EDITOR,
+                    fullscreen = true,
+                ),
             )
             SettingsCategory.SCREENSAVER -> nav.navigate(
                 HomeFragmentDirections.actionGlobalToSettingsDialog(ScreensaverPrefScreen.key),
@@ -196,20 +213,9 @@ class HomeFragment : Fragment() {
     }
 
     private fun createSectionFragment(sectionId: String): Fragment? =
-        when (sectionId) {
-            HomeSection.TIMELINE.name -> TimelineFragment()
-            HomeSection.ALBUMS.name -> AlbumFragment().apply {
-                arguments = bundleOf("selectionMode" to false)
-            }
-            HomeSection.PHOTOS.name -> AllAssetFragment()
-            HomeSection.PEOPLE.name -> PeopleFragment()
-            HomeSection.RANDOM.name -> RandomAssetsFragment()
-            HomeSection.RECENT.name -> RecentAssetsFragment()
-            HomeSection.SEASONAL.name -> SimilarTimeAssetsFragment()
-            HomeSection.FOLDERS.name -> FolderFragment()
-            HomeSection.PARTNERS.name -> PartnersFragment()
-            else -> null
-        }
+        HomeSection.entries
+            .firstOrNull { it.name == sectionId && it != HomeSection.SETTINGS }
+            ?.createFragment()
 
     private fun handleHomeAction(action: HomeAction) {
         when (action) {
@@ -227,6 +233,9 @@ class HomeFragment : Fragment() {
                     action.person.id,
                     action.person.name,
                 ),
+            )
+            HomeAction.OpenScreensaverSettings -> findNavController().navigate(
+                HomeFragmentDirections.actionGlobalToSettingsDialog(ScreensaverPrefScreen.key),
             )
         }
     }
@@ -251,14 +260,19 @@ class HomeFragment : Fragment() {
     }
 
     private fun launchSlider(
-        assets: List<nl.giejay.android.tv.immich.api.model.Asset>,
+        assets: List<Asset>,
         startAssetId: String? = null,
         isMemory: Boolean = false,
     ) {
-        sliderViewModel.configuration = buildHomeSliderConfig(
-            assets = assets,
-            startAssetId = startAssetId,
-            isMemory = isMemory,
+        val mergePortrait = !isMemory && PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS)
+        val sliderItems = assets.toSliderItems(keepOrder = true, mergePortrait = mergePortrait)
+        val startIndex = startAssetId?.let { id ->
+            sliderItems.indexOfFirst { it.ids().contains(id) }.coerceAtLeast(0)
+        } ?: 0
+        sliderViewModel.configuration = buildViewerSliderConfig(
+            items = sliderItems,
+            startPosition = startIndex,
+            hideMediaCount = isMemory,
         )
         findNavController().navigate(
             HomeFragmentDirections.actionToPhotoSlider(timelineView = isMemory),

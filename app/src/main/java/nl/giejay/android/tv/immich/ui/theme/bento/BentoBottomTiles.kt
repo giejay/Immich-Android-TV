@@ -2,17 +2,21 @@ package nl.giejay.android.tv.immich.ui.theme.bento
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -21,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.home.HomeSection
-import nl.giejay.android.tv.immich.ui.components.BentoSwitch
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.HomeSectionState
@@ -33,6 +36,8 @@ private const val RECENT_THUMBS_MAX = 3
 private const val ALBUM_COUNT_SP = 44
 private const val DEFAULT_SCREENSAVER_SEC = 10
 private const val PATH_TEXT_ALPHA = 0.78f
+private const val SCREENSAVER_BADGE_DP = 28
+private const val SCREENSAVER_ICON_DP = 14
 
 @Composable
 internal fun BentoAlbumsCountTile(
@@ -191,7 +196,20 @@ internal fun BentoScreensaverTile(
                 style = ImmichTheme.typography.title,
                 color = colors.onSurface,
             )
-            BentoSwitch(checked = true)
+            Box(
+                modifier = Modifier
+                    .size(SCREENSAVER_BADGE_DP.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent.copy(alpha = RECENT_BADGE_ALPHA)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bento_screensaver),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(SCREENSAVER_ICON_DP.dp),
+                )
+            }
         }
         Text(
             text = stringResource(R.string.screensaver_status_idle, interval),

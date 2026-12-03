@@ -200,7 +200,7 @@ private fun BottomBentoRow(
                 )
                 HomeSection.SETTINGS.name -> BentoScreensaverTile(
                     section = section,
-                    onClick = { onAction(HomeAction.OpenSection(HomeSection.SETTINGS.name)) },
+                    onClick = { onAction(HomeAction.OpenScreensaverSettings) },
                     modifier = tileModifier,
                 )
             }

@@ -57,6 +57,7 @@ sealed interface HomeAction {
     data class OpenSection(val sectionId: String) : HomeAction
     data class OpenCard(val sectionId: String, val card: MediaCardModel) : HomeAction
     data class OpenPerson(val person: PersonModel) : HomeAction
+    data object OpenScreensaverSettings : HomeAction
 }
 
 interface ThemeComponents {

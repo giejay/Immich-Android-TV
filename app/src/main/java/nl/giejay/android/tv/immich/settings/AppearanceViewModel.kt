@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import nl.giejay.android.tv.immich.home.HomeLayoutDefaults
 import nl.giejay.android.tv.immich.home.HomeLayoutStore
@@ -24,19 +24,15 @@ class AppearanceViewModel @Inject constructor(
     private val layoutStore: HomeLayoutStore,
 ) : ViewModel() {
 
-    val uiState: StateFlow<AppearanceUiState> = combine(
-        preferences.observe(APP_THEME),
-        preferences.observe(ACCENT_COLOR),
-        preferences.observe(NAV_POSITION),
-        layoutStore.observe(),
-    ) { themeId, accent, navPosition, sections ->
-        AppearanceUiState(
-            themeId = themeId,
-            accent = accent,
-            navPosition = navPosition,
-            sections = sections,
-        )
-    }.stateIn(
+    val uiState: StateFlow<AppearanceUiState> = observeAppearanceSettings(preferences, layoutStore)
+        .map { settings ->
+            AppearanceUiState(
+                themeId = settings.themeId,
+                accent = settings.accent,
+                navPosition = settings.navPosition,
+                sections = settings.layout,
+            )
+        }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
         initialValue = AppearanceUiState(

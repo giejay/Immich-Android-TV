@@ -11,24 +11,11 @@ import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Folder
 import nl.giejay.android.tv.immich.card.Card
 import nl.giejay.android.tv.immich.shared.fragment.VerticalCardGridFragment
-import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
-import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ANIMATION_SPEED
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_GLIDE_TRANSFORMATION
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_DPAD_SEEK_IN_VIDEO
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_HEIGHT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_WIDTH
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ONLY_USE_THUMBNAILS
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_PAN_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_SCROLL_PANORAMAS
 import nl.giejay.android.tv.immich.shared.util.toCard
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
-import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.mediaslider.util.LoadMoreResult
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
 
@@ -91,26 +78,13 @@ class FolderFragment : VerticalCardGridFragment<Item>() {
         } else {
             val findAllAssets = this.assets.filter { it.item is Asset }.map { it.item as Asset }
             val sliderItems = findAllAssets.toSliderItems(keepOrder = true, mergePortrait = PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS))
-            val config = MediaSliderConfiguration(
-                sliderItems.indexOfFirst { it.ids().contains(card.id) },
-                PreferenceManager.get(SLIDER_INTERVAL),
-                PreferenceManager.get(SLIDER_ONLY_USE_THUMBNAILS),
-                isVideoSoundEnable = true,
-                sliderItems,
-                { LoadMoreResult(emptyList(), false) },
-                { item -> manualUpdatePosition(this.assets.indexOfFirst { item.ids().contains(it.id) }) },
-                animationSpeedMillis = PreferenceManager.get(SLIDER_ANIMATION_SPEED),
-                maxCutOffHeight = PreferenceManager.get(SLIDER_MAX_CUT_OFF_HEIGHT),
-                maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
-                glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
-                enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-                gradiantOverlay = false,
-                overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER),
-                zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-                zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
-                panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
-                useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
-                dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
+            val config = buildViewerSliderConfig(
+                items = sliderItems,
+                startPosition = sliderItems.indexOfFirst { it.ids().contains(card.id) },
+                loadMore = { LoadMoreResult(emptyList(), false) },
+                onAssetSelected = { item ->
+                    manualUpdatePosition(this.assets.indexOfFirst { item.ids().contains(it.id) })
+                },
             )
             sliderViewModel.configuration = config
             findNavController().navigate(

@@ -2,7 +2,6 @@ package nl.giejay.android.tv.immich.home
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.leanback.app.BrowseSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
@@ -18,19 +17,9 @@ import androidx.leanback.widget.RowHeaderPresenter
 import androidx.leanback.widget.SectionRow
 import nl.giejay.android.tv.immich.ImmichApplication
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.album.AlbumFragment
-import nl.giejay.android.tv.immich.assets.AllAssetFragment
-import nl.giejay.android.tv.immich.assets.FolderFragment
-import nl.giejay.android.tv.immich.assets.RandomAssetsFragment
-import nl.giejay.android.tv.immich.assets.RecentAssetsFragment
-import nl.giejay.android.tv.immich.assets.SimilarTimeAssetsFragment
-import nl.giejay.android.tv.immich.partners.PartnersFragment
-import nl.giejay.android.tv.immich.people.PeopleFragment
-import nl.giejay.android.tv.immich.settings.SettingsFragment
 import nl.giejay.android.tv.immich.shared.fragment.GridFragment
 import nl.giejay.android.tv.immich.shared.prefs.HIDDEN_HOME_ITEMS
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
-import nl.giejay.android.tv.immich.timeline.TimelineFragment
 import timber.log.Timber
 
 class ClassicHomeFragment : BrowseSupportFragment() {
@@ -128,21 +117,22 @@ class ClassicHomeFragment : BrowseSupportFragment() {
 
     companion object {
         private val HEADERS: List<Header> = listOf(
-            Header(ImmichApplication.appContext!!.getString(R.string.timeline)) { TimelineFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.partners)) { PartnersFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.albums)) {
-                AlbumFragment().apply {
-                    arguments = bundleOf("selectionMode" to false)
-                }
-            },
-            Header(ImmichApplication.appContext!!.getString(R.string.photos)) { AllAssetFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.random)) { RandomAssetsFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.people)) { PeopleFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.recent)) { RecentAssetsFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.seasonal)) { SimilarTimeAssetsFragment() },
-            Header(ImmichApplication.appContext!!.getString(R.string.folders)) { FolderFragment() },
+            sectionHeader(HomeSection.TIMELINE),
+            sectionHeader(HomeSection.PARTNERS),
+            sectionHeader(HomeSection.ALBUMS),
+            sectionHeader(HomeSection.PHOTOS),
+            sectionHeader(HomeSection.RANDOM),
+            sectionHeader(HomeSection.PEOPLE),
+            sectionHeader(HomeSection.RECENT),
+            sectionHeader(HomeSection.SEASONAL),
+            sectionHeader(HomeSection.FOLDERS),
             Header(ImmichApplication.appContext!!.getString(R.string.edit)) { GridFragment(hideProgressBar = true) },
-            Header(ImmichApplication.appContext!!.getString(R.string.settings)) { SettingsFragment() },
+            sectionHeader(HomeSection.SETTINGS),
+        )
+
+        private fun sectionHeader(section: HomeSection): Header = Header(
+            name = ImmichApplication.appContext!!.getString(section.titleRes),
+            fragment = { requireNotNull(section.createFragment()) },
         )
     }
 }

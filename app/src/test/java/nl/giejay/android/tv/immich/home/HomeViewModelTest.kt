@@ -19,6 +19,7 @@ import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
 import org.junit.Rule
@@ -63,6 +64,8 @@ class HomeViewModelTest {
             albums = listOf(album),
             people = listOf(person),
             recentAssets = listOf(asset),
+            randomAssets = listOf(Asset(id = "random-1", type = "IMAGE", originalFileName = "rand.jpg")),
+            seasonalAssets = listOf(Asset(id = "seasonal-1", type = "IMAGE", originalFileName = "season.jpg")),
             folderPaths = listOf("/library/2025", "/library/2024"),
         )
     }
@@ -144,5 +147,27 @@ class HomeViewModelTest {
         assertThat(state.destinations.map { it.id }).doesNotContain(HomeSection.RANDOM.name)
         assertThat(state.destinations.map { it.id }).contains(HomeSection.SETTINGS.name)
         assertThat(state.selectedDestinationId).isEqualTo(HOME_OVERVIEW_ID)
+    }
+
+    @Test
+    fun usesDedicatedRandomAndSeasonalBackdropsAndRespectsLoadEditedPref() = runTest {
+        val prefs = FakeAppPreferences(
+            mapOf(
+                HOST_NAME.key() to "https://photos.example.com",
+                SLIDER_LOAD_EDITED_PHOTO.key() to true,
+            ),
+        )
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot()))
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        val state = viewModel.uiState.value
+        val random = state.sections.first { it.sectionId == HomeSection.RANDOM.name }
+        val seasonal = state.sections.first { it.sectionId == HomeSection.SEASONAL.name }
+        assertThat(random.cards.single().thumbnailUrl)
+            .isEqualTo("https://photos.example.com/api/assets/random-1/thumbnail?size=thumbnail&edited=true")
+        assertThat(seasonal.cards.single().thumbnailUrl)
+            .isEqualTo("https://photos.example.com/api/assets/seasonal-1/thumbnail?size=thumbnail&edited=true")
     }
 }

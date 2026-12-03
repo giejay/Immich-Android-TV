@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.runtime.Composable
@@ -19,12 +18,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.ui.theme.FocusStyleKind
@@ -35,11 +28,10 @@ private const val FOCUS_ANIM_MS = 140
 private const val GLOW_ELEVATION_DP = 14
 private const val SUBTLE_BORDER_ALPHA = 0.55f
 private const val SELECTED_BORDER_DP = 1.5f
-private val ACTIVATION_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /**
  * Standard D-pad interactive modifier that applies the active theme's [nl.giejay.android.tv.immich.ui.theme.FocusStyle]
- * (visible ring/glow/outline + subtle scale) and handles remote Enter / D-pad Center clicks.
+ * (visible ring/glow/outline + subtle scale) and delegates focus + D-pad Center/Enter clicks to [clickable].
  */
 @Composable
 fun Modifier.tvSelectable(
@@ -68,11 +60,6 @@ fun Modifier.tvSelectable(
         .then(resolveGlowModifier(tokens, shape, isFocused))
         .border(resolveBorderStroke(tokens, isFocused, selected, enabled), shape)
         .clip(shape)
-        .onKeyEvent { event ->
-            val shouldClick = enabled && isActivationKey(event)
-            if (shouldClick) onClick()
-            shouldClick
-        }
         .clickable(
             interactionSource = interactionSource,
             indication = null,
@@ -80,7 +67,6 @@ fun Modifier.tvSelectable(
             role = Role.Button,
             onClick = onClick,
         )
-        .focusable(enabled = enabled, interactionSource = interactionSource)
 }
 
 @Composable
@@ -112,6 +98,3 @@ private fun resolveGlowModifier(
 } else {
     Modifier
 }
-
-private fun isActivationKey(event: KeyEvent): Boolean =
-    event.type == KeyEventType.KeyUp && event.key in ACTIVATION_KEYS

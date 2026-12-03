@@ -14,7 +14,6 @@ import nl.giejay.mediaslider.plugin.OverlayViewPlugin
 import nl.giejay.mediaslider.plugin.SliderControllerPlugin
 import nl.giejay.mediaslider.plugin.SliderKeyEventPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPlugin
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlin.reflect.KClass
 
 enum class MetaDataScreen {
@@ -66,7 +65,7 @@ object PreferenceManager {
         liveContext[key.key()] as T ?: key.getValue(sharedPreference)
 
     val hostName: String
-        get() = get(HOST_NAME).replace("\\s".toRegex(), "").removeSuffix("/")
+        get() = normalizeHostName(get(HOST_NAME))
 
     fun <T, PREFTYPE> save(key: Pref<T, *, PREFTYPE>, value: T) {
         liveContext[key.key()] = value
@@ -84,7 +83,7 @@ object PreferenceManager {
     fun isLoggedId(): Boolean = isValid(get(HOST_NAME), get(API_KEY))
 
     fun isValid(hostName: String?, apiKey: String?): Boolean =
-        hostName?.isNotBlank() == true && apiKey?.isNotBlank() == true && hostName.toHttpUrlOrNull() != null
+        isValidHostCredentials(hostName, apiKey)
 
     fun removeApiSettings() {
         save(HOST_NAME, "")

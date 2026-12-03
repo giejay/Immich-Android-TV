@@ -32,12 +32,20 @@ class ImmichHomeRepository @Inject constructor(
             val recentDeferred = async {
                 client.recentAssets(page = 1, pageCount = RECENT_HOME_LIMIT, contentType = ContentType.ALL)
             }
+            val randomDeferred = async {
+                client.listAssets(page = 1, pageCount = 1, random = true, contentType = ContentType.IMAGE)
+            }
+            val seasonalDeferred = async {
+                client.similarAssets(page = 1, pageCount = 1, contentType = ContentType.IMAGE)
+            }
             val foldersDeferred = async { client.listFolders() }
 
             val memories = memoriesDeferred.await()
             val albums = albumsDeferred.await()
             val people = peopleDeferred.await()
             val recent = recentDeferred.await()
+            val random = randomDeferred.await()
+            val seasonal = seasonalDeferred.await()
             val folders = foldersDeferred.await()
 
             val results = listOf(memories, albums, people, recent)
@@ -51,6 +59,8 @@ class ImmichHomeRepository @Inject constructor(
                         albums = albums.getOrNull().orEmpty().sortedByDescending { it.updatedAt },
                         people = people.getOrNull().orEmpty(),
                         recentAssets = recent.getOrNull()?.assets.orEmpty(),
+                        randomAssets = random.getOrNull()?.assets.orEmpty(),
+                        seasonalAssets = seasonal.getOrNull()?.assets.orEmpty(),
                         folderPaths = folders.getOrNull()?.let { collectTopFolderPaths(it) }.orEmpty(),
                     ),
                 )

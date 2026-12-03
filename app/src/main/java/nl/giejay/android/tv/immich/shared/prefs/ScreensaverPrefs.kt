@@ -15,6 +15,7 @@ import nl.giejay.android.tv.immich.album.AlbumFragmentDirections
 import nl.giejay.android.tv.immich.album.SelectionType
 import nl.giejay.android.tv.immich.people.PeopleFragmentDirections
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
+import nl.giejay.android.tv.immich.settings.SettingsDialogFragment
 
 private const val SCREENSAVER_SETTINGS_ACTION = "android.settings.DREAM_SETTINGS"
 private const val DEFAULT_SCREENSAVER_INTERVAL_SECONDS = 3
@@ -80,8 +81,8 @@ private fun startScreenSaverIntent(context: Context) {
             dialog.show()
             return
         }
-        context.startActivity(intent)
     }
+    context.startActivity(intent)
 }
 
 private fun intentAvailable(intent: Intent, context: Context): Boolean =
@@ -178,7 +179,7 @@ data object SCREENSAVER_METADATA_CUSTOMIZER : ActionPref(
     onClick = { _, navController ->
         navController.navigate(
             AlbumFragmentDirections.actionGlobalToSettingsDialog(
-                "meta_data_customizer",
+                SettingsDialogFragment.TYPE_OVERLAY_EDITOR,
                 screen = MetaDataScreen.SCREENSAVER,
                 fullscreen = true,
             ),

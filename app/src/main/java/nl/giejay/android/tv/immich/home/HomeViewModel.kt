@@ -3,7 +3,6 @@ package nl.giejay.android.tv.immich.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,35 +12,24 @@ import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Memory
+import nl.giejay.android.tv.immich.api.util.ApiUtil
+import nl.giejay.android.tv.immich.settings.observeAppearanceSettings
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
-import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
-import nl.giejay.android.tv.immich.ui.theme.AccentPreset
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.HomeSectionState
 import nl.giejay.android.tv.immich.ui.theme.MediaCardModel
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
-import nl.giejay.android.tv.immich.ui.theme.ThemeId
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5000L
 private const val HOME_CARD_LIMIT = 15
 private const val HOME_PEOPLE_LIMIT = 4
-private const val RANDOM_BACKDROP_OFFSET = 1
-private const val SEASONAL_BACKDROP_OFFSET = 2
-
-private data class AppearanceSettings(
-    val themeId: ThemeId,
-    val accent: AccentPreset,
-    val navPosition: NavPosition,
-    val layout: List<HomeSectionSetting>,
-)
+private const val THUMBNAIL_FORMAT = "thumbnail"
 
 private data class HomeContentState(
     val snapshot: HomeSnapshot = HomeSnapshot(),
@@ -59,17 +47,8 @@ class HomeViewModel @Inject constructor(
 
     private val contentState = MutableStateFlow(HomeContentState())
 
-    private val appearanceFlow: Flow<AppearanceSettings> = combine(
-        preferences.observe(APP_THEME),
-        preferences.observe(ACCENT_COLOR),
-        preferences.observe(NAV_POSITION),
-        layoutStore.observe(),
-    ) { themeId, accent, navPosition, layout ->
-        AppearanceSettings(themeId, accent, navPosition, layout)
-    }
-
     val uiState: StateFlow<HomeUiState> = combine(
-        appearanceFlow,
+        observeAppearanceSettings(preferences, layoutStore),
         contentState,
     ) { appearance, content ->
         val destinations = buildDestinations(appearance.layout)
@@ -88,9 +67,9 @@ class HomeViewModel @Inject constructor(
                 layout = appearance.layout,
                 snapshot = content.snapshot,
                 hostName = preferences.hostName,
+                loadEdited = preferences.get(SLIDER_LOAD_EDITED_PHOTO),
                 screensaverIntervalSec = preferences.get(SCREENSAVER_INTERVAL),
             ),
-            clockLabel = formatHeaderClock(),
             isLoading = content.isLoading,
             errorMessage = content.errorMessage,
         )
@@ -146,12 +125,6 @@ class HomeViewModel @Inject constructor(
     fun recentAssets(): List<Asset> = contentState.value.snapshot.recentAssets
 }
 
-private fun formatHeaderClock(): String {
-    val now = LocalDateTime.now()
-    val formatter = DateTimeFormatter.ofPattern("HH:mm · EEE d MMM", Locale.getDefault())
-    return now.format(formatter)
-}
-
 private fun buildDestinations(layout: List<HomeSectionSetting>): List<NavDestination> {
     val visibleSections = layout
         .filter { (it.visible || !it.section.canHide) && it.section.isNavDestination }
@@ -168,25 +141,28 @@ private fun buildHomeSections(
     layout: List<HomeSectionSetting>,
     snapshot: HomeSnapshot,
     hostName: String,
+    loadEdited: Boolean,
     screensaverIntervalSec: Int,
 ): List<HomeSectionState> =
     layout
         .filter { it.visible || !it.section.canHide }
         .mapNotNull { entry ->
             when (entry.section) {
-                HomeSection.MEMORIES -> buildMemoriesSection(snapshot.memories, hostName)
-                HomeSection.ALBUMS -> buildAlbumsSection(snapshot, hostName)
+                HomeSection.MEMORIES -> buildMemoriesSection(snapshot.memories, hostName, loadEdited)
+                HomeSection.ALBUMS -> buildAlbumsSection(snapshot, hostName, loadEdited)
                 HomeSection.PEOPLE -> buildPeopleSection(snapshot, hostName)
-                HomeSection.RECENT -> buildRecentSection(snapshot.recentAssets, hostName)
+                HomeSection.RECENT -> buildRecentSection(snapshot.recentAssets, hostName, loadEdited)
                 HomeSection.RANDOM -> buildBackdropSection(
                     HomeSection.RANDOM,
-                    snapshot.recentAssets.getOrNull(RANDOM_BACKDROP_OFFSET),
+                    snapshot.randomAssets.firstOrNull(),
                     hostName,
+                    loadEdited,
                 )
                 HomeSection.SEASONAL -> buildBackdropSection(
                     HomeSection.SEASONAL,
-                    snapshot.recentAssets.getOrNull(SEASONAL_BACKDROP_OFFSET) ?: snapshot.recentAssets.firstOrNull(),
+                    snapshot.seasonalAssets.firstOrNull(),
                     hostName,
+                    loadEdited,
                 )
                 HomeSection.FOLDERS -> HomeSectionState(
                     sectionId = HomeSection.FOLDERS.name,
@@ -208,6 +184,7 @@ private fun buildHomeSections(
 private fun buildMemoriesSection(
     memories: List<Memory>,
     hostName: String,
+    loadEdited: Boolean,
 ): HomeSectionState? {
     val cards = memories
         .filter { it.assets.isNotEmpty() }
@@ -219,7 +196,7 @@ private fun buildMemoriesSection(
                 title = placeTitle,
                 subtitle = memory.assets.size.toString(),
                 badge = memory.data.year.toString(),
-                thumbnailUrl = assetThumbnailUrl(hostName, firstAsset.id),
+                thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, firstAsset.id, THUMBNAIL_FORMAT, loadEdited),
             )
         }
     if (cards.isEmpty()) return null
@@ -233,13 +210,14 @@ private fun buildMemoriesSection(
 private fun buildAlbumsSection(
     snapshot: HomeSnapshot,
     hostName: String,
+    loadEdited: Boolean,
 ): HomeSectionState {
     val cards = snapshot.albums.take(HOME_CARD_LIMIT).map { album ->
         MediaCardModel(
             id = album.id,
             title = album.albumName,
             badge = album.assetCount.toString(),
-            thumbnailUrl = assetThumbnailUrl(hostName, album.albumThumbnailAssetId),
+            thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, album.albumThumbnailAssetId, THUMBNAIL_FORMAT, loadEdited),
         )
     }
     return HomeSectionState(
@@ -258,7 +236,7 @@ private fun buildPeopleSection(
         PersonModel(
             id = person.id.toString(),
             name = person.name.orEmpty(),
-            thumbnailUrl = personThumbnailUrl(hostName, person.id.toString()),
+            thumbnailUrl = ApiUtil.getPersonThumbnail(hostName, person.id.toString()),
         )
     }
     return HomeSectionState(
@@ -272,13 +250,14 @@ private fun buildPeopleSection(
 private fun buildRecentSection(
     assets: List<Asset>,
     hostName: String,
+    loadEdited: Boolean,
 ): HomeSectionState {
     val cards = assets.take(HOME_CARD_LIMIT).map { asset ->
         MediaCardModel(
             id = asset.id,
             title = asset.exifInfo?.city ?: asset.originalFileName.orEmpty(),
             subtitle = asset.exifInfo?.country,
-            thumbnailUrl = assetThumbnailUrl(hostName, asset.id),
+            thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, asset.id, THUMBNAIL_FORMAT, loadEdited),
             isVideo = asset.type.equals("VIDEO", ignoreCase = true),
             isFavorite = asset.isFavorite,
         )
@@ -295,12 +274,13 @@ private fun buildBackdropSection(
     section: HomeSection,
     asset: Asset?,
     hostName: String,
+    loadEdited: Boolean,
 ): HomeSectionState {
     val card = asset?.let {
         MediaCardModel(
             id = it.id,
             title = it.originalFileName.orEmpty(),
-            thumbnailUrl = assetThumbnailUrl(hostName, it.id),
+            thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, it.id, THUMBNAIL_FORMAT, loadEdited),
         )
     }
     return HomeSectionState(
@@ -308,14 +288,4 @@ private fun buildBackdropSection(
         titleRes = section.titleRes,
         cards = listOfNotNull(card),
     )
-}
-
-private fun assetThumbnailUrl(hostName: String, assetId: String?): String? {
-    if (hostName.isBlank() || assetId.isNullOrBlank()) return null
-    return "${hostName.lowercase()}/api/assets/$assetId/thumbnail?size=thumbnail&edited=false"
-}
-
-private fun personThumbnailUrl(hostName: String, personId: String): String? {
-    if (hostName.isBlank()) return null
-    return "${hostName.lowercase()}/api/people/$personId/thumbnail"
 }

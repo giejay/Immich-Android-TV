@@ -205,10 +205,12 @@ private fun HomeMenuColumn(
             verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
         ) {
             itemsIndexed(sections, key = { _, item -> item.section.name }) { index, item ->
+                val canMove = item.section.canHide
+                val nextCanHide = sections.getOrNull(index + 1)?.section?.canHide == true
                 HomeMenuSectionRow(
                     item = item,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < sections.lastIndex,
+                    canMoveUp = canMove && index > 0,
+                    canMoveDown = canMove && index < sections.lastIndex && nextCanHide,
                     onToggle = { onAction(AppearanceAction.ToggleSection(item.section)) },
                     onMoveUp = { onAction(AppearanceAction.MoveSectionUp(item.section)) },
                     onMoveDown = { onAction(AppearanceAction.MoveSectionDown(item.section)) },
