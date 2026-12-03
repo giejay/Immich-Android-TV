@@ -47,7 +47,6 @@ import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
 
 private const val CLASSIC_HOME_TAG = "classic_home"
-private const val SECTION_TAG_PREFIX = "shell_section_"
 
 @AndroidEntryPoint
 class HomeFragment : Fragment() {
@@ -57,21 +56,15 @@ class HomeFragment : Fragment() {
     private val settingsViewModel: SettingsHubViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
+    private val sectionHost by lazy(LazyThreadSafetyMode.NONE) { SectionFragmentHost(childFragmentManager) }
     private lateinit var classicContainer: FragmentContainerView
     private lateinit var composeView: ComposeView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null) {
-            // Section fragments live inside a Compose AndroidView container that does not exist yet
-            // during FragmentManager state restoration; clear them so Compose re-attaches cleanly.
-            val stale = childFragmentManager.fragments.filter { it.tag?.startsWith(SECTION_TAG_PREFIX) == true }
-            if (stale.isNotEmpty()) {
-                childFragmentManager.beginTransaction().apply {
-                    stale.forEach { remove(it) }
-                }.commitNowAllowingStateLoss()
-            }
-        }
+        // After process death the restored section fragments point at a container that Compose has
+        // not created yet; drop them so the selected section is attached again from scratch.
+        if (savedInstanceState != null) sectionHost.removeAll()
     }
 
     override fun onCreateView(
@@ -93,7 +86,7 @@ class HomeFragment : Fragment() {
                     if (state.selectedDestinationId == HOME_OVERVIEW_ID ||
                         state.selectedDestinationId == HomeSection.SETTINGS.name
                     ) {
-                        clearSectionFragment()
+                        sectionHost.clear()
                     }
                 }
                 if (state.themeId != ThemeId.CLASSIC) {
@@ -115,7 +108,7 @@ class HomeFragment : Fragment() {
                                 } else {
                                     AndroidView(
                                         factory = ::createSectionHost,
-                                        update = { showSectionFragment(sectionId) },
+                                        update = { sectionHost.show(sectionId) },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -128,6 +121,14 @@ class HomeFragment : Fragment() {
         root.addView(classicContainer, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         root.addView(composeView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         return root
+    }
+
+    override fun onDestroyView() {
+        // Section fragments live in a container inside the Compose tree, which goes away with this
+        // view. If they stayed in the child fragment manager, recreating the view (coming back from
+        // another screen) would restore them into a container that does not exist yet and crash.
+        sectionHost.removeAll()
+        super.onDestroyView()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -148,7 +149,7 @@ class HomeFragment : Fragment() {
         if (useClassic) {
             composeView.visibility = View.GONE
             classicContainer.visibility = View.VISIBLE
-            clearSectionFragment()
+            sectionHost.clear()
             val needsAttach = !childFragmentManager.isStateSaved &&
                 childFragmentManager.findFragmentByTag(CLASSIC_HOME_TAG) == null
             if (needsAttach) {
@@ -174,29 +175,6 @@ class HomeFragment : Fragment() {
             FrameLayout.LayoutParams.MATCH_PARENT,
         )
     }
-
-    private fun showSectionFragment(sectionId: String) {
-        val tag = SECTION_TAG_PREFIX + sectionId
-        val shouldReplace = !childFragmentManager.isStateSaved &&
-            childFragmentManager.findFragmentByTag(tag) == null
-        val fragment = if (shouldReplace) createSectionFragment(sectionId) else null
-        if (fragment != null) {
-            childFragmentManager.beginTransaction()
-                .replace(R.id.shell_section_container, fragment, tag)
-                .commitAllowingStateLoss()
-        }
-    }
-
-    private fun clearSectionFragment() {
-        if (childFragmentManager.isStateSaved) return
-        val current = childFragmentManager.findFragmentById(R.id.shell_section_container) ?: return
-        childFragmentManager.beginTransaction().remove(current).commitAllowingStateLoss()
-    }
-
-    private fun createSectionFragment(sectionId: String): Fragment? =
-        HomeSection.entries
-            .firstOrNull { it.name == sectionId && it != HomeSection.SETTINGS }
-            ?.createFragment()
 
     private fun handleHomeAction(action: HomeAction) {
         when (action) {
