@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.core.graphics.drawable.toBitmapOrNull
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
@@ -45,16 +44,18 @@ fun ImmichAsyncImage(
     if (!url.isNullOrBlank() && !isInspection) {
         DisposableEffect(url, context) {
             val requestManager = runCatching { Glide.with(context.applicationContext) }.getOrNull()
-            val target = object : CustomTarget<Drawable>(MAX_DECODED_DIMENSION_PX, MAX_DECODED_DIMENSION_PX) {
-                override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
-                    bitmap = resource.toBitmapOrNull()
+            val target = object : CustomTarget<Bitmap>(MAX_DECODED_DIMENSION_PX, MAX_DECODED_DIMENSION_PX) {
+                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                    // Copy out of Glide's BitmapPool so Compose never draws a recycled bitmap on dispose.
+                    val safeConfig = resource.config ?: Bitmap.Config.ARGB_8888
+                    bitmap = resource.copy(safeConfig, false)
                 }
 
                 override fun onLoadCleared(placeholder: Drawable?) {
                     bitmap = null
                 }
             }
-            requestManager?.load(url)?.into(target)
+            requestManager?.asBitmap()?.load(url)?.into(target)
             onDispose {
                 requestManager?.clear(target)
             }

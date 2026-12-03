@@ -13,13 +13,31 @@ import java.util.UUID
 
 object ApiUtil {
 
-    fun getThumbnailUrl(assetId: String?, format: String, loadEdited: Boolean = false, includeApiKey: Boolean = false): String? {
-        return assetId?.let {
-            val base = "${hostName().lowercase()}/api/assets/${it}/thumbnail?size=${format}&edited=${loadEdited}"
-            // api key is added here for home screen channel poster art, since the launcher fetches it
-            // in its own process, without our OkHttp interceptor
-            if (includeApiKey) "${base}&apiKey=${PreferenceManager.get(API_KEY)}" else base
-        }
+    fun getThumbnailUrl(
+        assetId: String?,
+        format: String,
+        loadEdited: Boolean = false,
+        includeApiKey: Boolean = false,
+    ): String? = getThumbnailUrl(
+        hostName = hostName(),
+        assetId = assetId,
+        format = format,
+        loadEdited = loadEdited,
+        // api key is added here for home screen channel poster art, since the launcher fetches it
+        // in its own process, without our OkHttp interceptor
+        apiKey = if (includeApiKey) PreferenceManager.get(API_KEY) else null,
+    )
+
+    fun getThumbnailUrl(
+        hostName: String,
+        assetId: String?,
+        format: String,
+        loadEdited: Boolean = false,
+        apiKey: String? = null,
+    ): String? {
+        if (hostName.isBlank() || assetId.isNullOrBlank()) return null
+        val base = "${hostName.lowercase()}/api/assets/$assetId/thumbnail?size=$format&edited=$loadEdited"
+        return if (!apiKey.isNullOrBlank()) "$base&apiKey=$apiKey" else base
     }
 
     private fun hostName(): String {
@@ -48,8 +66,12 @@ object ApiUtil {
         }
     }
 
-    fun getPersonThumbnail(personId: UUID): String {
-        return "${hostName().lowercase()}/api/people/$personId/thumbnail"
+    fun getPersonThumbnail(personId: UUID): String =
+        getPersonThumbnail(hostName(), personId.toString()).orEmpty()
+
+    fun getPersonThumbnail(hostName: String, personId: String): String? {
+        if (hostName.isBlank()) return null
+        return "${hostName.lowercase()}/api/people/$personId/thumbnail"
     }
 
     suspend fun <T> executeAPICall(expectedStatus: Int, handler: suspend () -> Response<T>): Either<String, T> {

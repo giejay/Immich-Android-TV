@@ -25,8 +25,9 @@ Build and test:
 - Local builds need `app/src/main/res/values/strings-other.xml` (copy
   `app/strings_other.xml.example`) and `app/google-services.json` (copy
   `app/google-services.example`). Both are gitignored.
-- **Windows:** KSP fails with "this and base files have different roots" when the Gradle cache and
-  the project are on different drives. Set `GRADLE_USER_HOME` to a folder on the project's drive.
+- **Windows:** KSP's incremental mode fails with "this and base files have different roots" when
+  the Gradle cache and the project are on different drives, so `gradle.properties` sets
+  `ksp.incremental=false`. Keep it unless KSP fixes the bug.
 - detekt rules live in `config/detekt/detekt.yml` (overrides only). Existing findings are frozen in
   each module's `detekt-baseline.xml`; never add new entries to a baseline to get a build green —
   fix the code. Remove entries when you fix old findings.
@@ -71,8 +72,9 @@ Follow the existing pattern before inventing a new one. These are the establishe
   types. A model class does not inflate views; a view does not call the API.
 - **Names say what it is.** No `Manager`, `Helper`, `Util` or `Handler` dumping grounds for new
   code. `AlbumRepository`, `OverlayLayoutMigration`, `ClockFieldResolver` — not `MetaDataHelper`.
-- **No speculative abstraction.** Add an interface when there is a second implementation or a test
-  needs it, not "for later". Three similar lines beat a premature generic.
+- **Purposeful abstractions.** Interfaces and sealed classes are welcome when they support the
+  planned architecture/roadmap, improve readability, or make adding future features cleaner.
+  Avoid dead abstractions that have no clear role in the codebase or roadmap.
 - **No dead code.** Don't add commented-out code, unused parameters or TODOs without an issue link.
 - **Thin fragments and screens.** A fragment or screen wires state to views and forwards events;
   it holds no business logic and no pile of mutable fields. Focus handling, scrolling maths,
@@ -112,18 +114,61 @@ Every change ships with tests at the lowest level that can catch the bug.
 | Robolectric | Robolectric, AndroidX Test | Prefs round-trips against real `SharedPreferences`, fragments, Compose UI tests. |
 | Screenshot | Roborazzi (Robolectric) — *added in redesign phase 0* | Each theme × key screen; catches visual regressions in themes. |
 | API contract | OkHttp `MockWebServer` + JSON fixtures in `src/test/resources` — *added in phase 0* | Retrofit models and repositories against recorded Immich responses. |
-| End-to-end | Emulator + Immich in Docker (see redesign doc) | A few critical journeys: sign-in, browse album, slideshow, screensaver. Nightly, not per PR. |
+| End-to-end | Emulator + Immich in Docker (see redesign doc) | Critical journeys (sign-in, browse album, slideshow, screensaver) and every new feature. Executed on every PR. |
 
+- New features always require both new unit tests and new end-to-end tests.
+- Every PR must execute unit tests, `detekt`, and end-to-end tests before review.
 - Tests are named for behaviour: `migratesLeftAlignedFieldsToBottomLeftZone`, not `test1`.
 - Use the existing `CoroutinesTestRule` / `StandardTestDispatcher` setup; no `Thread.sleep`.
 - Every stored-format change (pref, JSON) has a migration test from the previous format.
 - Don't use the public demo server in automated tests — it is shared and changes. Use it for
   manual smoke testing only.
 
+## PR screenshots
+
+Every PR that changes behaviour or fixes a bug shows it with screenshots in its description. The
+e2e runner only saves screenshots when a scenario fails, so make these yourself.
+
+- **What:** run the app on the emulator or a TV and capture each screen the change touches, in the
+  state that proves it: the new or changed UI, or, for a bug fix, the screen where it used to
+  break (with a "before" shot when that is practical). Capture the whole screen, as PNG:
+  `adb exec-out screencap -p > screen.png`. Name files for what they show
+  (`settings-screensaver-inline.png`), not `Screenshot1.png`. Non-UI changes say "N/A" and why.
+- **Where:** never commit screenshots to the feature branch. Push them to the `pr-screenshots`
+  branch, which holds nothing but images, is never merged and has no shared history with the code.
+  Use one folder per PR, named after the feature branch with `/` replaced by `-`
+  (`feature-redesign-phase-3/`).
+- **How:** use a separate worktree so your working tree stays untouched:
+
+  ```
+  # first time only, if origin/pr-screenshots does not exist yet
+  git worktree add --detach ../pr-screenshots && cd ../pr-screenshots
+  git checkout --orphan pr-screenshots && git rm -rf . && git commit --allow-empty -m "Start pr-screenshots"
+
+  # every time
+  git fetch origin pr-screenshots && git worktree add ../pr-screenshots pr-screenshots   # skip if it exists
+  cd ../pr-screenshots && git pull
+  mkdir -p <folder> && cp <your PNGs> <folder>/
+  git add <folder> && git commit -m "Screenshots for <folder>" && git push -u origin pr-screenshots
+  ```
+
+- **Refer to them** in the PR description with the branch blob URL and `?raw=true`, so GitHub
+  renders the image inline:
+
+  ```
+  ![Screensaver settings open in place](https://github.com/giejay/Immich-Android-TV/blob/pr-screenshots/<folder>/<file>.png?raw=true)
+  ```
+
+  Add one line under each image saying what it shows. Replacing a screenshot after review feedback:
+  overwrite the file and push again; the PR picks it up.
+
 ## Before you open a PR
 
-- [ ] `./gradlew assembleDebug test detekt` passes locally.
-- [ ] New behaviour has tests; changed stored formats have migration tests.
+- [ ] `./gradlew assembleDebug test detekt` passes locally (unit tests + detekt).
+- [ ] End-to-end tests are executed and pass for the PR.
+- [ ] PR description has manually made PNG screenshots of every changed behaviour or bug fix,
+      pushed to the `pr-screenshots` branch and linked by blob URL (see "PR screenshots").
+- [ ] New features always include both new unit tests and new end-to-end tests; changed stored formats have migration tests.
 - [ ] No file you touched grew past the size limits; no new singletons, `!!` on app context,
       RxJava, Gson or Leanback screens.
 - [ ] Strings are in resources; new prefs follow the `Pref` pattern with stable keys.

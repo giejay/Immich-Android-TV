@@ -27,8 +27,10 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
 
     private var renderer: OverlayZoneRenderer? = null
     private var resolveJob: Job? = null
-    private var isPausedOrControllerVisible: Boolean = false
+    private var isPausedOrControllerVisible: Boolean = true
     private var currentItemType: SliderItemType? = null
+    private var lastConfig: MediaSliderConfiguration? = null
+    private var hasTopContent: Boolean = false
 
     override fun attachView(rootView: ConstraintLayout) {
         val zoneRenderer = OverlayZoneRenderer(rootView.context)
@@ -55,11 +57,13 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         handler: Handler,
     ) {
         currentItemType = sliderItem.type
+        lastConfig = config
         val zoneRenderer = renderer ?: return
         val layout = config.overlay
         updateContainerVisibility(zoneRenderer, config)
 
         if (!layout.hasAnyFields) {
+            hasTopContent = false
             zoneRenderer.clearDynamicText()
             return
         }
@@ -85,9 +89,10 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
                         style = config.sliderStyle,
                     )
                 }
-                updateScrims(zoneRenderer, config, resolvedByZone.any { (z, list) ->
+                hasTopContent = resolvedByZone.any { (z, list) ->
                     (z == OverlayZone.TOP_LEFT || z == OverlayZone.TOP_RIGHT) && list.isNotEmpty()
-                })
+                }
+                updateScrims(zoneRenderer, config, hasTopContent)
             }
         }
     }
@@ -98,10 +103,11 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         controller: MediaSliderController,
         config: MediaSliderConfiguration,
     ) {
+        lastConfig = config
         isPausedOrControllerVisible = isVisible || !controller.slideShowPlaying
         renderer?.let { zoneRenderer ->
             updateContainerVisibility(zoneRenderer, config)
-            updateScrims(zoneRenderer, config, hasTopContent = false)
+            updateScrims(zoneRenderer, config, hasTopContent = hasTopContent)
         }
     }
 
@@ -112,17 +118,17 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         context: android.content.Context,
         handler: Handler,
     ) {
+        lastConfig = config
         isPausedOrControllerVisible = controller.isControllerVisible
         renderer?.let { updateContainerVisibility(it, config) }
     }
 
     override fun onSlideShowStopped(controller: MediaSliderController, handler: Handler) {
         isPausedOrControllerVisible = true
-        renderer?.container?.let { container ->
-            if (container.visibility != View.VISIBLE) {
-                container.visibility = View.VISIBLE
-            }
-        }
+        val zoneRenderer = renderer ?: return
+        val config = lastConfig ?: return
+        updateContainerVisibility(zoneRenderer, config)
+        updateScrims(zoneRenderer, config, hasTopContent = hasTopContent)
     }
 
     override fun onDestroy(context: SliderViewPluginContext) {

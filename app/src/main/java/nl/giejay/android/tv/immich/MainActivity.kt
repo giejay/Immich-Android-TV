@@ -23,24 +23,11 @@ import nl.giejay.android.tv.immich.homescreenchannels.ChannelDeepLinks
 import nl.giejay.android.tv.immich.homescreenchannels.DeepLinkTarget
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
-import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
-import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ANIMATION_SPEED
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_DPAD_SEEK_IN_VIDEO
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_GLIDE_TRANSFORMATION
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_HEIGHT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_WIDTH
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ONLY_USE_THUMBNAILS
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_PAN_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_SCROLL_PANORAMAS
 import nl.giejay.android.tv.immich.shared.util.toSliderItem
 import nl.giejay.android.tv.immich.shared.viewmodel.KeyEventsViewModel
 import nl.giejay.android.tv.immich.slider.ImmichMediaSliderArgs
-import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
 import timber.log.Timber
@@ -141,25 +128,8 @@ class MainActivity : FragmentActivity() {
                 }
                 return@launch
             }
-            val config = MediaSliderConfiguration(
-                startPosition = 0,
-                interval = PreferenceManager.get(SLIDER_INTERVAL),
-                isOnlyUseThumbnails = PreferenceManager.get(SLIDER_ONLY_USE_THUMBNAILS),
-                isVideoSoundEnable = true,
+            val config = buildViewerSliderConfig(
                 items = listOf(SliderItemViewHolder(asset.toSliderItem())),
-                loadMore = null,
-                animationSpeedMillis = PreferenceManager.get(SLIDER_ANIMATION_SPEED),
-                maxCutOffHeight = PreferenceManager.get(SLIDER_MAX_CUT_OFF_HEIGHT),
-                maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
-                glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
-                gradiantOverlay = false,
-                enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-                overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER),
-                zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-                zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
-                panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
-                useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
-                dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
             )
             withContext(Dispatchers.Main) {
                 ViewModelProvider(this@MainActivity)[MediaSliderViewModel::class.java].configuration = config

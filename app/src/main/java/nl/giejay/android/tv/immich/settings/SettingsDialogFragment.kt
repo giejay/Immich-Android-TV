@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.RelativeLayout
+import androidx.activity.ComponentDialog
 import androidx.fragment.app.DialogFragment
 import dagger.hilt.android.AndroidEntryPoint
 import nl.giejay.android.tv.immich.R
@@ -26,19 +27,21 @@ class SettingsDialogFragment : DialogFragment() {
         val settingsType = args.settingsType
         val v: View = inflater.inflate(R.layout.fragment_dialog, container, false)
         val fragment = when (settingsType) {
-            "album_details" -> {
+            TYPE_ALBUM_DETAILS -> {
                 val frag = AlbumDetailsSettingsFragment()
                 frag.arguments = requireArguments()
                 frag
             }
-            "generic_asset_settings" -> {
+            TYPE_GENERIC_ASSET_SETTINGS -> {
                 GenericAssetsSettingsFragment()
             }
-            "meta_data_customizer" -> {
+            TYPE_OVERLAY_EDITOR -> {
+                val dialogArgs = requireArguments()
                 OverlayEditorFragment().apply {
-                    arguments = requireArguments()
+                    arguments = dialogArgs
                 }
             }
+            TYPE_APPEARANCE -> AppearanceFragment()
             else -> {
                 val frag = PrefSettingsFragment()
                 frag.arguments = requireArguments()
@@ -51,9 +54,18 @@ class SettingsDialogFragment : DialogFragment() {
             params.width = ViewGroup.LayoutParams.MATCH_PARENT
             holder.layoutParams = params
         }
-        childFragmentManager.beginTransaction().add(R.id.fragment_settings_holder, fragment)
-            .commit()
+        if (savedInstanceState == null) {
+            childFragmentManager.beginTransaction().add(R.id.fragment_settings_holder, fragment)
+                .commit()
+        }
         return v
+    }
+
+    companion object {
+        const val TYPE_ALBUM_DETAILS = "album_details"
+        const val TYPE_GENERIC_ASSET_SETTINGS = "generic_asset_settings"
+        const val TYPE_OVERLAY_EDITOR = "meta_data_customizer"
+        const val TYPE_APPEARANCE = "appearance"
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -65,8 +77,8 @@ class SettingsDialogFragment : DialogFragment() {
 //            ViewGroup.LayoutParams.MATCH_PARENT
 //        )
 
-        // creating the fullscreen dialog
-        val dialog = Dialog(requireContext())
+        // Use ComponentDialog so ComposeView children find ViewTreeLifecycleOwner & SavedStateRegistryOwner.
+        val dialog = ComponentDialog(requireContext(), theme)
         val dialogWindow: Window? = dialog.window
         dialog.setContentView(root)
         dialogWindow!!.setBackgroundDrawable(ColorDrawable(Color.BLACK))

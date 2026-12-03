@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,8 +32,10 @@ import nl.giejay.android.tv.immich.ui.theme.PersonModel
 import nl.giejay.android.tv.immich.ui.theme.ThemeComponents
 
 private const val CARD_ASPECT_RATIO = 1.5f
-private const val AVATAR_SIZE_DP = 96
+private const val AVATAR_SIZE_DP = 72
 private const val CARD_SCRIM_ALPHA = 0.82f
+private const val NAV_ICON_SIZE_DP = 16
+private const val NAV_ACTIVE_ALPHA = 0.14f
 
 object DefaultThemeComponents : ThemeComponents {
 
@@ -134,33 +138,26 @@ object DefaultThemeComponents : ThemeComponents {
     ) {
         val colors = ImmichTheme.colors
         val spacing = ImmichTheme.spacing
-        val bg = if (selected) colors.accent else colors.surface
-        val fg = if (selected) colors.onAccent else colors.onSurface
+        val bg = if (selected) colors.accent.copy(alpha = NAV_ACTIVE_ALPHA) else Color.Transparent
+        val fg = if (selected) colors.accent else colors.muted
         Row(
             modifier = modifier
                 .tvSelectable(
-                    shape = ImmichTheme.shapes.pill,
+                    shape = ImmichTheme.shapes.chip,
                     selected = selected,
                     onClick = onClick,
                 )
                 .background(bg)
-                .padding(horizontal = spacing.md, vertical = spacing.xs),
+                .padding(horizontal = spacing.sm, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            horizontalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = stringResource(item.titleRes),
-                style = ImmichTheme.typography.label,
-                color = fg,
-                maxLines = 1,
+            Icon(
+                painter = painterResource(navIconForSection(item.id)),
+                contentDescription = stringResource(item.titleRes),
+                tint = fg,
+                modifier = Modifier.size(NAV_ICON_SIZE_DP.dp),
             )
-            if (!item.badge.isNullOrBlank()) {
-                Text(
-                    text = item.badge,
-                    style = ImmichTheme.typography.caption,
-                    color = if (selected) colors.onAccent else colors.muted,
-                )
-            }
         }
     }
 }

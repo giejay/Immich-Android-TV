@@ -56,6 +56,20 @@ class SettingsFragment : RowsSupportFragment() {
                             )
                         },
                         SettingsCard(
+                            ImmichApplication.appContext!!.getString(R.string.appearance),
+                            null,
+                            "appearance",
+                            "icon_view",
+                            "icon_view"
+                        ) {
+                            findNavController().navigate(
+                                HomeFragmentDirections.actionGlobalToSettingsDialog(
+                                    SettingsDialogFragment.TYPE_APPEARANCE,
+                                    fullscreen = true,
+                                )
+                            )
+                        },
+                        SettingsCard(
                             ImmichApplication.appContext!!.getString(R.string.view_settings),
                             null,
                             "view_settings",

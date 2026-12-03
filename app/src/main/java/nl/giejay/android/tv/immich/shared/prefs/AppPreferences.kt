@@ -9,19 +9,21 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
+internal fun normalizeHostName(raw: String): String =
+    raw.replace("\\s".toRegex(), "").removeSuffix("/")
+
+internal fun isValidHostCredentials(hostName: String?, apiKey: String?): Boolean =
+    hostName?.isNotBlank() == true && apiKey?.isNotBlank() == true && hostName.toHttpUrlOrNull() != null
+
 interface AppPreferences {
     fun <T> get(key: Pref<T, *, *>): T
     fun <T, PREFTYPE> save(key: Pref<T, *, PREFTYPE>, value: T)
     fun <T> observe(key: Pref<T, *, *>): Flow<T>
 
     val hostName: String
-        get() = get(HOST_NAME).replace("\\s".toRegex(), "").removeSuffix("/")
+        get() = normalizeHostName(get(HOST_NAME))
 
-    fun isLoggedIn(): Boolean {
-        val host = hostName
-        val apiKey = get(API_KEY)
-        return host.isNotBlank() && apiKey.isNotBlank() && host.toHttpUrlOrNull() != null
-    }
+    fun isLoggedIn(): Boolean = isValidHostCredentials(hostName, get(API_KEY))
 }
 
 @Singleton
@@ -30,7 +32,11 @@ class SharedAppPreferences @Inject constructor(
 ) : AppPreferences {
 
     override fun <T> get(key: Pref<T, *, *>): T =
-        key.getValue(sharedPreferences)
+        if (PreferenceManager.isInitialized()) {
+            PreferenceManager.get(key)
+        } else {
+            key.getValue(sharedPreferences)
+        }
 
     override fun <T, PREFTYPE> save(key: Pref<T, *, PREFTYPE>, value: T) {
         if (PreferenceManager.isInitialized()) {

@@ -14,6 +14,7 @@ desugar_jdk_libs = "2.1.5"
 detekt = "2.0.0-alpha.4"
 diffplug-spotless = "8.8.0"
 firebase-bom = "34.16.0"
+activity-compose = "1.10.1"
 fragment = "1.8.9"
 glide = "5.0.9"
 google-api-client = "2.9.0"
@@ -66,6 +67,7 @@ androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayo
 androidx-core = { group = "androidx.test", name = "core", version.ref = "test" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
 androidx-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso-core" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose" }
 androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragment" }
 androidx-fragment-testing = { group = "androidx.fragment", name = "fragment-testing", version.ref = "fragment" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junit-version" }

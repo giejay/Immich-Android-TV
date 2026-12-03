@@ -187,6 +187,28 @@ injectable preferences facade; ViewModels are `@HiltViewModel` and depend on sma
 `var`s. Group into small immutable data classes (`PlaybackConfig`, `ImageConfig`, `EffectsConfig`)
 when the overlay change touches it anyway.
 
+## D-pad focus rules
+
+Every screen follows the same three rules; `AppScaffoldFocusTest`, `BentoHomeScreenTest`,
+`SettingsHubFocusTest` and the e2e `navigation`, `content_focus` and `settings_navigation` features
+pin them.
+
+1. **Entering a menu lands on its selected item**, never on the item geometrically nearest to where
+   focus came from. Use `Modifier.focusEntryTarget { requesterOfSelected }` on the menu (nav rail,
+   top bar, settings categories).
+2. **Entering content returns to the item focused there last**, else its first item:
+   `Modifier.focusMemory(firstItem)` (Bento home, Appearance), `PaneFocusState` where a pane also
+   moves focus itself (settings prefs), and `FocusPreservingHost` for View-based section fragments.
+   Don't use Compose's `focusRestorer` for this: in the shell it fell back to the nearest item on
+   first entry. Both helpers redirect only D-pad entries; an explicit `requestFocus` keeps its target.
+3. **When content is replaced under the focused item** (drill-down, collapse), the ViewModel says
+   where focus goes next (`PaneFocusRequest`) and the screen moves it there; focus is never left to
+   wherever Compose re-homes it.
+
+**`ScreenLinkPref`** (new `Pref` type): a pref that opens another `PrefScreen`. Replaces
+`ActionPref` lambdas that navigated to a settings dialog by key, so the Compose renderer can open
+the target in place while Leanback dialogs keep navigating to it.
+
 ## Cautionary example: the timeline package
 
 The timeline was largely generated and lightly reviewed. It works, but it is the hardest part of
@@ -234,11 +256,18 @@ Each phase is one or a few PRs and leaves the app shippable.
 2. **Compose foundation** *(done).* Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base
    components, Roborazzi baselines. First Compose screen: the overlay editor (self-contained,
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
-3. **Shell and home.** P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
+3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
    The Leanback home stays available as "Classic" until phase 4 is done.
 4. **Screens.** Albums, Album details, Folders, People, Photos/Random/Recent/Seasonal grids,
    Settings (a Compose renderer over the existing `PrefScreen` trees — exhaustive `when` over the
    sealed `Pref` types).
+   *Settings: in progress.* The settings hub is one screen — categories left, the selected
+   category's prefs right (`PrefRowMapper` → `PrefRow`, rendered by `PrefScreenPane`). View,
+   Screensaver, Channels and Debug render in place: choices expand inline, sub-screens open inside
+   the pane (`ScreenLinkPref`), Back steps out. Server (sign-in), the overlay editor and Donate stay
+   separate full screens. Still on Leanback dialogs: album and asset-grid settings
+   (`AlbumDetailsSettingsScreen`, `GenericAssetsSettingsScreen`), the "Customize overlay" pref
+   actions, and the album/people pickers — they move with the Albums and People screens.
    4b. **Timeline rebuild** — see "Cautionary example" above.
 5. **Slideshow chrome.** Controls bar, details panel, `SliderStyle` from the theme. P4 and P8
    while in there.

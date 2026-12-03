@@ -1,0 +1,39 @@
+Feature: D-pad navigation in the settings hub
+
+  Scenario: Moving right from Settings lands on the selected category, not the nearest one
+    Given the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I press the "right" key
+    Then "settings_category_APPEARANCE" has focus
+
+  Scenario: View settings open in place and Back returns to the link that opened them
+    Given the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I press the "right" key
+    And I press the "down" key
+    Then "settings_category_VIEW" has focus
+    When I press the "right" key
+    Then "pref_row_view_general" has focus
+    When I press the "down" key 2 times
+    And I press the "center" key
+    Then "pref_row_view_slideshow_display" has focus
+    When I press the "back" key
+    Then "pref_row_view_slideshow" has focus
+    When I press the "left" key
+    Then "settings_category_VIEW" has focus
+
+  Scenario: A screensaver choice is changed in place without a dialog
+    Given the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I press the "right" key
+    And I press the "down" key 3 times
+    Then "settings_category_SCREENSAVER" has focus
+    When I press the "right" key
+    And I press the "down" key 3 times
+    Then "pref_row_screensaver_type" has focus
+    When I press the "center" key
+    Then "pref_option_screensaver_type=RECENT" has focus
+    When I press the "up" key 2 times
+    And I press the "center" key
+    Then "pref_row_screensaver_type" has focus
+    And "pref_row_screensaver_type" shows "Albums"
