@@ -1,0 +1,17 @@
+[package]
+name = "immich_tv_jxl"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Immich v3.4.2, the same colour management, resizing and jxl-rs decoder as mobile.
+codecs = { git = "https://github.com/immich-app/immich", rev = "b6b4b80df113656bfa4872cab31c7319e89438a9", default-features = false, features = ["jxl"] }
+jni = { version = "0.21.1", default-features = false }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
