@@ -11,6 +11,7 @@ plugins {
 
 android {
     compileSdk = 37
+    ndkVersion = "29.0.14206865"
     defaultConfig {
         applicationId "nl.giejay.android.tv.immich"
         minSdkVersion 24
@@ -61,6 +62,8 @@ android {
 
     namespace 'nl.giejay.android.tv.immich'
 }
+
+apply from: 'jxl.gradle'
 
 androidComponents {
     onVariants(selector().all()) { variant ->
@@ -137,6 +140,10 @@ dependencies {
     implementation libs.custom.qr.generator
 
     ksp libs.glide.ksp
+
+    androidTestImplementation libs.androidx.junit
+    androidTestImplementation libs.androidx.runner
+    androidTestImplementation libs.mockwebserver
 
     // Testing libraries
     testImplementation libs.junit
