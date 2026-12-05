@@ -11,6 +11,7 @@ import nl.giejay.android.tv.immich.api.model.Folder
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.UpdateAssetRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
@@ -128,6 +129,13 @@ class ApiClient(private val config: ApiClientConfig) {
         .build()
 
     private val service: ApiService = retrofit.create(ApiService::class.java)
+
+
+    suspend fun searchPhotos(request: PhotoSearchRequest): Either<String, SearchResponse> =
+        executeAPICall(200) {
+            if (request.query == null) service.searchPhotoMetadata(request)
+            else service.searchPhotoContext(request)
+        }
 
     private suspend fun search(searchRequest: SearchRequest): Either<String, SearchResponse> {
         return executeAPICall(200) { service.listAssets(searchRequest) }

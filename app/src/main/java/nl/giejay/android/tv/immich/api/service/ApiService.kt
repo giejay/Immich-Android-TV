@@ -5,6 +5,7 @@ import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.PeopleResponse
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
 import nl.giejay.android.tv.immich.api.model.TimeBucketAssetsResponse
@@ -22,6 +23,12 @@ import retrofit2.http.Query
 interface ApiService {
     @POST("search/metadata")
     suspend fun listAssets(@Body searchRequest: SearchRequest): Response<SearchResponse>
+
+    @POST("search/metadata")
+    suspend fun searchPhotoMetadata(@Body request: PhotoSearchRequest): Response<SearchResponse>
+
+    @POST("search/smart")
+    suspend fun searchPhotoContext(@Body request: PhotoSearchRequest): Response<SearchResponse>
 
     @POST("search/random")
     suspend fun randomAssets(@Body searchRequest: SearchRequest): Response<List<Asset>>

@@ -117,6 +117,7 @@ class ClassicHomeFragment : BrowseSupportFragment() {
 
     companion object {
         private val HEADERS: List<Header> = listOf(
+            sectionHeader(HomeSection.SEARCH),
             sectionHeader(HomeSection.TIMELINE),
             sectionHeader(HomeSection.PARTNERS),
             sectionHeader(HomeSection.ALBUMS),
