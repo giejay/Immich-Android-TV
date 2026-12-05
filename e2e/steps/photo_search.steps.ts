@@ -15,14 +15,20 @@ When('I open Search from the navigation rail', async () => {
   await waitForVisible(byTag('photo_search_query'))
 })
 
-When('I search for the file name {string}', async (fileName: string) => {
+async function enterFileName(fileName: string): Promise<void> {
   await dpadSelect(byText('Search type'))
   await dpadSelect(byTag('photo_search_mode_FILE_NAME'))
   await waitForVisible(byText('File name'))
   const query = await $(byTag('photo_search_query'))
   await query.setValue(fileName)
+}
+
+When('I search for the file name {string}', async (fileName: string) => {
+  await enterFileName(fileName)
   await dpadSelect(byTag('photo_search_submit'))
 })
+
+When('I type the file name {string} without submitting', enterFileName)
 
 Then('the seeded photo appears in the search results', async function (this: ImmichWorld) {
   await waitForVisible(seededResult(this))

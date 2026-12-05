@@ -4,7 +4,9 @@ import arrow.core.Either
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Person
@@ -28,12 +30,53 @@ class PhotoSearchViewModelTest {
         advanceUntilIdle()
         model.edit { it.copy(text = "mountains") }
         model.loadMore()
-        advanceUntilIdle()
+        runCurrent()
 
         assertThat(repository.requests.map { it.page to it.query })
             .containsExactly(1 to "beach", 2 to "beach").inOrder()
         assertThat(model.state.value.assets.map(Asset::id)).containsExactly("first", "second").inOrder()
         assertThat(model.state.value.nextPage).isNull()
+        model.clear()
+    }
+
+    @Test
+    fun searchesOnlyAfterFiveHundredMillisecondsWithoutTextChanges() = runTest {
+        val repository = FakeRepository()
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(text = "bea") }
+        advanceTimeBy(300)
+        model.edit { it.copy(text = "beach") }
+        advanceTimeBy(499)
+        runCurrent()
+        assertThat(repository.requests).isEmpty()
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertThat(repository.requests.map { it.query }).containsExactly("beach")
+    }
+
+    @Test
+    fun submittingManuallyCancelsPendingAutomaticSearch() = runTest {
+        val repository = FakeRepository()
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(text = "beach") }
+        model.submit()
+        runCurrent()
+        assertThat(repository.requests).hasSize(1)
+
+        advanceUntilIdle()
+        assertThat(repository.requests).hasSize(1)
+    }
+
+    @Test
+    fun clearingTextCancelsPendingSearch() = runTest {
+        val repository = FakeRepository()
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(text = "beach") }
+        model.edit { it.copy(text = "") }
+        advanceUntilIdle()
+
+        assertThat(repository.requests).isEmpty()
     }
 
     private class FakeRepository : PhotoSearchRepository {

@@ -11,9 +11,9 @@ Feature: Search photos from the TV
     Then the seeded photo appears in the search results
     And the seeded search result has focus
 
-  Scenario: A file name without matches shows an empty search
+  Scenario: Typing a file name automatically searches without pressing Search
     Given the Immich server has an album "Search Album" with 1 photos
     And the app is signed in to the Immich server
     When I open Search from the navigation rail
-    And I search for the file name "this-file-does-not-exist.png"
+    And I type the file name "this-file-does-not-exist.png" without submitting
     Then the search reports that no photos or videos matched

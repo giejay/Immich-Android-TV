@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,8 @@ import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import java.time.DateTimeException
 import java.time.ZoneId
 import javax.inject.Inject
+
+private const val SEARCH_DEBOUNCE_MS = 500L
 
 data class PhotoSearchUiState(
     val filters: PhotoSearchFilters = PhotoSearchFilters(),
@@ -37,6 +40,7 @@ class PhotoSearchViewModel @Inject constructor(
     val state = mutableState.asStateFlow()
     private var activeRequest: PhotoSearchRequest? = null
     private var searchJob: Job? = null
+    private var pendingSearch: Job? = null
 
     init {
         viewModelScope.launch {
@@ -48,16 +52,31 @@ class PhotoSearchViewModel @Inject constructor(
     }
 
     fun edit(updateFilters: (PhotoSearchFilters) -> PhotoSearchFilters) {
-        mutableState.update { it.copy(filters = updateFilters(it.filters), invalidDate = false) }
+        val previous = state.value.filters
+        val updated = updateFilters(previous)
+        mutableState.update { it.copy(filters = updated, invalidDate = false) }
+        if (previous.text != updated.text) scheduleSearch(updated.text)
+    }
+
+    private fun scheduleSearch(text: String) {
+        pendingSearch?.cancel()
+        if (text.isBlank()) return
+        pendingSearch = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            pendingSearch = null
+            submit()
+        }
     }
 
     fun clear() {
+        pendingSearch?.cancel()
         searchJob?.cancel()
         activeRequest = null
         mutableState.update { PhotoSearchUiState(people = it.people, peopleError = it.peopleError) }
     }
 
     fun submit() {
+        pendingSearch?.cancel()
         val request = validRequest() ?: return
         searchJob?.cancel()
         activeRequest = request
@@ -66,6 +85,7 @@ class PhotoSearchViewModel @Inject constructor(
     }
 
     fun restoreFocusTo(assetId: String) {
+        pendingSearch?.cancel()
         mutableState.update { it.copy(returningAssetId = assetId) }
     }
 
