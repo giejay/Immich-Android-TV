@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.search
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -53,7 +53,8 @@ fun PhotoSearchScreen(
     val filters = state.filters
     val space = ImmichTheme.spacing
     var panel by rememberSaveable { mutableStateOf<FilterPanel?>(null) }
-    var personName by rememberSaveable { mutableStateOf("") }
+    var personName by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = panel == FilterPanel.PEOPLE) { panel = null }
     val restoreAssetId = remember { state.returningAssetId }
     val initialResultRow = state.assets.indexOfFirst { it.id == restoreAssetId }
     val listState = rememberLazyListState(
@@ -71,9 +72,9 @@ fun PhotoSearchScreen(
                 onEdit { current -> current.copy(text = it) }
             }
         }
-        item { SearchFilterBar(panel) { panel = it.takeUnless { option -> panel == option } } }
+        item { SearchFilterBar(panel, filters.people.size) { panel = it.takeUnless { option -> panel == option } } }
         if (panel == FilterPanel.PEOPLE) {
-            peopleOptions(state, personName, { personName = it }, onEdit)
+            peopleOptions(state, personName, { personName = it }, onEdit) { panel = null }
         } else if (panel == FilterPanel.MODE) {
             item {
                 SearchModeOptions(filters.mode) { mode ->
@@ -88,7 +89,7 @@ fun PhotoSearchScreen(
             SearchActions(
                 onClear = {
                     panel = null
-                    personName = ""
+                    personName = null
                     onClear()
                 },
                 onSubmit = {
@@ -110,10 +111,15 @@ fun PhotoSearchScreen(
 }
 
 @Composable
-private fun SearchFilterBar(panel: FilterPanel?, onSelect: (FilterPanel) -> Unit) {
+private fun SearchFilterBar(panel: FilterPanel?, selectedPeople: Int, onSelect: (FilterPanel) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs)) {
         items(FilterPanel.entries, key = { it.name }) { option ->
-            TvChip(stringResource(option.title), panel == option, { onSelect(option) })
+            val label = if (option == FilterPanel.PEOPLE && selectedPeople > 0) {
+                stringResource(R.string.search_people_selected, selectedPeople)
+            } else {
+                stringResource(option.title)
+            }
+            TvChip(label, panel == option, { onSelect(option) })
         }
     }
 }
@@ -170,34 +176,8 @@ private fun FilterOptions(
     }
 }
 
-private fun LazyListScope.peopleOptions(
-    state: PhotoSearchUiState,
-    name: String,
-    onName: (String) -> Unit,
-    onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
-) {
-    val filters = state.filters
-    item { SearchField(name, R.string.search_person_name, onEdit = onName) }
-    state.peopleError?.let { error -> item { SearchLabel(error) } }
-    val matchingPeople = state.people.filter { it.name.orEmpty().contains(name.trim(), ignoreCase = true) }
-    items(matchingPeople, key = { "person-${it.id}" }) { person ->
-        val selected = person.id in filters.people
-        TvChip(person.name.orEmpty(), selected, {
-            onEdit { current ->
-                val selectedPeople = current.people
-                val updated = if (person.id in selectedPeople) {
-                    selectedPeople - person.id
-                } else {
-                    selectedPeople + person.id
-                }
-                current.copy(people = updated)
-            }
-        })
-    }
-}
-
 @Composable
-private fun SearchField(
+internal fun SearchField(
     value: String,
     @StringRes label: Int,
     modifier: Modifier = Modifier,
@@ -223,6 +203,6 @@ private fun SearchStatus(state: PhotoSearchUiState) {
 }
 
 @Composable
-private fun SearchLabel(text: String) {
+internal fun SearchLabel(text: String) {
     Text(text, color = ImmichTheme.colors.onBackground, style = ImmichTheme.typography.body)
 }

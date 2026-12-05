@@ -332,4 +332,6 @@
     <string name="search_invalid_date">Saisissez une période valide (AAAA-MM-JJ).</string>
     <string name="search_loading">Recherche en cours…</string>
     <string name="search_no_results">Aucune photo ni vidéo trouvée.</string>
+    <string name="search_people_selected">Personnes (%1$d)</string>
+    <string name="search_people_done">Terminé</string>
 </resources>

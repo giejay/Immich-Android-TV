@@ -456,4 +456,6 @@
     <string name="search_invalid_date">Enter a valid date range (YYYY-MM-DD).</string>
     <string name="search_loading">Searching…</string>
     <string name="search_no_results">No matching photos or videos.</string>
+    <string name="search_people_selected">People (%1$d)</string>
+    <string name="search_people_done">Done</string>
 </resources>
