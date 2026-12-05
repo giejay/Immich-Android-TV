@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -55,6 +55,7 @@ fun PhotoSearchScreen(
     var panel by rememberSaveable { mutableStateOf<FilterPanel?>(null) }
     var personName by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = panel == FilterPanel.PEOPLE) { panel = null }
+    val firstFilterFocus = remember { FocusRequester() }
     val restoreAssetId = remember { state.returningAssetId }
     val initialResultRow = state.assets.indexOfFirst { it.id == restoreAssetId }
     val listState = rememberLazyListState(
@@ -66,13 +67,12 @@ fun PhotoSearchScreen(
         modifier = Modifier.fillMaxSize().padding(horizontal = space.screenHorizontal).focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(space.sm),
     ) {
+        item { SearchQueryField(filters, firstFilterFocus, onEdit) }
         item {
-            val label = if (filters.mode == PhotoSearchMode.CONTEXT) R.string.search_query else filters.mode.title
-            SearchField(filters.text, label, Modifier.testTag("photo_search_query")) {
-                onEdit { current -> current.copy(text = it) }
+            SearchFilterBar(panel, filters.people.size, firstFilterFocus) {
+                panel = it.takeUnless { option -> panel == option }
             }
         }
-        item { SearchFilterBar(panel, filters.people.size) { panel = it.takeUnless { option -> panel == option } } }
         if (panel == FilterPanel.PEOPLE) {
             peopleOptions(state, personName, { personName = it }, onEdit) { panel = null }
         } else if (panel == FilterPanel.MODE) {
@@ -111,7 +111,12 @@ fun PhotoSearchScreen(
 }
 
 @Composable
-private fun SearchFilterBar(panel: FilterPanel?, selectedPeople: Int, onSelect: (FilterPanel) -> Unit) {
+private fun SearchFilterBar(
+    panel: FilterPanel?,
+    selectedPeople: Int,
+    firstFilterFocus: FocusRequester,
+    onSelect: (FilterPanel) -> Unit,
+) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs)) {
         items(FilterPanel.entries, key = { it.name }) { option ->
             val label = if (option == FilterPanel.PEOPLE && selectedPeople > 0) {
@@ -119,7 +124,8 @@ private fun SearchFilterBar(panel: FilterPanel?, selectedPeople: Int, onSelect: 
             } else {
                 stringResource(option.title)
             }
-            TvChip(label, panel == option, { onSelect(option) })
+            val modifier = if (option == FilterPanel.MODE) Modifier.focusRequester(firstFilterFocus) else Modifier
+            TvChip(label, panel == option, { onSelect(option) }, modifier)
         }
     }
 }
@@ -174,22 +180,6 @@ private fun FilterOptions(
         }
         FilterPanel.MODE, FilterPanel.PEOPLE, null -> Unit
     }
-}
-
-@Composable
-internal fun SearchField(
-    value: String,
-    @StringRes label: Int,
-    modifier: Modifier = Modifier,
-    onEdit: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onEdit,
-        label = { Text(stringResource(label)) },
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-    )
 }
 
 @Composable

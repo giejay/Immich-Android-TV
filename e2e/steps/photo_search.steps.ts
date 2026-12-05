@@ -1,6 +1,7 @@
 import { Then, When } from '@cucumber/cucumber'
 import { $ } from '@wdio/globals'
-import { byTag, byText, dpadSelect, isFocusedOn, waitForVisible } from '@giejay/android-e2e-runner/ui'
+import { Key } from '@giejay/android-e2e-runner/keys'
+import { byTag, byText, dpadSelect, isFocusedOn, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import assert from 'node:assert/strict'
 import type { ImmichWorld } from '../support/world.js'
 
@@ -19,8 +20,11 @@ async function enterFileName(fileName: string): Promise<void> {
   await dpadSelect(byText('Search type'))
   await dpadSelect(byTag('photo_search_mode_FILE_NAME'))
   await waitForVisible(byText('File name'))
-  const query = await $(byTag('photo_search_query'))
+  const querySelector = byTag('photo_search_query')
+  await dpadSelect(querySelector)
+  const query = await $(querySelector)
   await query.setValue(fileName)
+  if (await browser.isKeyboardShown()) await pressKey(Key.Back)
 }
 
 When('I search for the file name {string}', async (fileName: string) => {
