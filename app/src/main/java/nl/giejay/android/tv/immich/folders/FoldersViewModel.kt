@@ -1,0 +1,271 @@
+package nl.giejay.android.tv.immich.folders
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import arrow.core.Either
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.util.ApiUtil
+import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
+import javax.inject.Inject
+
+private const val STOP_TIMEOUT_MS = 5_000L
+private const val PREVIEW_DEBOUNCE_MS = 150L
+private const val THUMBNAIL_FORMAT = "thumbnail"
+
+private data class FoldersNavState(
+    val tree: FolderNode? = null,
+    val currentPath: String = "",
+    val includeSubfolders: Boolean = false,
+    val focusedPath: String? = null,
+    val focusRequest: FolderFocusRequest? = null,
+    val isLoadingTree: Boolean = true,
+    val errorMessage: String? = null,
+)
+
+private data class FolderPreviewState(
+    val folderPath: String = "",
+    val assets: List<Asset> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+)
+
+private data class PreviewTarget(
+    val currentPath: String,
+    val focusedPath: String?,
+    val includeSubfolders: Boolean,
+) {
+    val folderPath: String get() = focusedPath ?: currentPath
+}
+
+@HiltViewModel
+class FoldersViewModel @Inject constructor(
+    private val repository: FoldersRepository,
+    private val preferences: AppPreferences,
+) : ViewModel() {
+
+    private val navState = MutableStateFlow(FoldersNavState())
+    private val previewState = MutableStateFlow(FolderPreviewState())
+
+    /** Per-session asset cache: stepping through folders must not refetch a folder already seen. */
+    private val assetCache = mutableMapOf<String, List<Asset>>()
+
+    /** Guards against a slow folder landing after the user already previews another one. */
+    private var previewGeneration = 0
+
+    val uiState: StateFlow<FoldersUiState> = combine(
+        navState,
+        previewState,
+        preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
+    ) { nav, preview, loadEdited ->
+        buildUiState(nav, preview, loadEdited, preferences.hostName)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = FoldersUiState(),
+    )
+
+    init {
+        refreshTree()
+        viewModelScope.launch {
+            navState
+                .map { PreviewTarget(it.currentPath, it.focusedPath, it.includeSubfolders) }
+                .distinctUntilChanged()
+                .collectLatest { target ->
+                    // collectLatest cancels the delay when focus moves again, which debounces the
+                    // preview without an opt-in FlowPreview operator.
+                    delay(PREVIEW_DEBOUNCE_MS)
+                    loadPreview(target)
+                }
+        }
+    }
+
+    fun onAction(action: FoldersAction) {
+        when (action) {
+            is FoldersAction.OpenFolder -> openFolder(action.fullPath)
+            is FoldersAction.FocusFolder -> navState.value = navState.value.copy(focusedPath = action.fullPath)
+            FoldersAction.StepUp -> stepUp()
+            is FoldersAction.NavigateTo -> navigateTo(action.fullPath)
+            FoldersAction.ToggleIncludeSubfolders ->
+                navState.value = navState.value.copy(includeSubfolders = !navState.value.includeSubfolders)
+            FoldersAction.ConsumeFocusRequest -> navState.value = navState.value.copy(focusRequest = null)
+            FoldersAction.Refresh -> refreshTree()
+        }
+    }
+
+    /** The assets of the current preview, in slider order; [FoldersUiState.canPlay] gates the button. */
+    fun assetsForSlider(): List<Asset> = previewState.value.assets
+
+    private fun openFolder(fullPath: String) {
+        navState.value = navState.value.copy(
+            currentPath = fullPath,
+            focusedPath = null,
+            focusRequest = FolderFocusRequest(FolderFocusTarget.Up),
+        )
+    }
+
+    private fun stepUp() {
+        val state = navState.value
+        if (state.currentPath.isEmpty()) return
+        val child = state.currentPath
+        navState.value = state.copy(
+            currentPath = parentPathOf(child),
+            focusedPath = null,
+            // Stepping up lands on the row of the folder that was just left.
+            focusRequest = FolderFocusRequest(FolderFocusTarget.Row(child)),
+        )
+    }
+
+    private fun navigateTo(fullPath: String) {
+        if (fullPath == navState.value.currentPath) return
+        navState.value = navState.value.copy(currentPath = fullPath, focusedPath = null, focusRequest = null)
+    }
+
+    private fun refreshTree() {
+        navState.value = navState.value.copy(isLoadingTree = true, errorMessage = null)
+        viewModelScope.launch {
+            repository.loadFolderPaths().fold(
+                ifLeft = { error ->
+                    navState.value = navState.value.copy(isLoadingTree = false, errorMessage = error)
+                },
+                ifRight = ::onTreeLoaded,
+            )
+        }
+    }
+
+    private fun onTreeLoaded(paths: List<String>) {
+        val tree = buildFolderTree(paths)
+        val state = navState.value
+        // Keep the open folder across a refresh, but never point at a folder that disappeared.
+        val currentPath = state.currentPath.takeIf { it.isEmpty() || tree.find(it) != null }.orEmpty()
+        navState.value = state.copy(
+            tree = tree,
+            currentPath = currentPath,
+            focusedPath = null,
+            isLoadingTree = false,
+            errorMessage = null,
+        )
+    }
+
+    private suspend fun loadPreview(target: PreviewTarget) {
+        val generation = ++previewGeneration
+        val path = target.folderPath
+        if (path.isEmpty()) {
+            publishPreview(generation, FolderPreviewState())
+            return
+        }
+        publishPreview(generation, FolderPreviewState(folderPath = path, isLoading = true))
+        val node = navState.value.tree?.find(path)
+        val result = if (target.includeSubfolders && node != null) {
+            loadSubtree(node)
+        } else {
+            loadFolder(path)
+        }
+        result.fold(
+            ifLeft = { error ->
+                publishPreview(generation, FolderPreviewState(folderPath = path, errorMessage = error))
+            },
+            ifRight = { assets ->
+                publishPreview(generation, FolderPreviewState(folderPath = path, assets = assets))
+            },
+        )
+    }
+
+    private fun publishPreview(generation: Int, state: FolderPreviewState) {
+        if (generation == previewGeneration) previewState.value = state
+    }
+
+    private suspend fun loadFolder(path: String): Either<String, List<Asset>> {
+        assetCache[path]?.let { return Either.Right(it) }
+        return repository.loadAssets(path).map { assets ->
+            assetCache[path] = assets
+            assets
+        }
+    }
+
+    /**
+     * Assets of [node] plus every descendant folder. A descendant that fails is skipped rather than
+     * failing the whole preview; only the selected folder itself has to load successfully.
+     */
+    private suspend fun loadSubtree(node: FolderNode): Either<String, List<Asset>> {
+        val own = loadFolder(node.fullPath)
+        val error = own.leftOrNull()
+        if (error != null) return Either.Left(error)
+        val assets = own.getOrNull().orEmpty().toMutableList()
+        node.descendantPaths().forEach { path ->
+            assets += loadFolder(path).getOrNull().orEmpty()
+        }
+        return Either.Right(assets.distinctBy { it.id })
+    }
+}
+
+private fun parentPathOf(path: String): String {
+    val index = path.lastIndexOf('/')
+    return if (index <= 0) "" else path.substring(0, index)
+}
+
+private fun breadcrumbsFor(tree: FolderNode?, currentPath: String): List<FoldersBreadcrumb> {
+    if (tree == null || currentPath.isEmpty()) return emptyList()
+    val crumbs = mutableListOf<FoldersBreadcrumb>()
+    var path = currentPath
+    while (path.isNotEmpty()) {
+        val node = tree.find(path) ?: break
+        crumbs += FoldersBreadcrumb(node.name, node.fullPath)
+        path = parentPathOf(path)
+    }
+    return crumbs.asReversed()
+}
+
+private fun buildUiState(
+    nav: FoldersNavState,
+    preview: FolderPreviewState,
+    loadEdited: Boolean,
+    hostName: String,
+): FoldersUiState {
+    val tree = nav.tree
+    val node = tree?.find(nav.currentPath)
+    val parent = nav.currentPath.takeIf { it.isNotEmpty() }?.let { tree?.find(parentPathOf(it)) }
+    return FoldersUiState(
+        breadcrumbs = breadcrumbsFor(tree, nav.currentPath),
+        currentPath = nav.currentPath,
+        parentName = parent?.name.orEmpty(),
+        subfolders = node?.children?.map { FolderRow(it.name, it.fullPath) }.orEmpty(),
+        focusedFolderPath = nav.focusedPath,
+        previewFolderName = when {
+            preview.folderPath.isEmpty() -> ""
+            nav.focusedPath != null -> tree?.find(nav.focusedPath)?.name.orEmpty()
+            else -> node?.name.orEmpty()
+        },
+        previewAssets = preview.assets.map { it.toPreviewAsset(hostName, loadEdited) },
+        includeSubfolders = nav.includeSubfolders,
+        canPlay = preview.assets.isNotEmpty(),
+        focusRequest = nav.focusRequest,
+        isLoadingTree = nav.isLoadingTree,
+        isLoadingPreview = preview.isLoading,
+        errorMessage = nav.errorMessage,
+        previewErrorMessage = preview.errorMessage,
+    )
+}
+
+private fun Asset.toPreviewAsset(hostName: String, loadEdited: Boolean) = FolderPreviewAsset(
+    id = id,
+    thumbnailUrl = ApiUtil.getThumbnailUrl(
+        hostName = hostName,
+        assetId = id,
+        format = THUMBNAIL_FORMAT,
+        loadEdited = loadEdited,
+    ),
+    isVideo = type.equals("VIDEO", ignoreCase = true),
+    contentDescription = originalFileName ?: deviceAssetId.orEmpty(),
+)

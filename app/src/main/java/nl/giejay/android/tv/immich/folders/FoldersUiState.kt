@@ -1,0 +1,60 @@
+package nl.giejay.android.tv.immich.folders
+
+import androidx.compose.runtime.Immutable
+
+@Immutable
+data class FoldersUiState(
+    /** Ancestors of the open folder, root first and the open folder last; empty at the root. */
+    val breadcrumbs: List<FoldersBreadcrumb> = emptyList(),
+    val currentPath: String = "",
+    /** Name of the folder above [currentPath], for the "Up to …" row; empty at the root. */
+    val parentName: String = "",
+    val subfolders: List<FolderRow> = emptyList(),
+    /** Row whose assets the preview shows; `null` while focus is not on a subfolder row. */
+    val focusedFolderPath: String? = null,
+    val previewFolderName: String = "",
+    val previewAssets: List<FolderPreviewAsset> = emptyList(),
+    val includeSubfolders: Boolean = false,
+    val canPlay: Boolean = false,
+    val focusRequest: FolderFocusRequest? = null,
+    val isLoadingTree: Boolean = true,
+    val isLoadingPreview: Boolean = false,
+    val errorMessage: String? = null,
+    val previewErrorMessage: String? = null,
+)
+
+@Immutable
+data class FoldersBreadcrumb(val name: String, val path: String)
+
+@Immutable
+data class FolderRow(val name: String, val fullPath: String)
+
+@Immutable
+data class FolderPreviewAsset(
+    val id: String,
+    val thumbnailUrl: String?,
+    val isVideo: Boolean,
+    val contentDescription: String,
+)
+
+/** One-shot focus move the screen applies and then acknowledges with [FoldersAction.ConsumeFocusRequest]. */
+@Immutable
+data class FolderFocusRequest(val target: FolderFocusTarget)
+
+sealed interface FolderFocusTarget {
+    /** Focus the subfolder row for this path, e.g. the folder the user just stepped up out of. */
+    data class Row(val fullPath: String) : FolderFocusTarget
+
+    /** Focus the "Up to …" row after opening a subfolder. */
+    data object Up : FolderFocusTarget
+}
+
+sealed interface FoldersAction {
+    data class OpenFolder(val fullPath: String) : FoldersAction
+    data class FocusFolder(val fullPath: String?) : FoldersAction
+    data object StepUp : FoldersAction
+    data class NavigateTo(val fullPath: String) : FoldersAction
+    data object ToggleIncludeSubfolders : FoldersAction
+    data object ConsumeFocusRequest : FoldersAction
+    data object Refresh : FoldersAction
+}

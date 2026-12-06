@@ -1,7 +1,6 @@
 package nl.giejay.android.tv.immich.home
 
 import androidx.fragment.app.Fragment
-import nl.giejay.android.tv.immich.assets.FolderFragment
 import nl.giejay.android.tv.immich.timeline.TimelineFragment
 
 /**
@@ -11,8 +10,8 @@ import nl.giejay.android.tv.immich.timeline.TimelineFragment
  */
 fun HomeSection.createFragment(): Fragment? = when (this) {
     HomeSection.TIMELINE -> TimelineFragment()
-    HomeSection.FOLDERS -> FolderFragment()
     HomeSection.ALBUMS,
+    HomeSection.FOLDERS,
     HomeSection.PEOPLE,
     HomeSection.PHOTOS,
     HomeSection.RANDOM,

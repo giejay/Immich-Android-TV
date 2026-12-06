@@ -7,7 +7,6 @@ import arrow.core.getOrElse
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetResponse
-import nl.giejay.android.tv.immich.api.model.Folder
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
@@ -275,33 +274,11 @@ class ApiClient(private val config: ApiClientConfig) {
         asset.tags?.none { t -> t.name == "exclude_immich_tv" } ?: true
     }
 
-    suspend fun listFolders(): Either<String, Folder> {
+    /** Folder paths exactly as the server reports them; folding them into a tree is the caller's job. */
+    suspend fun listFolderPaths(): Either<String, List<String>> {
         return executeAPICall(200) {
             service.getUniquePaths()
-        }.map { paths ->
-            return Either.Right(createRootFolder(Folder("", mutableListOf(), null), paths))
         }
-    }
-
-    private fun createRootFolder(parent: Folder, paths: List<String>): Folder {
-        paths.forEach { path ->
-            val directories = path.split("/")
-            createFolders(directories, parent)
-        }
-        return parent
-    }
-
-    private fun createFolders(paths: List<String>, currentParent: Folder): Folder {
-        if (paths.isEmpty()) {
-            return currentParent
-        }
-        val createdChild = Folder(paths.first(), mutableListOf(), currentParent)
-        val alreadyOwnedChild = currentParent.hasPath(paths.first())
-        if (alreadyOwnedChild != null) {
-            return createFolders(paths.drop(1), alreadyOwnedChild)
-        }
-        currentParent.children.add(createdChild)
-        return createFolders(paths.drop(1), createdChild)
     }
 
     suspend fun listAssetsForFolder(folder: String): Either<String, List<Asset>> {

@@ -264,15 +264,16 @@ Each phase is one or a few PRs and leaves the app shippable.
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
 3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
 4. **Screens** *(in progress — see [roadmap.md](roadmap.md)).* Albums (#318), Album details (#319),
-   People + Person assets (#320) and the asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) with
-   `Partners` (#321) are done, along with the inline Settings hub (#314). #321 also deleted
+   People + Person assets (#320), the asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) with
+   `Partners` (#321) and the two-pane `Folders` screen (#PR-TBD, which also deleted `FolderFragment`
+   and the `Folder` tree model) are done, along with the inline Settings hub (#314). #321 also deleted
    `ThemeId.CLASSIC`, `ClassicHomeFragment` and the Leanback settings dialogs, so no theme checks or
    dual Leanback paths may come back: every remaining slice **deletes** the legacy fragment of the
    screen it migrates ([roadmap.md](roadmap.md) has the per-slice detail):
-   - **Slice 4.5 (NEXT):** Two-pane `FoldersScreen` + delete `FolderFragment` &
-     `VerticalCardGridFragment`.
-   - **Slice 4b:** `TimelineScreen` Compose rebuild + delete legacy `TimelineFragment` &
-     `SectionFragmentHost` — see "Cautionary example" above.
+   - **Slice 4b (NEXT):** `TimelineScreen` Compose rebuild + delete legacy `TimelineFragment`,
+     `VerticalCardGridFragment`, `GridFragment` and `SectionFragmentHost` — see "Cautionary example"
+     above. (`TimelineFragment` is `VerticalCardGridFragment`'s last subclass, which is why those two
+     outlived slice 4.5.)
 5. **Slideshow chrome.** Controls bar, details panel, `SliderStyle` from the theme. P4 and P8
    while in there.
 6. **Second theme.** Gallery or Ambient — the real test of the framework.

@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:AssetUtil.kt:this.exifInfo != null &amp;&amp; this.exifInfo.exifImageHeight != null &amp;&amp; this.exifInfo.exifImageWidth != null &amp;&amp; this.exifInfo.exifImageHeight &gt; 0</ID>
-    <ID>ComplexCondition:FolderFragment.kt:FolderFragment$!i.isAsset() &amp;&amp; !i2.isAsset() || (i.isAsset() &amp;&amp; i2.isAsset())</ID>
     <ID>ComplexCondition:TimelineFragment.kt:TimelineFragment$anchorAssetId != null &amp;&amp; layoutManager != null &amp;&amp; !deferAnchor &amp;&amp; scrubberView?.hasFocus() != true</ID>
     <ID>ComplexCondition:VerticalCardGridFragment.kt:VerticalCardGridFragment$it?.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT &amp;&amp; ((adapter.size() == 0 &amp;&amp; allPagesLoaded) || currentSelectedIndex &gt; 0 &amp;&amp; (currentSelectedIndex % COLUMNS == 3 || currentSelectedIndex + 1 == adapter.size()))</ID>
     <ID>CyclomaticComplexMethod:AssetUtil.kt:fun List&lt;Asset&gt;.toSliderItems: List&lt;SliderItemViewHolder&gt;</ID>
@@ -87,8 +86,6 @@
     <ID>MaxLineLength:AuthFragmentStep2.kt:AuthFragmentStep2$return getActionItemView(position)?.findViewById&lt;GuidedActionEditText&gt;(R.id.guidedactions_item_description)?.text.toString()</ID>
     <ID>MaxLineLength:CustomRowHeaderPresenter.kt:CustomRowHeaderPresenter$private val mAnimateSelect: Boolean</ID>
     <ID>MaxLineLength:FilteredAssetLoader.kt:FilteredAssetLoader$suspend</ID>
-    <ID>MaxLineLength:FolderFragment.kt:FolderFragment$val folders = (if (stack.isNotEmpty()) listOf(Folder("..", mutableListOf(), null)) else emptyList()) + rootFolder!!.children</ID>
-    <ID>MaxLineLength:FolderFragment.kt:FolderFragment$val sliderItems = findAllAssets.toSliderItems(keepOrder = true, mergePortrait = PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS))</ID>
     <ID>MaxLineLength:GridFragment.kt:GridFragment$open</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$?:</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$context.contentResolver.update(TvContractCompat.buildChannelUri(channel.id), updated.toContentValues(), null, null)</ID>
@@ -143,10 +140,8 @@
     <ID>NewLineAtEndOfFile:observeKey.kt:nl.giejay.android.tv.immich.shared.prefs.observeKey.kt</ID>
     <ID>PrintStackTrace:publishToPlayStore.kt:PlayStorePublisher$e</ID>
     <ID>ProtectedMemberInFinalClass:CustomRowHeaderPresenter.kt:CustomRowHeaderPresenter$protected fun onSelectLevelChanged</ID>
-    <ID>ReturnCount:ApiClient.kt:ApiClient$private fun createFolders: Folder</ID>
     <ID>ReturnCount:ApiUtil.kt:ApiUtil$suspend fun &lt;T&gt; executeAPICall: Either&lt;String, T&gt;</ID>
     <ID>ReturnCount:AssetUtil.kt:fun List&lt;Asset&gt;.toSliderItems: List&lt;SliderItemViewHolder&gt;</ID>
-    <ID>ReturnCount:Folder.kt:Folder$private fun getInnerFullPath: String</ID>
     <ID>ReturnCount:TimelineFocusActions.kt:TimelineFocusActions$fun resolve: TimelineFocusAction</ID>
     <ID>ReturnCount:TimelineFocusNavigator.kt:TimelineFocusNavigator$fun onCellKey: Boolean</ID>
     <ID>ReturnCount:TimelineFocusVideoPreview.kt:TimelineFocusVideoPreview$fun onCellFocus</ID>
@@ -175,7 +170,6 @@
     <ID>ReturnCount:TimelineViewModel.kt:TimelineViewModel$fun nextOlderUnloadedBucket: TimeBucketSummary?</ID>
     <ID>ReturnCount:VerticalCardGridFragment.kt:VerticalCardGridFragment$protected open suspend fun loadMoreAssets: List&lt;ITEM&gt;</ID>
     <ID>ReturnCount:publishToPlayStore.kt:PlayStorePublisher$@JvmStatic fun main</ID>
-    <ID>SerialVersionUIDInSerializableClass:Folder.kt:Folder : Serializable</ID>
     <ID>SwallowedException:ApiKeyCipher.kt:ApiKeyCipher$e: IllegalArgumentException</ID>
     <ID>SwallowedException:Utils.kt:Utils$e: IOException</ID>
     <ID>TooGenericExceptionCaught:ApiClientFactory.kt:ApiClientFactory$e: Exception</ID>

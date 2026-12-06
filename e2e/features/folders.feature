@@ -6,7 +6,7 @@ Feature: Folders section
     When I open the Folders section from the navigation rail
     Then the folders grid is shown
     When I open the first folder
-    Then the folders grid is shown
+    Then the folder breadcrumbs are shown
 
   Scenario: Switching directly from one section to Folders keeps the new section's content
     Given the Immich server has 4 albums with 1 photo each

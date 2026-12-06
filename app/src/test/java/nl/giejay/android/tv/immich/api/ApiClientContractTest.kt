@@ -227,13 +227,13 @@ class ApiClientContractTest {
         server.enqueue(MockResponse().setResponseCode(400).setBody(fixture("error_validation.json")))
 
         val memories = client.getMemories().getOrNull()!!
-        val rootFolder = client.listFolders().getOrNull()!!
+        val folderPaths = client.listFolderPaths().getOrNull()!!
         val asset = client.getAsset("asset-101").getOrNull()!!
         val updated = client.updateFavorite("asset-101", true).getOrNull()!!
         val errorResult = client.getAlbum("bad-id")
 
         assertThat(memories.single().data.year).isEqualTo(2023)
-        assertThat(rootFolder.children.map { it.path }).containsExactly("2026", "2025")
+        assertThat(folderPaths).containsExactly("2026/07/Italy", "2026/08/Weekend", "2025/12/Holidays").inOrder()
         assertThat(asset.albumName).isEqualTo("Summer in Italy")
         assertThat(updated.isFavorite).isTrue()
 
@@ -247,5 +247,16 @@ class ApiClientContractTest {
 
         assertThat(errorResult.isLeft()).isTrue()
         assertThat(errorResult.leftOrNull()).contains("size must not be greater than 1000")
+    }
+
+    @Test
+    fun folderPathsAreReturnedVerbatimSoAbsoluteAndRelativePathsBothMatch() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("unique_paths_mixed.json")))
+
+        val paths = client.listFolderPaths().getOrNull()!!
+
+        assertThat(server.takeRequest().path).isEqualTo("/api/view/folder/unique-paths")
+        // The server matches /view/folder?path= verbatim, so neither form may be normalised.
+        assertThat(paths).containsExactly("/usr/photos/2023", "upload/user1/ab/cd").inOrder()
     }
 }

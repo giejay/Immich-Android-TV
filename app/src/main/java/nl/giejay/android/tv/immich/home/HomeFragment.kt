@@ -31,6 +31,8 @@ import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.assets.feed.AssetFeedScreen
 import nl.giejay.android.tv.immich.assets.feed.AssetFeedSource
 import nl.giejay.android.tv.immich.assets.feed.AssetFeedsViewModel
+import nl.giejay.android.tv.immich.folders.FoldersRoute
+import nl.giejay.android.tv.immich.folders.FoldersViewModel
 import nl.giejay.android.tv.immich.partners.PartnersScreen
 import nl.giejay.android.tv.immich.partners.PartnersViewModel
 import nl.giejay.android.tv.immich.people.PeopleScreen
@@ -59,7 +61,6 @@ private val ASSET_FEED_SECTION_IDS = mapOf(
 /** Sections that [SectionFragmentHost] still renders as a fragment; every other one is Compose. */
 private val FRAGMENT_SECTION_IDS = setOf(
     HomeSection.TIMELINE.name,
-    HomeSection.FOLDERS.name,
 )
 
 @AndroidEntryPoint
@@ -74,6 +75,7 @@ class HomeFragment : Fragment() {
     private val albumsViewModel: AlbumsViewModel by viewModels()
     private val peopleViewModel: PeopleViewModel by viewModels()
     private val feedsViewModel: AssetFeedsViewModel by viewModels()
+    private val foldersViewModel: FoldersViewModel by viewModels()
     private val partnersViewModel: PartnersViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
@@ -150,6 +152,9 @@ class HomeFragment : Fragment() {
                 )
             }
             HomeSection.PARTNERS.name -> PartnersRoute()
+            HomeSection.FOLDERS.name -> FoldersRoute(foldersViewModel) { startAssetId ->
+                launchSlider(foldersViewModel.assetsForSlider(), startAssetId)
+            }
             // Keyed on the source: one feed's grid state, focus memory and page requesters must not
             // carry over when the user switches to another feed in the same slot.
             else -> ASSET_FEED_SECTION_IDS[sectionId]?.let { source ->
