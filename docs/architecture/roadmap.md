@@ -242,6 +242,11 @@ enum class AssetFeedSource(@StringRes val titleRes: Int) {
 - **PR screenshots (`pr-screenshots/feature-redesign-phase-4-asset-grids/`):**
   `appearance-no-classic.png`, `photos-feed.png`, `random-feed.png`, `partners-screen.png`.
 
+**As built (#321):** the feed screen does **not** ask for focus when it opens — the nav rail keeps
+it while the page loads, and `focusEntryTarget` only redirects a D-pad entry onto `Play`
+(`InitialPlayFocus` was removed). The PR screenshots are `partners-grid.png` and
+`partners-empty.png`, and the E2E suite is now 19 scenarios / 230 steps.
+
 ---
 
 ## Slice 4.5 — Compose Two-Pane `FoldersScreen` & Delete `VerticalCardGridFragment`
