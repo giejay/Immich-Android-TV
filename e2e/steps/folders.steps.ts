@@ -1,5 +1,12 @@
 import { Then, When } from '@cucumber/cucumber'
-import { byTag, byTagMatching, dpadSelect, firstMatch, waitForVisible } from '@giejay/android-e2e-runner/ui'
+import {
+  byTag,
+  byTagMatching,
+  byTextMatching,
+  dpadSelect,
+  firstMatch,
+  waitForVisible,
+} from '@giejay/android-e2e-runner/ui'
 import assert from 'node:assert/strict'
 
 const LOAD_TIMEOUT_MS = 20_000
@@ -9,6 +16,9 @@ const FOLDERS_SCREEN = byTag('folders_screen')
 // Compose test tags are exposed as resource ids, so a match keeps working for any folder path.
 const FIRST_FOLDER_ROW = firstMatch(byTagMatching('folder_row_.*'))
 const FIRST_BREADCRUMB = firstMatch(byTagMatching('folder_crumb_.*'))
+// The row's subtitle is its own TextView: "24 photos · 2 videos", "11 photos" or "Empty · 0 photos".
+// `[0-9]` rather than `\d`, so the UiSelector literal needs no escaping.
+const FOLDER_ROW_COUNTS = byTextMatching('(?s).*[0-9]+ (photo|video)s?.*')
 const PREVIEW_GRID = byTag('folder_preview_grid')
 const FIRST_PREVIEW_TILE = firstMatch(byTagMatching('folder_preview_tile_.*'))
 const MAX_FOLDER_DEPTH = 8
@@ -24,6 +34,11 @@ Then('the folders grid is shown', async () => {
 
 Then('the folder breadcrumbs are shown', async () => {
   await waitForVisible(FIRST_BREADCRUMB, LOAD_TIMEOUT_MS)
+})
+
+// The subtitle ("24 photos · 2 videos") needs the folder's asset list, so it arrives after the rows.
+Then('the first folder row says how many photos and videos it holds', async () => {
+  await waitForVisible(FOLDER_ROW_COUNTS, LOAD_TIMEOUT_MS)
 })
 
 // Entering the left pane focuses the first subfolder row; Center opens it.

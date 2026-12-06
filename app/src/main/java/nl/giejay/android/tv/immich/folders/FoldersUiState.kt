@@ -27,7 +27,24 @@ data class FoldersUiState(
 data class FoldersBreadcrumb(val name: String, val path: String)
 
 @Immutable
-data class FolderRow(val name: String, val fullPath: String)
+data class FolderRow(
+    val name: String,
+    val fullPath: String,
+    val photoCount: Int = 0,
+    val videoCount: Int = 0,
+    /** False until the folder's assets have been counted; the row then shows no subtitle. */
+    val hasCounts: Boolean = false,
+    /** Cover photo of the folder, i.e. its first image; `null` for an empty folder. */
+    val thumbnailUrl: String? = null,
+)
+
+/** Counts and cover of one folder, derived from the assets response that was already fetched. */
+@Immutable
+internal data class FolderSummary(
+    val photoCount: Int,
+    val videoCount: Int,
+    val coverAssetId: String?,
+)
 
 @Immutable
 data class FolderPreviewAsset(

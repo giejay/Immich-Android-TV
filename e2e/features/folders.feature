@@ -5,6 +5,7 @@ Feature: Folders section
     And the app is signed in to the Immich server
     When I open the Folders section from the navigation rail
     Then the folders grid is shown
+    And the first folder row says how many photos and videos it holds
     When I open the first folder
     Then the folder breadcrumbs are shown
 

@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,20 +24,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.album.details.AssetGridItem
 import nl.giejay.android.tv.immich.ui.components.AssetThumbnailTile
-import nl.giejay.android.tv.immich.ui.components.BentoSwitch
-import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvEmptyState
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
-import nl.giejay.android.tv.immich.ui.components.TvPillButton
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
-import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val PREVIEW_COLUMNS = 5
@@ -118,86 +111,12 @@ fun FoldersScreen(
 }
 
 @Composable
-private fun FoldersHeader(
-    state: FoldersUiState,
-    playRequester: FocusRequester,
-    onAction: (FoldersAction) -> Unit,
-    onPlayFolder: () -> Unit,
-) {
-    val spacing = ImmichTheme.spacing
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-    ) {
-        Text(
-            text = stringResource(R.string.folders),
-            style = ImmichTheme.typography.display,
-            color = ImmichTheme.colors.onBackground,
-        )
-        if (state.breadcrumbs.isEmpty()) {
-            Spacer(modifier = Modifier.weight(1f))
-        } else {
-            LazyRow(
-                modifier = Modifier.weight(1f).testTag("folder_breadcrumbs"),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                items(state.breadcrumbs, key = { it.path }) { crumb ->
-                    TvChip(
-                        label = crumb.name,
-                        selected = crumb.path == state.currentPath,
-                        onClick = { onAction(FoldersAction.NavigateTo(crumb.path)) },
-                        modifier = Modifier.testTag("folder_crumb_${crumb.path}"),
-                    )
-                }
-            }
-        }
-        IncludeSubfoldersChip(
-            checked = state.includeSubfolders,
-            onToggle = { onAction(FoldersAction.ToggleIncludeSubfolders) },
-        )
-        TvPillButton(
-            label = stringResource(R.string.folders_play),
-            emphasized = true,
-            enabled = state.canPlay,
-            onClick = onPlayFolder,
-            modifier = Modifier
-                .focusRequester(playRequester)
-                .testTag("folders_play"),
-        )
-    }
-}
-
-@Composable
-private fun IncludeSubfoldersChip(checked: Boolean, onToggle: () -> Unit) {
-    val spacing = ImmichTheme.spacing
-    val colors = ImmichTheme.colors
-    Row(
-        modifier = Modifier
-            .tvSelectable(shape = ImmichTheme.shapes.pill, selected = checked, onClick = onToggle)
-            .background(if (checked) colors.surfaceVariant else colors.surface)
-            .padding(horizontal = spacing.sm, vertical = spacing.xs)
-            .testTag("folders_include_subfolders"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-    ) {
-        Text(
-            text = stringResource(R.string.folders_include_subfolders),
-            style = ImmichTheme.typography.label,
-            color = colors.onSurface,
-        )
-        BentoSwitch(checked = checked)
-    }
-}
-
-@Composable
 private fun FolderPreviewPane(
     state: FoldersUiState,
     onOpenAsset: (assetId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
-    val colors = ImmichTheme.colors
     val hasAssets = state.previewAssets.isNotEmpty()
     Column(modifier = modifier.testTag("folder_preview")) {
         Row(
@@ -205,30 +124,21 @@ private fun FolderPreviewPane(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
-            Text(
+            Overline(
                 text = if (state.previewFolderName.isBlank()) {
                     stringResource(R.string.folders_preview_none)
                 } else {
                     stringResource(R.string.folders_preview, state.previewFolderName)
                 },
-                style = ImmichTheme.typography.caption,
-                color = colors.muted,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.weight(1f))
             if (hasAssets) {
                 Text(
-                    text = stringResource(R.string.album_item_count, state.previewAssets.size),
+                    text = stringResource(R.string.folders_preview_hint),
                     style = ImmichTheme.typography.caption,
-                    color = colors.muted,
+                    color = ImmichTheme.colors.muted,
                 )
             }
-        }
-        if (hasAssets) {
-            Text(
-                text = stringResource(R.string.folders_preview_hint),
-                style = ImmichTheme.typography.caption,
-                color = colors.muted,
-            )
         }
         Spacer(modifier = Modifier.height(spacing.sm))
         when {

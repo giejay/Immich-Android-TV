@@ -58,8 +58,22 @@ class FoldersScreenTest {
         currentPath = "/library/2023",
         parentName = "library",
         subfolders = listOf(
-            FolderRow(name = "06 – Colorado", fullPath = "/library/2023/06"),
-            FolderRow(name = "07 – Utah", fullPath = "/library/2023/07"),
+            FolderRow(
+                name = "06 – Colorado",
+                fullPath = "/library/2023/06",
+                photoCount = 24,
+                videoCount = 2,
+                hasCounts = true,
+                thumbnailUrl = "https://photos.example.com/api/assets/cover-06/thumbnail?size=thumbnail",
+            ),
+            FolderRow(
+                name = "07 – Utah",
+                fullPath = "/library/2023/07",
+                photoCount = 11,
+                videoCount = 0,
+                hasCounts = true,
+                thumbnailUrl = "https://photos.example.com/api/assets/cover-07/thumbnail?size=thumbnail",
+            ),
         ),
         focusedFolderPath = "/library/2023/06",
         previewFolderName = "06 – Colorado",
@@ -113,9 +127,11 @@ class FoldersScreenTest {
 
         composeRule.onNodeWithTag("folders_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("folder_crumb_/library").assertIsDisplayed()
+        composeRule.onNodeWithTag("folder_crumb_/library/2023").assertIsDisplayed()
         composeRule.onNodeWithText("06 – Colorado").assertIsDisplayed()
-        composeRule.onNodeWithText("Preview · 06 – Colorado").assertIsDisplayed()
-        composeRule.onNodeWithText("3 items").assertIsDisplayed()
+        composeRule.onNodeWithText("24 photos · 2 videos").assertIsDisplayed()
+        composeRule.onNodeWithText("11 photos").assertIsDisplayed()
+        composeRule.onNodeWithText("Preview · 06 – Colorado".uppercase()).assertIsDisplayed()
 
         composeRule.onNodeWithTag("folder_row_/library/2023/07").performClick()
         composeRule.onNodeWithTag("folder_crumb_/library").performClick()
@@ -262,5 +278,29 @@ class FoldersScreenTest {
 
         composeRule.onNodeWithText("No subfolders").assertIsDisplayed()
         composeRule.onNodeWithTag("folder_up").assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyFolderRowSaysEmptyAndARowWithoutCountsShowsNoSubtitle() {
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                FoldersScreen(
+                    state = fixtureState().copy(
+                        focusedFolderPath = null,
+                        subfolders = listOf(
+                            FolderRow(name = "raw", fullPath = "/library/2023/raw", hasCounts = true),
+                            FolderRow(name = "loading", fullPath = "/library/2023/loading"),
+                        ),
+                    ),
+                    onAction = {},
+                    onOpenAsset = {},
+                    onPlayFolder = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Empty · 0 photos").assertIsDisplayed()
+        // Until the folder's assets have been counted the row stays name-only.
+        composeRule.onNodeWithText("0 photos").assertDoesNotExist()
     }
 }

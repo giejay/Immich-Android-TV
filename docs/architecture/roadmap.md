@@ -290,8 +290,10 @@ it while the page loads, and `focusEntryTarget` only redirects a D-pad entry ont
 gone, and only `HomeSection.TIMELINE` remains in `SectionFragmentHost`. `VerticalCardGridFragment`
 and `GridFragment` stay until 4b: `TimelineFragment` is still their only subclass and keeps using
 `VerticalCardGridFragment.BACKGROUND_DEBOUNCE_KEY`, so cutting them now would break Timeline half a
-phase early. Folder rows show the folder name only — the design's per-row "24 photos · 2 videos"
-would cost one assets request per folder — and the preview header carries the item count instead.
+phase early. Folder rows follow the Bento mock: the folder's first photo as the cover, the folder
+name and its `24 photos · 2 videos` subtitle, with a photo-count subtitle that costs one assets
+request per row (`FolderSummaryStore` runs three at a time, caches per session and reuses the
+preview's fetches).
 
 ---
 

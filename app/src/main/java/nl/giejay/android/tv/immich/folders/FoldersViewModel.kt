@@ -61,15 +61,19 @@ class FoldersViewModel @Inject constructor(
     /** Per-session asset cache: stepping through folders must not refetch a folder already seen. */
     private val assetCache = mutableMapOf<String, List<Asset>>()
 
+    /** Row counts and covers; also warmed by every preview, so rows fill in as folders are shown. */
+    private val summaries = FolderSummaryStore(viewModelScope) { loadFolder(it) }
+
     /** Guards against a slow folder landing after the user already previews another one. */
     private var previewGeneration = 0
 
     val uiState: StateFlow<FoldersUiState> = combine(
         navState,
         previewState,
+        summaries.state,
         preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-    ) { nav, preview, loadEdited ->
-        buildUiState(nav, preview, loadEdited, preferences.hostName)
+    ) { nav, preview, summaries, loadEdited ->
+        buildUiState(nav, preview, summaries, loadEdited, preferences.hostName)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -88,6 +92,13 @@ class FoldersViewModel @Inject constructor(
                     delay(PREVIEW_DEBOUNCE_MS)
                     loadPreview(target)
                 }
+        }
+        viewModelScope.launch {
+            // One level of rows is summarised at a time; moving to another level cancels it.
+            navState
+                .map { it.subfolderPaths() }
+                .distinctUntilChanged()
+                .collect { paths -> summaries.loadLevel(paths) }
         }
     }
 
@@ -190,6 +201,7 @@ class FoldersViewModel @Inject constructor(
         assetCache[path]?.let { return Either.Right(it) }
         return repository.loadAssets(path).map { assets ->
             assetCache[path] = assets
+            summaries.record(path, assets)
             assets
         }
     }
@@ -230,6 +242,7 @@ private fun breadcrumbsFor(tree: FolderNode?, currentPath: String): List<Folders
 private fun buildUiState(
     nav: FoldersNavState,
     preview: FolderPreviewState,
+    summaries: Map<String, FolderSummary>,
     loadEdited: Boolean,
     hostName: String,
 ): FoldersUiState {
@@ -240,7 +253,9 @@ private fun buildUiState(
         breadcrumbs = breadcrumbsFor(tree, nav.currentPath),
         currentPath = nav.currentPath,
         parentName = parent?.name.orEmpty(),
-        subfolders = node?.children?.map { FolderRow(it.name, it.fullPath) }.orEmpty(),
+        subfolders = node?.children
+            ?.map { child -> child.toRow(summaries[child.fullPath], hostName, loadEdited) }
+            .orEmpty(),
         focusedFolderPath = nav.focusedPath,
         previewFolderName = when {
             preview.folderPath.isEmpty() -> ""
@@ -258,6 +273,29 @@ private fun buildUiState(
     )
 }
 
+private fun FolderNode.toRow(
+    summary: FolderSummary?,
+    hostName: String,
+    loadEdited: Boolean,
+) = FolderRow(
+    name = name,
+    fullPath = fullPath,
+    photoCount = summary?.photoCount ?: 0,
+    videoCount = summary?.videoCount ?: 0,
+    hasCounts = summary != null,
+    thumbnailUrl = summary?.coverAssetId?.let { assetId ->
+        ApiUtil.getThumbnailUrl(
+            hostName = hostName,
+            assetId = assetId,
+            format = THUMBNAIL_FORMAT,
+            loadEdited = loadEdited,
+        )
+    },
+)
+
+private fun FoldersNavState.subfolderPaths(): List<String> =
+    tree?.find(currentPath)?.children?.map { it.fullPath }.orEmpty()
+
 private fun Asset.toPreviewAsset(hostName: String, loadEdited: Boolean) = FolderPreviewAsset(
     id = id,
     thumbnailUrl = ApiUtil.getThumbnailUrl(
@@ -266,6 +304,6 @@ private fun Asset.toPreviewAsset(hostName: String, loadEdited: Boolean) = Folder
         format = THUMBNAIL_FORMAT,
         loadEdited = loadEdited,
     ),
-    isVideo = type.equals("VIDEO", ignoreCase = true),
+    isVideo = isVideoAsset(),
     contentDescription = originalFileName ?: deviceAssetId.orEmpty(),
 )

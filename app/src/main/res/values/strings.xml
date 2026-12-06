@@ -358,11 +358,21 @@
     <string name="folders_play">▶ Play folder</string>
     <string name="folders_preview">Preview · %1$s</string>
     <string name="folders_preview_none">Preview</string>
-    <string name="folders_preview_hint">Press OK on a photo to open it</string>
+    <string name="folders_preview_hint">OK opens the photo · Play starts the folder</string>
     <string name="folders_preview_empty">No photos in this folder</string>
     <string name="folders_preview_select">Select a folder to preview its photos</string>
     <string name="folders_no_subfolders">No subfolders</string>
     <string name="folders_error_title">Could not load folders</string>
+    <string name="folders_row_counts">%1$s · %2$s</string>
+    <string name="folders_row_empty">Empty · 0 photos</string>
+    <plurals name="folders_photo_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="folders_video_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
     <string name="screensaver_status_idle">Starts after idle · %1$ds interval</string>
     <string name="seasonal_subtitle">Photos from this time of year</string>
     <string name="appearance">Appearance</string>

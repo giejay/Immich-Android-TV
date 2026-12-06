@@ -110,7 +110,10 @@ class FoldersViewModelTest {
 
         viewModel.onAction(FoldersAction.FocusFolder("/usr/a"))
         advanceUntilIdle()
-        assertThat(repository.loadedPaths).containsExactly("/usr", "/usr/a", "/usr/b").inOrder()
+        // The level's rows are summarised as soon as the level opens, so every folder is fetched
+        // once; the preview then reuses those assets instead of asking again.
+        assertThat(repository.loadedPaths).containsExactly("/usr", "/usr/a", "/usr/b")
+        assertThat(repository.loadedPaths.count { it == "/usr/a" }).isEqualTo(1)
     }
 
     @Test
@@ -179,6 +182,40 @@ class FoldersViewModelTest {
             .isEqualTo("https://photos.example.com/api/assets/a1/thumbnail?size=thumbnail&edited=false")
         assertThat(viewModel.uiState.value.previewAssets.single().thumbnailUrl)
             .isEqualTo("https://photos.example.com/api/assets/a1/thumbnail?size=thumbnail&edited=true")
-        assertThat(repository.loadedPaths).containsExactly("upload")
+        // A pref change repaints the existing assets; it must not refetch the folder.
+        assertThat(repository.loadedPaths.count { it == "upload" }).isEqualTo(1)
+    }
+
+    @Test
+    fun rowsShowEachFoldersPhotoAndVideoCountsAndItsFirstPhotoAsCover() = runTest {
+        val repository = FakeFoldersRepository(
+            paths = Either.Right(listOf("/usr/a", "/usr/b", "/usr/c")),
+            assets = mapOf(
+                "/usr/a" to listOf(asset("a1"), asset("a-video").copy(type = "VIDEO")),
+                "/usr/b" to listOf(asset("b-video").copy(type = "VIDEO")),
+                "/usr/c" to emptyList(),
+            ),
+        )
+        val viewModel = FoldersViewModel(repository, preferences())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        viewModel.onAction(FoldersAction.OpenFolder("/usr"))
+        advanceUntilIdle()
+
+        val rows = viewModel.uiState.value.subfolders.associateBy { it.fullPath }
+        assertThat(rows.getValue("/usr/a").photoCount).isEqualTo(1)
+        assertThat(rows.getValue("/usr/a").videoCount).isEqualTo(1)
+        assertThat(rows.getValue("/usr/a").thumbnailUrl)
+            .isEqualTo("https://photos.example.com/api/assets/a1/thumbnail?size=thumbnail&edited=false")
+
+        // A folder of only videos still gets a cover; an empty one keeps the glyph.
+        assertThat(rows.getValue("/usr/b").videoCount).isEqualTo(1)
+        assertThat(rows.getValue("/usr/b").thumbnailUrl)
+            .isEqualTo("https://photos.example.com/api/assets/b-video/thumbnail?size=thumbnail&edited=false")
+        assertThat(rows.getValue("/usr/c").hasCounts).isTrue()
+        assertThat(rows.getValue("/usr/c").photoCount).isEqualTo(0)
+        assertThat(rows.getValue("/usr/c").thumbnailUrl).isNull()
+
+        // One request per row, and no repetition while stepping around the same level.
+        assertThat(repository.loadedPaths.size).isEqualTo(repository.loadedPaths.distinct().size)
     }
 }
