@@ -45,6 +45,8 @@ class ImmichPeopleRepository @Inject constructor(
             ).map { response ->
                 PersonAssetPage(
                     assets = response.assets.filterVisible(contentType),
+                    // The random endpoint never reports a next page, so the page size is the only
+                    // signal that another random batch may exist.
                     hasMore = response.assets.size >= pageCount,
                 )
             }
@@ -59,7 +61,7 @@ class ImmichPeopleRepository @Inject constructor(
             ).map { response ->
                 PersonAssetPage(
                     assets = response.assets.filterVisible(contentType),
-                    hasMore = response.assets.size >= pageCount,
+                    hasMore = response.canLoadMore,
                 )
             }
         }

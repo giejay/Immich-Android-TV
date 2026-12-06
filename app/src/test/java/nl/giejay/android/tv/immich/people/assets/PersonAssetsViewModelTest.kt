@@ -37,6 +37,7 @@ class PersonAssetsViewModelTest {
         val loadedOrders = mutableListOf<PhotosOrder>()
         val loadedTypes = mutableListOf<ContentType>()
         val loadedFavorites = mutableListOf<Boolean>()
+        val loadedPages = mutableListOf<Int>()
 
         override suspend fun loadPeople(withHidden: Boolean): Either<String, PeoplePage> =
             Either.Right(PeoplePage(emptyList(), 0))
@@ -52,6 +53,7 @@ class PersonAssetsViewModelTest {
             loadedOrders += order
             loadedTypes += contentType
             loadedFavorites += favoritesOnly
+            loadedPages += page
             return Either.Right(pages[page] ?: PersonAssetPage(emptyList(), false))
         }
     }
@@ -185,5 +187,46 @@ class PersonAssetsViewModelTest {
         assertThat(added.map { it.id }).containsExactly("a4")
         assertThat(hasMoreAfter).isFalse()
         assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1", "a2", "a3", "a4")
+    }
+
+    @Test
+    fun stopsPagingWhenTheNextPageAddsNoNewAssets() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakePeopleRepository(
+            mapOf(
+                1 to PersonAssetPage(listOf(image("a1", Date(1_000_000))), hasMore = true),
+                // The server still claims another page, but it only repeats what we already have.
+                2 to PersonAssetPage(listOf(image("a1", Date(1_000_000))), hasMore = true),
+            ),
+        )
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+        viewModel.initialize(personId.toString(), "Zoe")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        viewModel.onAction(PersonAssetsAction.LoadMore)
+
+        assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1")
+        assertThat(viewModel.uiState.value.hasMore).isFalse()
+        assertThat(viewModel.uiState.value.isLoadingMore).isFalse()
+
+        // The grid prefetches whenever hasMore is true; it must not request the same page again.
+        viewModel.onAction(PersonAssetsAction.LoadMore)
+        assertThat(repo.loadedPages).containsExactly(1, 2).inOrder()
+    }
+
+    @Test
+    fun malformedPersonIdSurfacesAnErrorInsteadOfThrowing() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakePeopleRepository(emptyMap())
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+
+        viewModel.initialize("not-a-person-id", "Ghost")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo("This person could not be opened")
+        assertThat(repo.loadedPages).isEmpty()
     }
 }

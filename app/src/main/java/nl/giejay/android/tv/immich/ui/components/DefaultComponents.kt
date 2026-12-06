@@ -33,6 +33,7 @@ import nl.giejay.android.tv.immich.ui.theme.ThemeComponents
 
 private const val CARD_ASPECT_RATIO = 1.5f
 private const val AVATAR_SIZE_DP = 72
+private const val SELECTED_BADGE_SIZE_DP = 22
 private const val CARD_SCRIM_ALPHA = 0.82f
 private const val NAV_ICON_SIZE_DP = 16
 private const val NAV_ACTIVE_ALPHA = 0.14f
@@ -121,15 +122,6 @@ object DefaultThemeComponents : ThemeComponents {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!model.subtitle.isNullOrBlank()) {
-                Text(
-                    text = model.subtitle.orEmpty(),
-                    style = ImmichTheme.typography.caption,
-                    color = colors.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
     }
 
@@ -170,36 +162,46 @@ object DefaultThemeComponents : ThemeComponents {
 private fun PersonAvatarImage(model: PersonModel) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
-    if (model.selected) {
-        Box {
-            ImmichAsyncImage(
-                url = model.thumbnailUrl,
-                contentDescription = model.name,
-                fallbackLabel = model.name,
-                modifier = Modifier
-                    .size(AVATAR_SIZE_DP.dp)
-                    .clip(CircleShape),
-            )
-            Text(
-                text = "✓",
-                style = ImmichTheme.typography.caption,
-                color = colors.onAccent,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .clip(CircleShape)
-                    .background(colors.accent)
-                    .padding(horizontal = spacing.xxs, vertical = spacing.xxs),
-            )
-        }
-    } else {
+    Box(modifier = Modifier.size(AVATAR_SIZE_DP.dp)) {
         ImmichAsyncImage(
             url = model.thumbnailUrl,
             contentDescription = model.name,
             fallbackLabel = model.name,
+            // The card behind a selected avatar is already surfaceVariant, so the fallback has to
+            // contrast with it or the monogram circle disappears.
+            fallbackColor = if (model.selected) colors.surface else colors.surfaceVariant,
             modifier = Modifier
-                .size(AVATAR_SIZE_DP.dp)
+                .fillMaxSize()
                 .clip(CircleShape),
         )
+        when {
+            model.selected -> Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(SELECTED_BADGE_SIZE_DP.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "✓",
+                    style = ImmichTheme.typography.caption,
+                    color = colors.onAccent,
+                )
+            }
+            !model.badge.isNullOrBlank() -> Text(
+                text = model.badge,
+                style = ImmichTheme.typography.caption,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(ImmichTheme.shapes.pill)
+                    .background(colors.scrim)
+                    .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+            )
+        }
     }
 }
 

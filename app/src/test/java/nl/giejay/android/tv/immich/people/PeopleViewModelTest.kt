@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.people
 
 import arrow.core.Either
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -38,6 +39,32 @@ class PeopleViewModelTest {
         override suspend fun loadPeople(withHidden: Boolean): Either<String, PeoplePage> {
             requestedWithHidden.add(withHidden)
             return nextPeople
+        }
+
+        override suspend fun loadPersonAssets(
+            personId: UUID,
+            page: Int,
+            pageCount: Int,
+            order: PhotosOrder,
+            contentType: ContentType,
+            favoritesOnly: Boolean,
+        ): Either<String, PersonAssetPage> = Either.Right(PersonAssetPage(emptyList(), false))
+    }
+
+    private class TwoStepPeopleRepository(
+        private val pageAfterReload: PeoplePage,
+    ) : PeopleRepository {
+        val requestedWithHidden = mutableListOf<Boolean>()
+        private val firstResult = CompletableDeferred<PeoplePage>()
+
+        fun completeFirstLoad(page: PeoplePage) {
+            firstResult.complete(page)
+        }
+
+        override suspend fun loadPeople(withHidden: Boolean): Either<String, PeoplePage> {
+            requestedWithHidden.add(withHidden)
+            val page = if (requestedWithHidden.size == 1) firstResult.await() else pageAfterReload
+            return Either.Right(page)
         }
 
         override suspend fun loadPersonAssets(
@@ -130,6 +157,35 @@ class PeopleViewModelTest {
         val removed = viewModel.toggleSelection(aliceId.toString())
         assertThat(removed).isFalse()
         assertThat(prefs.get(SCREENSAVER_PEOPLE)).containsExactly(zoeId.toString())
+        // A toggle must not reshuffle the grid under the D-pad; the picker's order is fixed
+        // when it opens.
+        assertThat(viewModel.uiState.value.items.map { it.person.id })
+            .containsExactly(aliceId.toString(), zoeId.toString())
+            .inOrder()
+        assertThat(viewModel.uiState.value.items.first().person.selected).isFalse()
+    }
+
+    @Test
+    fun cancelledFirstLoadCannotOverwriteTheShowHiddenResult() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = TwoStepPeopleRepository(
+            pageAfterReload = PeoplePage(samplePeople(), hiddenCount = 1),
+        )
+        val viewModel = PeopleViewModel(repo, prefs)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        // The first load is still in flight when show-hidden triggers a second one.
+        viewModel.onAction(PeopleAction.ToggleShowHidden)
+
+        assertThat(repo.requestedWithHidden).containsExactly(false, true).inOrder()
+        assertThat(viewModel.uiState.value.items.map { it.person.name }).contains("Hidden Guy")
+
+        repo.completeFirstLoad(PeoplePage(listOf(Person(name = "Stale", id = zoeId)), hiddenCount = 0))
+
+        assertThat(viewModel.uiState.value.items.map { it.person.name }).contains("Hidden Guy")
+        assertThat(viewModel.uiState.value.items.map { it.person.name }).doesNotContain("Stale")
+        assertThat(viewModel.uiState.value.hiddenCount).isEqualTo(1)
     }
 
     @Test

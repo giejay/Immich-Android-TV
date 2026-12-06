@@ -1,6 +1,9 @@
 package nl.giejay.android.tv.immich.people
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -48,10 +51,10 @@ class PeopleScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun person(id: String, name: String, selected: Boolean = false) =
+    private fun person(id: String, name: String, selected: Boolean = false, isHidden: Boolean = false) =
         PersonGridItem(
             person = PersonModel(id = id, name = name, selected = selected),
-            isHidden = false,
+            isHidden = isHidden,
         )
 
     private fun fixtureState(selectionType: SelectionType? = null): PeopleUiState = PeopleUiState(
@@ -218,5 +221,50 @@ class PeopleScreenTest {
 
         assertThat(actions).containsExactly(PeopleAction.ToggleSelection("p2"))
         assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun pickerModeFocusesTheFirstPersonWhenTheGridArrives() {
+        lateinit var inputModeManager: InputModeManager
+        var state by mutableStateOf(
+            fixtureState(selectionType = SelectionType.SET_SCREENSAVER).copy(
+                items = emptyList(),
+                isLoading = true,
+            ),
+        )
+        // The picker runs without the app scaffold, so PeopleScreen itself has to claim focus.
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                PeopleScreen(
+                    state = state,
+                    onAction = { },
+                    onOpenPerson = { _, _ -> },
+                )
+            }
+        }
+
+        // The picker is opened with the D-pad, so the device is already in keyboard mode.
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.runOnIdle { state = fixtureState(selectionType = SelectionType.SET_SCREENSAVER) }
+
+        composeRule.onNodeWithTag("person_avatar_p1").assertIsFocused()
+    }
+
+    @Test
+    fun hiddenPersonShowsABadgeOverTheAvatar() {
+        val state = fixtureState().copy(
+            items = fixtureState().items + person("p5", "Hidden Guy", isHidden = true),
+            totalCount = 5,
+            showHidden = true,
+        )
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                PeopleScaffold(state) { _, _ -> }
+            }
+        }
+
+        composeRule.onNodeWithText("Hidden Guy").assertIsDisplayed()
+        composeRule.onNodeWithText("Hidden").assertIsDisplayed()
     }
 }

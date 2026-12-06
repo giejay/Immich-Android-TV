@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,7 +48,6 @@ private data class PersonAssetsLoadState(
     val errorMessage: String? = null,
 )
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PersonAssetsViewModel @Inject constructor(
     private val repository: PeopleRepository,
@@ -187,7 +185,9 @@ class PersonAssetsViewModel @Inject constructor(
         val uniqueNew = incoming.filter { existingIds.add(it.id) }
         loadState.value = loadState.value.copy(
             assets = loadState.value.assets + uniqueNew,
-            hasMore = hasMore,
+            // A page without new assets means paging has nothing left to add; keeping hasMore
+            // would make the grid prefetch the same page forever.
+            hasMore = hasMore && uniqueNew.isNotEmpty(),
             isLoadingMore = false,
         )
         return uniqueNew
@@ -197,15 +197,18 @@ class PersonAssetsViewModel @Inject constructor(
         params: PersonParams,
         settings: PersonQuerySettings,
         page: Int,
-    ): Either<String, Pair<List<Asset>, Boolean>> =
-        repository.loadPersonAssets(
-            personId = UUID.fromString(params.personId),
+    ): Either<String, Pair<List<Asset>, Boolean>> {
+        val personId = runCatching { UUID.fromString(params.personId) }.getOrNull()
+            ?: return Either.Left("This person could not be opened")
+        return repository.loadPersonAssets(
+            personId = personId,
             page = page,
             pageCount = PAGE_SIZE,
             order = settings.sortOrder,
             contentType = settings.contentType,
             favoritesOnly = settings.favoritesOnly,
         ).map { it.assets to it.hasMore }
+    }
 }
 
 private fun buildUiState(

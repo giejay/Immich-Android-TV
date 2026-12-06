@@ -47,7 +47,7 @@ class PeopleFragment : VerticalCardGridFragment<Person>() {
             ?: SelectionType.SET_SCREENSAVER
 
     private val useComposePicker: Boolean
-        get() = selectionMode && PreferenceManager.get(APP_THEME) != ThemeId.CLASSIC
+        get() = selectionMode && appPreferences.get(APP_THEME) != ThemeId.CLASSIC
 
     override fun fetchInitialItems() {
         if (!useComposePicker) super.fetchInitialItems()
@@ -164,13 +164,7 @@ private fun createPeoplePickerComposeView(
         ImmichTvTheme(theme = ThemeRegistry.resolve(themeId, accent)) {
             PeopleScreen(
                 state = state,
-                onAction = { action ->
-                    if (action is PeopleAction.ToggleSelection) {
-                        peopleViewModel.toggleSelection(action.personId)
-                    } else {
-                        peopleViewModel.onAction(action)
-                    }
-                },
+                onAction = peopleViewModel::onAction,
                 onOpenPerson = { _, _ -> },
             )
         }

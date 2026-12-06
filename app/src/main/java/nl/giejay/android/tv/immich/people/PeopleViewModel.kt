@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +42,14 @@ class PeopleViewModel @Inject constructor(
     private val loadState = MutableStateFlow(PeopleLoadState())
     private val selectionTypeFlow = MutableStateFlow<SelectionType?>(null)
 
+    private var loadJob: Job? = null
+
+    /**
+     * Selection as it was when the picker opened. Toggling a person must not reorder the grid
+     * under the D-pad, so the selected-first grouping stays fixed for the screen's lifetime.
+     */
+    private var sortSelectedIds: Set<String> = emptySet()
+
     private val selectedIdsFlow = selectionTypeFlow.flatMapLatest { type ->
         if (type != null) preferences.observe(SCREENSAVER_PEOPLE) else flowOf(emptySet())
     }
@@ -50,7 +59,7 @@ class PeopleViewModel @Inject constructor(
         selectionTypeFlow,
         selectedIdsFlow,
     ) { state, selectionType, selectedIds ->
-        buildUiState(state, selectionType, selectedIds, preferences.hostName)
+        buildUiState(state, selectionType, selectedIds, sortSelectedIds, preferences.hostName)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -62,6 +71,8 @@ class PeopleViewModel @Inject constructor(
     }
 
     fun configureSelection(selectionType: SelectionType?) {
+        sortSelectedIds =
+            if (selectionType != null) preferences.get(SCREENSAVER_PEOPLE) else emptySet()
         selectionTypeFlow.value = selectionType
     }
 
@@ -86,9 +97,10 @@ class PeopleViewModel @Inject constructor(
     }
 
     private fun refresh() {
+        loadJob?.cancel()
         val withHidden = loadState.value.showHidden
         loadState.value = loadState.value.copy(isLoading = true, errorMessage = null)
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             repository.loadPeople(withHidden = withHidden).fold(
                 ifLeft = { error ->
                     loadState.value = loadState.value.copy(isLoading = false, errorMessage = error)
@@ -110,12 +122,13 @@ private fun buildUiState(
     state: PeopleLoadState,
     selectionType: SelectionType?,
     selectedIds: Set<String>,
+    sortSelectedIds: Set<String>,
     hostName: String,
 ): PeopleUiState {
     val visible = state.people.filter { state.showHidden || !it.isHidden }
     val named = visible.filterNot { it.name.isNullOrBlank() }
     val unnamedCount = visible.count { it.name.isNullOrBlank() }
-    val sorted = sortPeople(named, state.sortOrder, selectionType != null, selectedIds)
+    val sorted = sortPeople(named, state.sortOrder, selectionType != null, sortSelectedIds)
     val items = sorted.map { person ->
         PersonGridItem(
             person = PersonModel(

@@ -35,7 +35,8 @@ data class PersonModel(
     val name: String,
     val thumbnailUrl: String? = null,
     val selected: Boolean = false,
-    val subtitle: String? = null,
+    /** Small status pill over the avatar, e.g. the hidden badge. Ignored while [selected]. */
+    val badge: String? = null,
 )
 
 @Immutable

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
@@ -45,6 +47,9 @@ fun PeopleScreen(
     val spacing = ImmichTheme.spacing
     val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
     var lastFocusedPersonId by remember { mutableStateOf<String?>(null) }
+    var gridPlaced by remember { mutableStateOf(false) }
+
+    PickerInitialFocus(state = state, gridPlaced = gridPlaced, itemRequesters = itemRequesters)
 
     Column(
         modifier = modifier
@@ -83,6 +88,7 @@ fun PeopleScreen(
                 items = state.items,
                 itemRequesters = itemRequesters,
                 onFocusItem = { lastFocusedPersonId = it },
+                onGridPlaced = { gridPlaced = true },
                 onClickItem = { item ->
                     if (state.selectionType != null) {
                         onAction(PeopleAction.ToggleSelection(item.person.id))
@@ -93,6 +99,27 @@ fun PeopleScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
+    }
+}
+
+/**
+ * Claims focus for the first avatar the first time the picker's grid is placed. The picker is
+ * shown without the app scaffold, so nothing else does it; asking again on later changes would
+ * yank the D-pad back while the user toggles people.
+ */
+@Composable
+private fun PickerInitialFocus(
+    state: PeopleUiState,
+    gridPlaced: Boolean,
+    itemRequesters: Map<String, FocusRequester>,
+) {
+    var requested by remember { mutableStateOf(false) }
+    LaunchedEffect(state.selectionType, gridPlaced) {
+        if (!gridPlaced || requested || state.selectionType == null) return@LaunchedEffect
+        val firstId = state.items.firstOrNull()?.person?.id ?: return@LaunchedEffect
+        requested = true
+        // A FocusRequester can only be used once its node is laid out.
+        runCatching { itemRequesters[firstId]?.requestFocus() }
     }
 }
 
@@ -179,22 +206,25 @@ private fun PeopleGrid(
     items: List<PersonGridItem>,
     itemRequesters: MutableMap<String, FocusRequester>,
     onFocusItem: (String) -> Unit,
+    onGridPlaced: () -> Unit,
     onClickItem: (PersonGridItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
     LazyVerticalGrid(
         columns = GridCells.Fixed(PEOPLE_GRID_COLUMNS),
-        modifier = modifier.testTag("people_grid"),
+        modifier = modifier
+            .testTag("people_grid")
+            .onPlaced { onGridPlaced() },
         contentPadding = PaddingValues(vertical = spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(spacing.gridGap),
         verticalArrangement = Arrangement.spacedBy(spacing.gridGap),
     ) {
         items(items, key = { it.person.id }) { item ->
             val requester = itemRequesters.getOrPut(item.person.id) { FocusRequester() }
-            val subtitle = if (item.isHidden) stringResource(R.string.people_hidden_badge) else null
+            val badge = if (item.isHidden) stringResource(R.string.people_hidden_badge) else null
             ImmichTheme.components.PersonAvatar(
-                model = item.person.copy(subtitle = subtitle),
+                model = item.person.copy(badge = badge),
                 onClick = { onClickItem(item) },
                 onFocus = { onFocusItem(item.person.id) },
                 modifier = Modifier

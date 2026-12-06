@@ -22,7 +22,6 @@ import nl.giejay.android.tv.immich.people.assets.PersonAssetsViewModel
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
-import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
@@ -49,7 +48,7 @@ class PersonAssetsFragment : GenericAssetFragment() {
     private lateinit var personName: String
 
     private val useCompose: Boolean
-        get() = PreferenceManager.get(APP_THEME) != ThemeId.CLASSIC
+        get() = appPreferences.get(APP_THEME) != ThemeId.CLASSIC
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val args = PersonAssetsFragmentArgs.fromBundle(requireArguments())
