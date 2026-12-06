@@ -265,7 +265,7 @@ Each phase is one or a few PRs and leaves the app shippable.
 3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
 4. **Screens** *(in progress — see [roadmap.md](roadmap.md)).* Albums (#318), Album details (#319),
    People + Person assets (#320), the asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) with
-   `Partners` (#321) and the two-pane `Folders` screen (#PR-TBD, which also deleted `FolderFragment`
+   `Partners` (#321) and the two-pane `Folders` screen (#322, which also deleted `FolderFragment`
    and the `Folder` tree model) are done, along with the inline Settings hub (#314). #321 also deleted
    `ThemeId.CLASSIC`, `ClassicHomeFragment` and the Leanback settings dialogs, so no theme checks or
    dual Leanback paths may come back: every remaining slice **deletes** the legacy fragment of the

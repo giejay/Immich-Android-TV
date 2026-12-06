@@ -25,7 +25,7 @@ When the user says **"implement next phase"** (or **"implement next slice"**):
 | **Slice 4.2** | `feature/redesign-phase-4-album-details` | Compose `AlbumDetailsScreen`, `AlbumDayGrouper`, reusable `AssetGridContent` | **Done** (#319) |
 | **Slice 4.3** | `feature/redesign-phase-4-people` | Compose `PeopleScreen`, `PersonAssetsScreen`, people picker (`SCREENSAVER_PEOPLE`) | **Done** (#320) |
 | **Slice 4.4** | `feature/redesign-phase-4-asset-grids` | **Delete `ThemeId.CLASSIC` & Leanback scaffolding** + Compose Asset Feeds (`PHOTOS`, `RANDOM`, `RECENT`, `SEASONAL`) + `PartnersScreen` | **Done** (#321) |
-| **Slice 4.5** | `feature/redesign-phase-4-folders` | Compose two-pane `FoldersScreen` + delete `FolderFragment` & `api.model.Folder` (`VerticalCardGridFragment` follows with `TimelineFragment` in 4b) | **Done (#PR-TBD)** |
+| **Slice 4.5** | `feature/redesign-phase-4-folders` | Compose two-pane `FoldersScreen` + delete `FolderFragment` & `api.model.Folder` (`VerticalCardGridFragment` follows with `TimelineFragment` in 4b) | **Done** (#322) |
 | **Slice 4b** | `feature/redesign-phase-4b-timeline` | Compose `TimelineScreen` rebuild + delete legacy `TimelineFragment` Views, `SectionFragmentHost` & `FocusPreservingHost` | **`NEXT`** |
 | **Phase 5** | `feature/redesign-phase-5-slideshow-chrome` | Slideshow controls bar, photo details side sheet, `SliderStyle` wiring, `MediaSliderConfiguration` grouping | **Pending** |
 | **Phase 6** | `feature/redesign-phase-6-second-theme` | Second theme (`Ambient` or `Gallery`) + Roborazzi multi-theme matrix | **Pending** |
@@ -286,7 +286,7 @@ it while the page loads, and `focusEntryTarget` only redirects a D-pad entry ont
   Leanback card presenters (`CardPresenter`, etc. — check references first!) and prune their entries
   from `app/detekt-baseline.xml`.
 
-**As built (#PR-TBD):** `FolderFragment.kt`, `api.model.Folder` and `ApiClient.listFolders()` are
+**As built (#322):** `FolderFragment.kt`, `api.model.Folder` and `ApiClient.listFolders()` are
 gone, and only `HomeSection.TIMELINE` remains in `SectionFragmentHost`. `VerticalCardGridFragment`
 and `GridFragment` stay until 4b: `TimelineFragment` is still their only subclass and keeps using
 `VerticalCardGridFragment.BACKGROUND_DEBOUNCE_KEY`, so cutting them now would break Timeline half a
