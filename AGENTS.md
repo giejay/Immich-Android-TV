@@ -5,7 +5,8 @@ The goal is a codebase that stays small, readable and testable as it grows. When
 conflicts with "getting it done quickly", the rule wins; when a rule seems wrong, raise it in the
 PR instead of quietly working around it.
 
-Architecture and the redesign roadmap: [docs/architecture/redesign.md](docs/architecture/redesign.md).
+Architecture: [docs/architecture/redesign.md](docs/architecture/redesign.md).
+Active slice-by-slice implementation roadmap ("implement next phase"): [docs/architecture/roadmap.md](docs/architecture/roadmap.md).
 
 ## Project map
 

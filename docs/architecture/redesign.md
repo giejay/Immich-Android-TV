@@ -6,6 +6,7 @@ its HTML source, with the design tokens. Direction C, "Bento", is the first them
 (A) and Gallery (B) must be addable later without touching screens.
 
 Engineering rules that apply to all of this live in [AGENTS.md](../../AGENTS.md).
+Slice-by-slice progress tracker and detailed implementation specs for remaining phases live in [roadmap.md](roadmap.md).
 
 ## Goals
 
@@ -258,17 +259,12 @@ Each phase is one or a few PRs and leaves the app shippable.
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
 3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
    The Leanback home stays available as "Classic" until phase 4 is done.
-4. **Screens.** Albums, Album details, Folders, People, Photos/Random/Recent/Seasonal grids,
-   Settings (a Compose renderer over the existing `PrefScreen` trees — exhaustive `when` over the
-   sealed `Pref` types).
-   *Settings: in progress.* The settings hub is one screen — categories left, the selected
-   category's prefs right (`PrefRowMapper` → `PrefRow`, rendered by `PrefScreenPane`). View,
-   Screensaver, Channels and Debug render in place: choices expand inline, sub-screens open inside
-   the pane (`ScreenLinkPref`), Back steps out. Server (sign-in), the overlay editor and Donate stay
-   separate full screens. Still on Leanback dialogs: album and asset-grid settings
-   (`AlbumDetailsSettingsScreen`, `GenericAssetsSettingsScreen`), the "Customize overlay" pref
-   actions, and the album/people pickers — they move with the Albums and People screens.
-   4b. **Timeline rebuild** — see "Cautionary example" above.
+4. **Screens** *(in progress — see [roadmap.md](roadmap.md)).* Albums (#318), Album details (#319)
+   and People + Person assets (#320) are done, along with the inline Settings hub (#314). Remaining
+   slices in [roadmap.md](roadmap.md):
+   - **Slice 4.4 (NEXT):** Asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) + `PartnersScreen`.
+   - **Slice 4.5:** Two-pane `FoldersScreen`.
+   - **Slice 4b:** `TimelineScreen` Compose rebuild — see "Cautionary example" above.
 5. **Slideshow chrome.** Controls bar, details panel, `SliderStyle` from the theme. P4 and P8
    while in there.
 6. **Second theme.** Gallery or Ambient — the real test of the framework. Remove "Classic".
