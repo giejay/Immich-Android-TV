@@ -11,5 +11,6 @@ registerAndroidHooks<ImmichWorld>({
     world.serverUrlFromDevice = deviceServerUrl()
     world.seededAlbums = []
     world.seededPeople = []
+    world.seededPhotos = []
   },
 })

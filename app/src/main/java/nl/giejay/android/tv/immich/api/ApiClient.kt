@@ -194,22 +194,36 @@ class ApiClient(private val config: ApiClientConfig) {
         return Either.Right(AssetResponse(allAssets.filter(excludeByTag()), false))
     }
 
-    suspend fun recentAssets(page: Int, pageCount: Int, contentType: ContentType, isFavorite: Boolean = false): Either<String, AssetResponse> {
+    suspend fun recentAssets(
+        page: Int,
+        pageCount: Int,
+        contentType: ContentType,
+        isFavorite: Boolean = false,
+        monthsBack: Int = PreferenceManager.get(RECENT_ASSETS_MONTHS_BACK),
+    ): Either<String, AssetResponse> {
         val now = LocalDateTime.now()
         return listAssets(page, pageCount, true, "desc", isFavorite = isFavorite,
-            contentType = contentType, fromDate = now.minusMonths(PreferenceManager.get(RECENT_ASSETS_MONTHS_BACK).toLong()), endDate = now)
+            contentType = contentType, fromDate = now.minusMonths(monthsBack.toLong()), endDate = now)
             .map { it.copy(assets = it.assets.shuffled()) }
     }
 
-    suspend fun similarAssets(page: Int, pageCount: Int, contentType: ContentType, isFavorite: Boolean = false): Either<String, AssetResponse> {
+    suspend fun similarAssets(
+        page: Int,
+        pageCount: Int,
+        contentType: ContentType,
+        isFavorite: Boolean = false,
+        yearsBack: Int = PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK),
+        periodDays: Int = PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS),
+    ): Either<String, AssetResponse> {
         val now = LocalDateTime.now()
-        val map: List<Either<String, AssetResponse>> = (0 until PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK)).toList().map {
+        val halfPeriod = (periodDays / 2).toLong()
+        val map: List<Either<String, AssetResponse>> = (0 until yearsBack).toList().map {
             listAssets(page,
                 pageCount,
                 true,
                 "desc",
-                fromDate = now.minusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong()),
-                endDate = now.plusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong()),
+                fromDate = now.minusDays(halfPeriod).minusYears(it.toLong()),
+                endDate = now.plusDays(halfPeriod).minusYears(it.toLong()),
                 contentType = contentType,
                 isFavorite = isFavorite)
         }

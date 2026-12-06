@@ -15,7 +15,6 @@ import nl.giejay.android.tv.immich.album.AlbumFragmentDirections
 import nl.giejay.android.tv.immich.album.SelectionType
 import nl.giejay.android.tv.immich.people.PeopleFragmentDirections
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
-import nl.giejay.android.tv.immich.settings.SettingsDialogFragment
 
 private const val SCREENSAVER_SETTINGS_ACTION = "android.settings.DREAM_SETTINGS"
 private const val DEFAULT_SCREENSAVER_INTERVAL_SECONDS = 3
@@ -146,9 +145,8 @@ data object SCREENSAVER_ALBUMS : StringSetPref(
     override fun onClick(context: Context, controller: NavController): Boolean {
         controller.navigate(
             AlbumFragmentDirections.actionGlobalAlbumFragment(
-                true,
-                SelectionType.SET_SCREENSAVER.toString(),
-                "screensaver",
+                selectionMode = true,
+                selectionType = SelectionType.SET_SCREENSAVER.name,
             ),
         )
         return true
@@ -163,9 +161,8 @@ data object SCREENSAVER_PEOPLE : StringSetPref(
     override fun onClick(context: Context, controller: NavController): Boolean {
         controller.navigate(
             PeopleFragmentDirections.actionGlobalPeopleFragment(
-                true,
-                SelectionType.SET_SCREENSAVER.toString(),
-                "screensaver",
+                selectionMode = true,
+                selectionType = SelectionType.SET_SCREENSAVER.name,
             ),
         )
         return true
@@ -178,11 +175,7 @@ data object SCREENSAVER_METADATA_CUSTOMIZER : ActionPref(
     summaryRes = R.string.configure_metadata_screensaver,
     onClick = { _, navController ->
         navController.navigate(
-            AlbumFragmentDirections.actionGlobalToSettingsDialog(
-                SettingsDialogFragment.TYPE_OVERLAY_EDITOR,
-                screen = MetaDataScreen.SCREENSAVER,
-                fullscreen = true,
-            ),
+            AlbumFragmentDirections.actionGlobalOverlayEditor(screen = MetaDataScreen.SCREENSAVER),
         )
         true
     },

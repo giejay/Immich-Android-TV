@@ -329,7 +329,6 @@
     <string name="theme_bento">Bento</string>
     <string name="theme_ambient">Ambient</string>
     <string name="theme_gallery">Gallery</string>
-    <string name="theme_classic">Classic</string>
     <string name="accent_lime">Lime</string>
     <string name="accent_indigo">Immich Blue</string>
     <string name="accent_ocean">Ocean</string>
@@ -383,6 +382,13 @@
     <string name="home_empty_hero_title">Browse your library</string>
     <string name="home_empty_hero_subtitle">Jump into your timeline, albums, and people</string>
     <string name="album_item_count">%1$d items</string>
+    <string name="asset_feed_empty">No photos or videos to show</string>
+    <string name="asset_feed_error_title">Could not load photos</string>
+    <string name="asset_feed_reshuffle">Reshuffle</string>
+    <string name="asset_feed_recent_subtitle">Last %1$d months</string>
+    <string name="asset_feed_seasonal_subtitle">±%1$d days around today · %2$d years back</string>
+    <string name="partners_count">%1$d partners</string>
+    <string name="partners_error_title">Could not load partners</string>
     <string name="albums_filter_all">All</string>
     <string name="albums_filter_mine">My albums · %1$d</string>
     <string name="albums_filter_shared">Shared with me · %1$d</string>

@@ -4,7 +4,6 @@ package nl.giejay.android.tv.immich.shared.prefs
 
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.album.AlbumFragmentDirections
-import nl.giejay.android.tv.immich.settings.SettingsDialogFragment
 import nl.giejay.mediaslider.transformations.GlideTransformations
 
 private const val DEFAULT_SLIDER_INTERVAL_SECONDS = 6
@@ -63,11 +62,7 @@ data object SLIDER_METADATA_CUSTOMIZER : ActionPref(
     summaryRes = R.string.configure_metadata_viewer,
     onClick = { _, navController ->
         navController.navigate(
-            AlbumFragmentDirections.actionGlobalToSettingsDialog(
-                SettingsDialogFragment.TYPE_OVERLAY_EDITOR,
-                screen = MetaDataScreen.VIEWER,
-                fullscreen = true,
-            ),
+            AlbumFragmentDirections.actionGlobalOverlayEditor(screen = MetaDataScreen.VIEWER),
         )
         true
     },

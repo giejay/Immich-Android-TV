@@ -187,7 +187,8 @@ class ScreenSaverAssetLoaderTest {
                     page = any(),
                     pageCount = any(),
                     contentType = any(),
-                    isFavorite = any()
+                    isFavorite = any(),
+                    monthsBack = any(),
                 )
             ).thenReturn(Either.Right(AssetResponse(listOf(asset("recent-asset")), true)))
         }
@@ -204,7 +205,9 @@ class ScreenSaverAssetLoaderTest {
                     page = any(),
                     pageCount = any(),
                     contentType = any(),
-                    isFavorite = any()
+                    isFavorite = any(),
+                    yearsBack = any(),
+                    periodDays = any(),
                 )
             ).thenReturn(Either.Right(AssetResponse(listOf(asset("similar-asset")), true)))
         }

@@ -4,5 +4,4 @@
     <item name="timeline_mosaic_cell_day_key" type="id" />
     <item name="timeline_memory_id" type="id" />
     <item name="shell_section_container" type="id" />
-    <item name="classic_home_container" type="id" />
 </resources>

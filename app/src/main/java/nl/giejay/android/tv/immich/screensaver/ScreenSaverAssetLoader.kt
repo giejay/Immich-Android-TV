@@ -20,11 +20,14 @@ import nl.giejay.android.tv.immich.shared.prefs.DEBUG_MODE
 import nl.giejay.android.tv.immich.shared.prefs.DISABLE_SSL_VERIFICATION
 import nl.giejay.android.tv.immich.shared.prefs.EXCLUDE_ASSETS_IN_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.RECENT_ASSETS_MONTHS_BACK
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INCLUDE_VIDEOS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_SHOW_FAVORITES_ONLY
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_PERIOD_DAYS
+import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_YEARS_BACK
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
 import nl.giejay.android.tv.immich.shared.util.Utils.pmap
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
@@ -151,8 +154,21 @@ class ScreenSaverAssetLoader(
         val page = currentPage
         currentPage += 1
         return when (screenSaverType) {
-            ScreenSaverType.RECENT -> apiClient.recentAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)
-            ScreenSaverType.SIMILAR_TIME_PERIOD -> apiClient.similarAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)
+            ScreenSaverType.RECENT -> apiClient.recentAssets(
+                page,
+                PAGE_COUNT,
+                contentType = contentType,
+                isFavorite = isFavorite,
+                monthsBack = PreferenceManager.get(RECENT_ASSETS_MONTHS_BACK),
+            )
+            ScreenSaverType.SIMILAR_TIME_PERIOD -> apiClient.similarAssets(
+                page,
+                PAGE_COUNT,
+                contentType = contentType,
+                isFavorite = isFavorite,
+                yearsBack = PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK),
+                periodDays = PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS),
+            )
             else -> apiClient.listAssets(page, PAGE_COUNT, true, contentType = contentType, isFavorite = isFavorite)
         }
     }

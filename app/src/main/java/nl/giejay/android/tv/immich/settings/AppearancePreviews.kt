@@ -1,4 +1,4 @@
-package nl.giejay.android.tv.immich.settings
+﻿package nl.giejay.android.tv.immich.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,10 +40,6 @@ private const val MINI_RAIL_WIDTH_DP = 8
 private const val MINI_TOP_BAR_HEIGHT_DP = 7
 private const val MINI_TOP_BAR_FRACTION = 0.45f
 private const val MINI_BOTTOM_TILES = 3
-private const val CLASSIC_SIDEBAR_ROWS = 4
-private const val CLASSIC_GRID_COLS = 3
-private const val CLASSIC_CARD_BG = 0xFF1A1E26
-private const val CLASSIC_ACCENT_BAR = 0xFF4F6680
 
 @Composable
 internal fun ThemePreviewCard(
@@ -67,7 +63,7 @@ internal fun ThemePreviewCard(
                     onClick = onClick,
                 ),
         ) {
-            if (themeId == ThemeId.BENTO) BentoMiniaturePreview() else ClassicMiniaturePreview()
+            BentoMiniaturePreview()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
@@ -142,51 +138,6 @@ private fun BentoMiniBottomRow(modifier: Modifier = Modifier) {
             MiniBlock(color = colors.surfaceRaised, modifier = Modifier.weight(1f).fillMaxHeight())
         }
         MiniBlock(color = colors.accent, modifier = Modifier.weight(1f).fillMaxHeight())
-    }
-}
-
-@Composable
-private fun ClassicMiniaturePreview() {
-    val colors = ImmichTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(CLASSIC_CARD_BG))
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .width(22.dp)
-                .fillMaxHeight()
-                .background(colors.surface, RoundedCornerShape(MINI_INNER_RADIUS_DP.dp))
-                .padding(3.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            repeat(CLASSIC_SIDEBAR_ROWS) { index ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .background(if (index == 0) Color(CLASSIC_ACCENT_BAR) else colors.border, CircleShape),
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            repeat(2) {
-                Row(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    repeat(CLASSIC_GRID_COLS) {
-                        MiniBlock(color = colors.surfaceVariant, modifier = Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
-            }
-        }
     }
 }
 

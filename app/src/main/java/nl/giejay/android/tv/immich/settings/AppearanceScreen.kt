@@ -48,7 +48,7 @@ private const val SWATCH_SIZE_DP = 28
 private const val HOME_MENU_WIDTH_DP = 250
 private const val SECTION_ROW_HEIGHT_DP = 30
 private const val ROW_GAP_DP = 2
-private val AVAILABLE_THEMES = listOf(ThemeId.BENTO, ThemeId.CLASSIC)
+private val AVAILABLE_THEMES = listOf(ThemeId.BENTO)
 
 @Composable
 fun AppearanceScreen(

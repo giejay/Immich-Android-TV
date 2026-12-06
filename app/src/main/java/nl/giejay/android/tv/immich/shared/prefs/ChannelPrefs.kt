@@ -23,9 +23,8 @@ data object CHANNEL_ALBUMS : StringSetPref(
     override fun onClick(context: Context, controller: NavController): Boolean {
         controller.navigate(
             AlbumFragmentDirections.actionGlobalAlbumFragment(
-                true,
-                SelectionType.SET_CHANNEL_ALBUMS.toString(),
-                "home_screen_channels",
+                selectionMode = true,
+                selectionType = SelectionType.SET_CHANNEL_ALBUMS.name,
             ),
         )
         return true

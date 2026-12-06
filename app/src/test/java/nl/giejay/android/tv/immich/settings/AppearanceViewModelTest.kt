@@ -1,4 +1,4 @@
-package nl.giejay.android.tv.immich.settings
+﻿package nl.giejay.android.tv.immich.settings
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,14 +38,14 @@ class AppearanceViewModelTest {
         val (viewModel, prefs) = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
 
-        viewModel.onAction(AppearanceAction.SelectTheme(ThemeId.CLASSIC))
+        viewModel.onAction(AppearanceAction.SelectTheme(ThemeId.AMBIENT))
         viewModel.onAction(AppearanceAction.SelectAccent(AccentPreset.ROSE))
         viewModel.onAction(AppearanceAction.SelectNavPosition(NavPosition.TOP))
 
-        assertThat(prefs.get(APP_THEME)).isEqualTo(ThemeId.CLASSIC)
+        assertThat(prefs.get(APP_THEME)).isEqualTo(ThemeId.AMBIENT)
         assertThat(prefs.get(ACCENT_COLOR)).isEqualTo(AccentPreset.ROSE)
         assertThat(prefs.get(NAV_POSITION)).isEqualTo(NavPosition.TOP)
-        assertThat(viewModel.uiState.value.themeId).isEqualTo(ThemeId.CLASSIC)
+        assertThat(viewModel.uiState.value.themeId).isEqualTo(ThemeId.AMBIENT)
         assertThat(viewModel.uiState.value.navPosition).isEqualTo(NavPosition.TOP)
     }
 

@@ -14,6 +14,8 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 class ApiClientContractTest {
@@ -176,6 +178,44 @@ class ApiClientContractTest {
         assertThat(assets[0].duration).isNull()
         assertThat(assets[1].isImage).isFalse()
         assertThat(assets[1].duration).isEqualTo("14500")
+    }
+
+    @Test
+    fun recentAndSeasonalFeedsSendTheirConfiguredWindows() = runTest {
+        // Both feeds use /search/random, whose response is a bare asset array.
+        repeat(3) {
+            server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_random.json")))
+        }
+
+        client.recentAssets(
+            page = 1,
+            pageCount = 10,
+            contentType = ContentType.ALL,
+            monthsBack = 3,
+        ).getOrNull()!!
+
+        val recent = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val recentFrom = OffsetDateTime.parse(recent["takenAfter"]!!.jsonPrimitive.content)
+        val recentTo = OffsetDateTime.parse(recent["takenBefore"]!!.jsonPrimitive.content)
+        assertThat(ChronoUnit.MONTHS.between(recentFrom, recentTo)).isEqualTo(3L)
+
+        client.similarAssets(
+            page = 1,
+            pageCount = 10,
+            contentType = ContentType.ALL,
+            yearsBack = 2,
+            periodDays = 4,
+        ).getOrNull()!!
+
+        val nearestYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val previousYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val nearestFrom = OffsetDateTime.parse(nearestYear["takenAfter"]!!.jsonPrimitive.content)
+        val nearestTo = OffsetDateTime.parse(nearestYear["takenBefore"]!!.jsonPrimitive.content)
+        val previousFrom = OffsetDateTime.parse(previousYear["takenAfter"]!!.jsonPrimitive.content)
+
+        // ±half the configured period around today, once per requested year.
+        assertThat(ChronoUnit.DAYS.between(nearestFrom, nearestTo)).isEqualTo(4L)
+        assertThat(ChronoUnit.YEARS.between(previousFrom, nearestFrom)).isEqualTo(1L)
     }
 
     @Test

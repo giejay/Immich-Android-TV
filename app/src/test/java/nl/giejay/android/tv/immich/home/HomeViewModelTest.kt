@@ -1,4 +1,4 @@
-package nl.giejay.android.tv.immich.home
+﻿package nl.giejay.android.tv.immich.home
 
 import arrow.core.Either
 import com.google.common.truth.Truth.assertThat
@@ -98,12 +98,12 @@ class HomeViewModelTest {
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
 
-        prefs.save(APP_THEME, ThemeId.CLASSIC)
+        prefs.save(APP_THEME, ThemeId.AMBIENT)
         prefs.save(ACCENT_COLOR, AccentPreset.EMERALD)
         prefs.save(NAV_POSITION, NavPosition.RIGHT)
 
         val state = viewModel.uiState.value
-        assertThat(state.themeId).isEqualTo(ThemeId.CLASSIC)
+        assertThat(state.themeId).isEqualTo(ThemeId.AMBIENT)
         assertThat(state.accent).isEqualTo(AccentPreset.EMERALD)
         assertThat(state.navPosition).isEqualTo(NavPosition.RIGHT)
     }

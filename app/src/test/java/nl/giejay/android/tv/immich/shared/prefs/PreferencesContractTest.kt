@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.ImmichApplication
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
+import nl.giejay.android.tv.immich.ui.theme.ThemeId
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,11 +24,16 @@ class PreferencesJvmTest {
             .mapNotNull { it.objectInstance }
 
         assertThat(prefObjects).isNotEmpty()
-        assertThat(screenObjects).hasSize(11)
+        assertThat(screenObjects).hasSize(10)
         assertThat(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM("a1", "Holidays").key())
             .isEqualTo("photos_sorting_a1")
-        assertThat(AlbumDetailsSettingsScreen("a1", "Holidays").key)
-            .isEqualTo("album_settings_a1")
+    }
+
+    @Test
+    fun storedClassicThemeFallsBackToBento() {
+        // "CLASSIC" shipped before the Classic theme was deleted; a stored value must keep working.
+        assertThat(APP_THEME.fromPrefValue("CLASSIC")).isEqualTo(ThemeId.BENTO)
+        assertThat(APP_THEME.fromPrefValue("GALLERY")).isEqualTo(ThemeId.GALLERY)
     }
 
     @Test
@@ -75,8 +81,6 @@ class SharedAppPreferencesRobolectricTest {
         appPrefs.save(albumSortPref, PhotosOrder.RANDOM)
         assertThat(appPrefs.get(albumSortPref)).isEqualTo(PhotosOrder.RANDOM)
 
-        assertThat(AlbumDetailsSettingsScreen("album-42", "Trip").resolveTitle(context))
-            .contains("Trip")
         assertThat(ContentType.IMAGE.getTitle(context)).isEqualTo("Image")
     }
 }

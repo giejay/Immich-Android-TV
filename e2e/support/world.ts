@@ -6,6 +6,7 @@ export class ImmichWorld extends World {
   serverUrlFromDevice = 'http://localhost:2283'
   seededAlbums: SeededAlbum[] = []
   seededPeople: SeededPerson[] = []
+  seededPhotos: string[] = []
 
   requireApiKey(): string {
     if (!this.apiKey) throw new Error('Immich API key is not initialized in ImmichWorld')

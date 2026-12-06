@@ -34,8 +34,8 @@
         app:destination="@id/homeFragment" />
 
     <action
-        android:id="@+id/action_global_to_settings_dialog"
-        app:destination="@id/settings_dialog_fragment" />
+        android:id="@+id/action_global_overlay_editor"
+        app:destination="@id/overlayEditorFragment" />
 
     <action
         android:id="@+id/action_global_album_fragment"
@@ -120,17 +120,16 @@
         <argument
             android:name="selectionType"
             app:argType="string" />
-
-        <argument
-            android:name="returnTo"
-            android:defaultValue=""
-            app:argType="string" />
     </fragment>
 
     <fragment
-        android:id="@+id/allAssetsFragment"
-        android:name="nl.giejay.android.tv.immich.assets.AllAssetFragment"
-        android:label="AllAssetsFragment">
+        android:id="@+id/overlayEditorFragment"
+        android:name="nl.giejay.android.tv.immich.overlay.OverlayEditorFragment"
+        android:label="OverlayEditorFragment">
+        <argument
+            android:name="screen"
+            android:defaultValue="VIEWER"
+            app:argType="nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen" />
     </fragment>
 
     <fragment
@@ -220,11 +219,6 @@
         <argument
             android:name="selectionType"
             app:argType="string" />
-
-        <argument
-            android:name="returnTo"
-            android:defaultValue=""
-            app:argType="string" />
     </fragment>
 
     <fragment
@@ -241,44 +235,12 @@
             android:id="@+id/action_homeFragment_to_partnerTimelineFragment"
             app:destination="@id/partnerTimelineFragment" />
         <action
-            android:id="@+id/action_homeFragment_to_view_settings"
-            app:destination="@id/viewSettings" />
-        <action
             android:id="@+id/action_homeFragment_to_photo_slider"
             app:destination="@id/photoSlider" />
         <action
             android:id="@+id/action_home_to_donate"
             app:destination="@id/donateFragment" />
     </fragment>
-
-    <dialog
-        android:id="@+id/settings_dialog_fragment"
-        android:name="nl.giejay.android.tv.immich.settings.SettingsDialogFragment">
-        <argument
-            android:name="settings_type"
-            app:argType="string" />
-        <argument
-            android:name="albumId"
-            android:defaultValue=""
-            app:argType="string" />
-        <argument
-            android:name="albumName"
-            android:defaultValue=""
-            app:argType="string" />
-        <argument
-            android:name="screen"
-            android:defaultValue="VIEWER"
-            app:argType="nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen" />
-        <argument
-            android:name="fullscreen"
-            android:defaultValue="false"
-            app:argType="boolean" />
-    </dialog>
-
-    <fragment
-        android:id="@+id/viewSettings"
-        android:name="nl.giejay.android.tv.immich.settings.PrefSettingsFragment"
-        android:label="ViewSettings"></fragment>
 
     <fragment
         android:id="@+id/noFirebaseFragment"

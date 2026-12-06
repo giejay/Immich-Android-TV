@@ -1,4 +1,5 @@
 import { log } from '@giejay/android-e2e-runner/log'
+import { syntheticPhoto } from './synthetic_png.js'
 
 export const immichUrl = (): string => process.env.E2E_IMMICH_URL ?? `http://localhost:${process.env.E2E_IMMICH_PORT ?? '22830'}`
 export const deviceServerUrl = (): string => process.env.E2E_SERVER_URL_FROM_DEVICE ?? 'http://localhost:2283'
@@ -6,10 +7,6 @@ export const deviceServerUrl = (): string => process.env.E2E_SERVER_URL_FROM_DEV
 const E2E_ADMIN_EMAIL = 'e2e@immich.local'
 const E2E_ADMIN_PASSWORD = 'immich-e2e-password-123'
 const E2E_ADMIN_NAME = 'E2E Admin'
-
-// Valid 1x1 RGB PNG (no external network assets required).
-const SYNTHETIC_PNG_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
 const cachedKeys = new Map<string, string>()
 
@@ -130,7 +127,7 @@ export async function seedAlbumWithPhotos(
 
   for (let i = 0; i < count; i += 1) {
     const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
-    const bytes = Buffer.from(SYNTHETIC_PNG_BASE64, 'base64')
+    const bytes = syntheticPhoto(i + 1)
     const form = new FormData()
     form.append('deviceAssetId', `e2e-${Date.now()}-${i}`)
     form.append('deviceId', 'e2e-device')
@@ -172,7 +169,7 @@ export async function seedPersonWithPhotos(
 
   for (let i = 0; i < count; i += 1) {
     const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
-    const bytes = Buffer.from(SYNTHETIC_PNG_BASE64, 'base64')
+    const bytes = syntheticPhoto(i + 1)
     const form = new FormData()
     form.append('deviceAssetId', `e2e-person-${person.id}-${i}`)
     form.append('deviceId', 'e2e-device')
@@ -196,4 +193,35 @@ export async function seedPersonWithPhotos(
 
   log(`seeded person "${personName}" (${assetIds.length} photos)`)
   return { id: person.id, name: person.name, assetIds }
+}
+export interface SeededPhotos {
+  assetIds: string[]
+}
+
+/** Uploads photos that belong to no album, so they only show up in the asset feeds. */
+export async function seedLoosePhotos(
+  count: number,
+  baseUrl = immichUrl(),
+  apiKey?: string,
+): Promise<SeededPhotos> {
+  const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const assetIds: string[] = []
+  const now = new Date()
+
+  for (let i = 0; i < count; i += 1) {
+    const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
+    const bytes = syntheticPhoto(i + 1)
+    const form = new FormData()
+    form.append('deviceAssetId', `e2e-loose-${Date.now()}-${i}`)
+    form.append('deviceId', 'e2e-device')
+    form.append('fileCreatedAt', timestamp)
+    form.append('fileModifiedAt', timestamp)
+    form.append('assetData', new Blob([bytes], { type: 'image/png' }), `loose-${i + 1}.png`)
+
+    const uploaded = await api<{ id: string }>(baseUrl, 'POST', '/assets', form, key)
+    assetIds.push(uploaded.id)
+  }
+
+  log(`seeded ${assetIds.length} loose photos`)
+  return { assetIds }
 }

@@ -1,6 +1,5 @@
 package nl.giejay.android.tv.immich.shared.prefs
 
-import android.content.Context
 import androidx.preference.Preference
 import nl.giejay.android.tv.immich.R
 
@@ -187,43 +186,4 @@ data object DebugPrefScreen : PrefScreen(
     onViewCreated = { prefManager ->
         prefManager.findPreference<Preference>(USER_ID.key())?.summary = PreferenceManager.get(USER_ID)
     },
-)
-
-data class AlbumDetailsSettingsScreen(
-    val albumId: String,
-    val albumName: String,
-) : PrefScreen(
-    titleRes = R.string.settings_for,
-    key = "album_settings_${albumId}",
-    children = listOf(
-        PrefCategory(
-            titleRes = R.string.ordering,
-            children = listOf(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(albumId, albumName)),
-        ),
-        PrefCategory(
-            titleRes = R.string.filtering,
-            children = listOf(
-                FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM(albumId, albumName),
-                FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM(albumId),
-            ),
-        ),
-    ),
-) {
-    override fun resolveTitle(context: Context): String =
-        context.getString(titleRes, albumName)
-}
-
-data object GenericAssetsSettingsScreen : PrefScreen(
-    titleRes = R.string.settings,
-    key = "generic_assets_settings",
-    children = listOf(
-        PrefCategory(
-            titleRes = R.string.ordering,
-            children = listOf(ALL_ASSETS_SORTING),
-        ),
-        PrefCategory(
-            titleRes = R.string.filtering,
-            children = listOf(FILTER_CONTENT_TYPE, ALL_ASSETS_SHOW_FAVORITES_ONLY),
-        ),
-    ),
 )

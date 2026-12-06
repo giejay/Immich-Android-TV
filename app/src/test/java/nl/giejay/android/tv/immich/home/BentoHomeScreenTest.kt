@@ -273,17 +273,16 @@ class BentoHomeScreenTest {
         composeRule.onNodeWithTag("settings_hub_screen").assertIsDisplayed()
         composeRule.onNodeWithText("Appearance & home").assertIsDisplayed()
         composeRule.onNodeWithText("Bento").assertIsDisplayed()
-        composeRule.onNodeWithText("Classic").assertIsDisplayed()
+        composeRule.onNodeWithText("Classic").assertDoesNotExist()
         composeRule.onNodeWithText("Left rail").assertIsDisplayed()
         composeRule.onNodeWithText("Top bar").assertIsDisplayed()
         composeRule.onNodeWithText("Right rail").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("appearance_theme_${ThemeId.CLASSIC.name}").performClick()
+        composeRule.onNodeWithTag("appearance_theme_${ThemeId.BENTO.name}").assertIsDisplayed()
         composeRule.onNodeWithTag("appearance_accent_${AccentPreset.EMERALD.name}").performClick()
         composeRule.onNodeWithTag("appearance_nav_${NavPosition.TOP.name}").performClick()
 
         assertThat(recordedActions).containsExactly(
-            AppearanceAction.SelectTheme(ThemeId.CLASSIC),
             AppearanceAction.SelectAccent(AccentPreset.EMERALD),
             AppearanceAction.SelectNavPosition(NavPosition.TOP),
         ).inOrder()

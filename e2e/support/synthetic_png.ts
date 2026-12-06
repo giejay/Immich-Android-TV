@@ -1,0 +1,67 @@
+import { deflateSync } from 'node:zlib'
+
+// Immich de-duplicates uploads by checksum, so seeding the same bytes repeatedly leaves a single
+// asset behind. Every fixture therefore gets its own tiny PNG with a distinct solid colour.
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+const COLOUR_TYPE_RGB = 2
+const BIT_DEPTH = 8
+const SIZE = 8
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let n = 0; n < 256; n += 1) {
+    let value = n
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = (value & 1) !== 0 ? 0xedb88320 ^ (value >>> 1) : value >>> 1
+    }
+    table[n] = value >>> 0
+  }
+  return table
+})()
+
+function crc32(bytes: Buffer): number {
+  let value = 0xffffffff
+  for (const byte of bytes) {
+    value = CRC_TABLE[(value ^ byte) & 0xff] ^ (value >>> 8)
+  }
+  return (value ^ 0xffffffff) >>> 0
+}
+
+function chunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(body))
+  return Buffer.concat([length, body, crc])
+}
+
+export function syntheticPhoto(seed: number): ArrayBuffer {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(SIZE, 0)
+  header.writeUInt32BE(SIZE, 4)
+  header[8] = BIT_DEPTH
+  header[9] = COLOUR_TYPE_RGB
+
+  const rowLength = 1 + SIZE * 3 // one filter byte plus RGB triples
+  const pixels = Buffer.alloc(rowLength * SIZE)
+  for (let y = 0; y < SIZE; y += 1) {
+    const rowStart = y * rowLength + 1
+    for (let x = 0; x < SIZE; x += 1) {
+      const offset = rowStart + x * 3
+      pixels[offset] = (seed * 47) % 256
+      pixels[offset + 1] = (seed * 89) % 256
+      pixels[offset + 2] = (seed * 131) % 256
+    }
+  }
+
+  const png = Buffer.concat([
+    PNG_SIGNATURE,
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(pixels)),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+  // Hand out a plain ArrayBuffer: Buffer views into a shared pool, which is not a valid BlobPart.
+  return png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer
+}

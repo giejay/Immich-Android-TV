@@ -14,7 +14,6 @@
     <ID>CyclomaticComplexMethod:VerticalCardGridFragment.kt:VerticalCardGridFragment$override fun onCreate</ID>
     <ID>CyclomaticComplexMethod:publishToPlayStore.kt:PlayStorePublisher$@JvmStatic fun main</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:TimelineVideoDuration.kt:TimelineVideoDuration$val (h, m, s, _) = match.destructured</ID>
-    <ID>EmptyClassBlock:SettingsCard.kt:SettingsCard${ }</ID>
     <ID>EmptyDefaultConstructor:ApiMetaDataProvider.kt:DateMetaDataProvider</ID>
     <ID>EmptyFunctionBlock:CustomGlideModule.kt:CustomGlideModule${ }</ID>
     <ID>EmptyFunctionBlock:CustomMenuItemPresenter.kt:CustomMenuItemPresenter${}</ID>
@@ -22,10 +21,8 @@
     <ID>EmptyFunctionBlock:LivePreference.kt:LivePreference.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:MultiPreference.kt:MultiPreference.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:UnsafeOkHttpClient.kt:UnsafeOkHttpClient.&lt;no name provided&gt;${ }</ID>
-    <ID>ExplicitItLambdaParameter:GenericAssetFragment.kt:GenericAssetFragment${ it -&gt; it.id }</ID>
     <ID>InvalidPackageDeclaration:CustomRowHeaderPresenter.kt:package androidx.leanback.widget</ID>
     <ID>LargeClass:TimelineFragment.kt:TimelineFragment : BrandedSupportFragmentMainFragmentAdapterProvider</ID>
-    <ID>LongMethod:SettingsFragment.kt:SettingsFragment$private fun loadData</ID>
     <ID>LongMethod:TimelineFragment.kt:TimelineFragment$override fun onViewCreated</ID>
     <ID>LongMethod:TimelineFragment.kt:TimelineFragment$private fun bindLayout</ID>
     <ID>LongMethod:TimelineFragment.kt:TimelineFragment$private fun onItemClicked</ID>
@@ -64,8 +61,6 @@
     <ID>MagicNumber:TimelineViewModel.kt:TimelineViewModel$7</ID>
     <ID>MagicNumber:VerticalCardGridFragment.kt:VerticalCardGridFragment$3</ID>
     <ID>MatchingDeclarationName:publishToPlayStore.kt:PlayStorePublisher</ID>
-    <ID>MaxLineLength:AlbumFragment.kt:AlbumFragment$HomeScreenChannelManager.createAlbumChannelAndRequestApproval(requireActivity(), card.id, card.title)</ID>
-    <ID>MaxLineLength:AlbumFragment.kt:AlbumFragment$get() = arguments?.getString("selectionType")?.let { SelectionType.valueOf(it) } ?: SelectionType.SET_SCREENSAVER</ID>
     <ID>MaxLineLength:ApiClient.kt:ApiClient$contentType = contentType</ID>
     <ID>MaxLineLength:ApiClient.kt:ApiClient$endDate = now.plusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong())</ID>
     <ID>MaxLineLength:ApiClient.kt:ApiClient$fromDate = now.minusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong())</ID>
@@ -94,11 +89,7 @@
     <ID>MaxLineLength:FilteredAssetLoader.kt:FilteredAssetLoader$suspend</ID>
     <ID>MaxLineLength:FolderFragment.kt:FolderFragment$val folders = (if (stack.isNotEmpty()) listOf(Folder("..", mutableListOf(), null)) else emptyList()) + rootFolder!!.children</ID>
     <ID>MaxLineLength:FolderFragment.kt:FolderFragment$val sliderItems = findAllAssets.toSliderItems(keepOrder = true, mergePortrait = PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS))</ID>
-    <ID>MaxLineLength:GenericAssetFragment.kt:GenericAssetFragment$apiClient.listAssetsFromAlbum(listOf(it), pageCount = MAX_SEARCH_PAGE_SIZE, isFavorite = isFavoriteFilter)</ID>
-    <ID>MaxLineLength:GenericAssetFragment.kt:GenericAssetFragment$return</ID>
-    <ID>MaxLineLength:GenericAssetFragment.kt:GenericAssetFragment${ item -&gt; manualUpdatePosition(this@GenericAssetFragment.assets.indexOfFirst { item.ids().contains(it.id) }) }</ID>
     <ID>MaxLineLength:GridFragment.kt:GridFragment$open</ID>
-    <ID>MaxLineLength:HomeFragment.kt:HomeFragment$mRowsAdapter.addAll(0, rows.filter { !PreferenceManager.itemInStringSet(it.headerItem.name, HIDDEN_HOME_ITEMS) })</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$?:</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$context.contentResolver.update(TvContractCompat.buildChannelUri(channel.id), updated.toContentValues(), null, null)</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$private</ID>
@@ -112,9 +103,6 @@
     <ID>MaxLineLength:LiveSharedPreferences.kt:LiveSharedPreferences$return</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$if</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$navController.navigate(R.id.action_to_photo_slider, ImmichMediaSliderArgs(timelineView = false).toBundle())</ID>
-    <ID>MaxLineLength:PeopleFragment.kt:PeopleFragment$else -&gt; { SCREENSAVER_PEOPLE }</ID>
-    <ID>MaxLineLength:PeopleFragment.kt:PeopleFragment$get() = (arguments?.getString("selectionType")?.let { SelectionType.valueOf(it) } ?: SelectionType.SET_SCREENSAVER) as SelectionType</ID>
-    <ID>MaxLineLength:PrefSettingsFragment.kt:PrefSettingsInnerFragment$val prefScreen = PreferenceManager.subclasses(PrefScreen::class).find { it.objectInstance?.key == settingsType}?.objectInstance!!</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$// load assets not randomly. This can happen because the logged in User/API key does not have any own photo's, only shared access</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$ScreenSaverType.RECENT -&gt; apiClient.recentAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$ScreenSaverType.SIMILAR_TIME_PERIOD -&gt; apiClient.similarAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)</ID>
@@ -125,12 +113,10 @@
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$private suspend</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoaderTest.kt:ScreenSaverAssetLoaderTest$val taggedAsset = asset("tagged-asset").copy(tags = listOf(Tag(null, java.util.Date(), "exclude_immich_tv", "")))</ID>
     <ID>MaxLineLength:ScreenSaverService.kt:ScreenSaverService$if</ID>
-    <ID>MaxLineLength:SettingsDialogFragment.kt:SettingsDialogFragment$val params = holder.layoutParams ?: ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)</ID>
     <ID>MaxLineLength:TimelineMosaicAdapter.kt:TimelineMosaicAdapter.RowVH$if (hasFocus) v.setBackgroundResource(R.drawable.border_timeline_cell) else v.setBackgroundResource(0)</ID>
     <ID>MaxLineLength:VerticalCardGridFragment.kt:VerticalCardGridFragment$if</ID>
     <ID>MaxLineLength:VerticalCardGridFragment.kt:VerticalCardGridFragment$}</ID>
     <ID>NewLineAtEndOfFile:AbstractPresenter.kt:nl.giejay.android.tv.immich.shared.presenter.AbstractPresenter.kt</ID>
-    <ID>NewLineAtEndOfFile:AlbumFragment.kt:nl.giejay.android.tv.immich.album.AlbumFragment.kt</ID>
     <ID>NewLineAtEndOfFile:ApiClientFactory.kt:nl.giejay.android.tv.immich.api.ApiClientFactory.kt</ID>
     <ID>NewLineAtEndOfFile:ApiUtil.kt:nl.giejay.android.tv.immich.api.util.ApiUtil.kt</ID>
     <ID>NewLineAtEndOfFile:CardPresenter.kt:nl.giejay.android.tv.immich.card.CardPresenter.kt</ID>
@@ -149,10 +135,7 @@
     <ID>NewLineAtEndOfFile:LivePreference.kt:nl.giejay.android.tv.immich.shared.prefs.LivePreference.kt</ID>
     <ID>NewLineAtEndOfFile:LiveSharedPreferences.kt:nl.giejay.android.tv.immich.shared.prefs.LiveSharedPreferences.kt</ID>
     <ID>NewLineAtEndOfFile:MultiPreference.kt:nl.giejay.android.tv.immich.shared.prefs.MultiPreference.kt</ID>
-    <ID>NewLineAtEndOfFile:PeopleFragment.kt:nl.giejay.android.tv.immich.people.PeopleFragment.kt</ID>
     <ID>NewLineAtEndOfFile:ResponseLoggingInterceptor.kt:nl.giejay.android.tv.immich.api.interceptor.ResponseLoggingInterceptor.kt</ID>
-    <ID>NewLineAtEndOfFile:SettingsCard.kt:nl.giejay.android.tv.immich.settings.SettingsCard.kt</ID>
-    <ID>NewLineAtEndOfFile:SettingsIconPresenter.kt:nl.giejay.android.tv.immich.settings.SettingsIconPresenter.kt</ID>
     <ID>NewLineAtEndOfFile:SizeLimitedQueue.kt:nl.giejay.android.tv.immich.shared.util.SizeLimitedQueue.kt</ID>
     <ID>NewLineAtEndOfFile:UnsafeOkHttpClient.kt:nl.giejay.android.tv.immich.api.util.UnsafeOkHttpClient.kt</ID>
     <ID>NewLineAtEndOfFile:Utils.kt:nl.giejay.android.tv.immich.shared.util.Utils.kt</ID>
@@ -160,12 +143,10 @@
     <ID>NewLineAtEndOfFile:observeKey.kt:nl.giejay.android.tv.immich.shared.prefs.observeKey.kt</ID>
     <ID>PrintStackTrace:publishToPlayStore.kt:PlayStorePublisher$e</ID>
     <ID>ProtectedMemberInFinalClass:CustomRowHeaderPresenter.kt:CustomRowHeaderPresenter$protected fun onSelectLevelChanged</ID>
-    <ID>ReturnCount:AlbumFragment.kt:AlbumFragment$override fun sortItems: List&lt;Album&gt;</ID>
     <ID>ReturnCount:ApiClient.kt:ApiClient$private fun createFolders: Folder</ID>
     <ID>ReturnCount:ApiUtil.kt:ApiUtil$suspend fun &lt;T&gt; executeAPICall: Either&lt;String, T&gt;</ID>
     <ID>ReturnCount:AssetUtil.kt:fun List&lt;Asset&gt;.toSliderItems: List&lt;SliderItemViewHolder&gt;</ID>
     <ID>ReturnCount:Folder.kt:Folder$private fun getInnerFullPath: String</ID>
-    <ID>ReturnCount:PeopleFragment.kt:PeopleFragment$override fun sortItems: List&lt;Person&gt;</ID>
     <ID>ReturnCount:TimelineFocusActions.kt:TimelineFocusActions$fun resolve: TimelineFocusAction</ID>
     <ID>ReturnCount:TimelineFocusNavigator.kt:TimelineFocusNavigator$fun onCellKey: Boolean</ID>
     <ID>ReturnCount:TimelineFocusVideoPreview.kt:TimelineFocusVideoPreview$fun onCellFocus</ID>
@@ -212,7 +193,6 @@
     <ID>TooGenericExceptionThrown:UnsafeOkHttpClient.kt:UnsafeOkHttpClient$throw RuntimeException(e)</ID>
     <ID>TooManyFunctions:ApiClient.kt:ApiClient</ID>
     <ID>TooManyFunctions:ApiService.kt:ApiService</ID>
-    <ID>TooManyFunctions:GenericAssetFragment.kt:GenericAssetFragment : VerticalCardGridFragment</ID>
     <ID>TooManyFunctions:GridFragment.kt:GridFragment : BrandedSupportFragmentMainFragmentAdapterProvider</ID>
     <ID>TooManyFunctions:HomeScreenChannelManager.kt:HomeScreenChannelManager</ID>
     <ID>TooManyFunctions:PreferenceManager.kt:PreferenceManager</ID>
