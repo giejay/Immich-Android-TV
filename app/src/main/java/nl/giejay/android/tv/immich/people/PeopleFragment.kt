@@ -43,7 +43,7 @@ class PeopleFragment : VerticalCardGridFragment<Person>() {
     private val selectionType: SelectionType
         get() = arguments
             ?.getString("selectionType")
-            ?.let { SelectionType.valueOf(it) }
+            ?.let { name -> SelectionType.entries.firstOrNull { it.name == name } }
             ?: SelectionType.SET_SCREENSAVER
 
     private val useComposePicker: Boolean

@@ -6,6 +6,7 @@ import type { SeededPerson } from '../support/immich.js'
 import type { ImmichWorld } from '../support/world.js'
 
 const SETTLE_MS = 400
+const FOCUS_TIMEOUT_MS = 5_000
 
 interface Bounds {
   left: number
@@ -45,18 +46,18 @@ When('I open the People section from the navigation rail', async function (this:
 
 When('I sort people by name A-Z', async function (this: ImmichWorld) {
   await dpadSelect(byTag('people_sort_NAME_ASC'))
-  await browser.pause(SETTLE_MS)
+  const people = this.seededPeople
   // Photo counts order the default sort (Zoe has more photos than Alice here), so A-Z only
   // holds if the grid's first card is the alphabetically first person.
-  const expectedFirst = this.seededPeople
+  const expectedFirst = people
     .map((person) => person.name)
     .sort((a, b) => a.localeCompare(b))[0]
-  const actualFirst = await firstGridPerson(this.seededPeople)
-  assert.equal(
-    actualFirst,
-    expectedFirst,
-    `Expected the A-Z grid to start with "${expectedFirst}", but the top-left card was "${actualFirst}"`,
-  )
+  await browser
+    .waitUntil(async () => (await firstGridPerson(people)) === expectedFirst, { timeout: FOCUS_TIMEOUT_MS })
+    .catch(async () => {
+      const actualFirst = await firstGridPerson(people)
+      assert.fail(`Expected the A-Z grid to start with "${expectedFirst}", but the top-left card was "${actualFirst}"`)
+    })
 })
 
 When('I open the person {string}', async (personName: string) => {

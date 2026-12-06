@@ -35,7 +35,7 @@ data class PersonModel(
     val name: String,
     val thumbnailUrl: String? = null,
     val selected: Boolean = false,
-    /** Small status pill over the avatar, e.g. the hidden badge. Ignored while [selected]. */
+    /** Small status pill on the card, e.g. the hidden badge. Ignored while [selected]. */
     val badge: String? = null,
 )
 

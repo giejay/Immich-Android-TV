@@ -15,7 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +26,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
@@ -48,11 +52,11 @@ fun PersonAssetsScreen(
     val spacing = ImmichTheme.spacing
     val playRequester = remember { FocusRequester() }
 
-    LaunchedEffect(state.isLoading, focusedAssetId) {
-        if (!state.isLoading && focusedAssetId == null) {
-            runCatching { playRequester.requestFocus() }
-        }
-    }
+    InitialPlayFocus(
+        playRequester = playRequester,
+        isLoading = state.isLoading,
+        focusedAssetId = focusedAssetId,
+    )
 
     Box(
         modifier = modifier
@@ -105,6 +109,29 @@ fun PersonAssetsScreen(
     }
 }
 
+/**
+ * Claims focus for the play button once. Afterwards this screen, or [AssetGridContent] restoring
+ * a tile after the slider, owns it; re-asking on every reload (or when the restored id is
+ * consumed) would yank the D-pad off a chip and make the next Center press start the slideshow.
+ */
+@Composable
+private fun InitialPlayFocus(
+    playRequester: FocusRequester,
+    isLoading: Boolean,
+    focusedAssetId: String?,
+) {
+    var focusPlaced by remember { mutableStateOf(false) }
+    LaunchedEffect(isLoading, focusedAssetId) {
+        if (focusedAssetId != null) {
+            focusPlaced = true
+            return@LaunchedEffect
+        }
+        if (focusPlaced || isLoading) return@LaunchedEffect
+        focusPlaced = true
+        runCatching { playRequester.requestFocus() }
+    }
+}
+
 @Composable
 private fun PersonHeroHeader(
     state: PersonAssetsUiState,
@@ -145,6 +172,7 @@ private fun PersonHeroHeader(
                     style = ImmichTheme.typography.display,
                     color = colors.onBackground,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 PersonMetadataLine(state = state)
             }

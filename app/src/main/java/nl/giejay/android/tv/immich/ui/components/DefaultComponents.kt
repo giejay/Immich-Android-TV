@@ -101,27 +101,47 @@ object DefaultThemeComponents : ThemeComponents {
     ) {
         val colors = ImmichTheme.colors
         val spacing = ImmichTheme.spacing
-        Column(
-            modifier = modifier
-                .tvSelectable(
-                    shape = ImmichTheme.shapes.card,
-                    selected = model.selected,
-                    onFocusChanged = { if (it) onFocus() },
-                    onClick = onClick,
+        // A Box only so a status badge can overlay the card corner; propagating the minimum
+        // constraints keeps the card's own layout exactly as it was as a direct grid item.
+        Box(propagateMinConstraints = true) {
+            Column(
+                modifier = modifier
+                    .tvSelectable(
+                        shape = ImmichTheme.shapes.card,
+                        selected = model.selected,
+                        onFocusChanged = { if (it) onFocus() },
+                        onClick = onClick,
+                    )
+                    .background(focusContainerColor(model.selected))
+                    .padding(spacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PersonAvatarImage(model)
+                Spacer(modifier = Modifier.height(spacing.xs))
+                Text(
+                    text = model.name,
+                    style = ImmichTheme.typography.label,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                .background(focusContainerColor(model.selected))
-                .padding(spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            PersonAvatarImage(model)
-            Spacer(modifier = Modifier.height(spacing.xs))
-            Text(
-                text = model.name,
-                style = ImmichTheme.typography.label,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            }
+            // The badge belongs to the card; on the avatar it covered the face.
+            if (!model.selected && !model.badge.isNullOrBlank()) {
+                Text(
+                    text = model.badge,
+                    style = ImmichTheme.typography.caption,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(spacing.xxs)
+                        .clip(ImmichTheme.shapes.pill)
+                        .background(colors.scrim)
+                        .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+                )
+            }
         }
     }
 
@@ -161,7 +181,6 @@ object DefaultThemeComponents : ThemeComponents {
 @Composable
 private fun PersonAvatarImage(model: PersonModel) {
     val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
     Box(modifier = Modifier.size(AVATAR_SIZE_DP.dp)) {
         ImmichAsyncImage(
             url = model.thumbnailUrl,
@@ -174,8 +193,8 @@ private fun PersonAvatarImage(model: PersonModel) {
                 .fillMaxSize()
                 .clip(CircleShape),
         )
-        when {
-            model.selected -> Box(
+        if (model.selected) {
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(SELECTED_BADGE_SIZE_DP.dp)
@@ -189,18 +208,6 @@ private fun PersonAvatarImage(model: PersonModel) {
                     color = colors.onAccent,
                 )
             }
-            !model.badge.isNullOrBlank() -> Text(
-                text = model.badge,
-                style = ImmichTheme.typography.caption,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .clip(ImmichTheme.shapes.pill)
-                    .background(colors.scrim)
-                    .padding(horizontal = spacing.xs, vertical = spacing.xxs),
-            )
         }
     }
 }

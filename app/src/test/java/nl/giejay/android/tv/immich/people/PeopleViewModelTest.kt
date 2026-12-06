@@ -166,6 +166,34 @@ class PeopleViewModelTest {
     }
 
     @Test
+    fun repeatedConfigureSelectionKeepsThePickerOrderFrozen() = runTest {
+        val prefs = FakeAppPreferences(
+            mapOf(
+                SCREENSAVER_PEOPLE.key() to setOf(aliceId.toString()),
+                HOST_NAME.key() to "https://photos.example.com",
+            ),
+        )
+        val repo = FakePeopleRepository(Either.Right(PeoplePage(samplePeople(), hiddenCount = 1)))
+        val viewModel = PeopleViewModel(repo, prefs)
+        viewModel.configureSelection(SelectionType.SET_SCREENSAVER)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        // Zoe joins the selection, but the picker's order stays as it was when it opened.
+        viewModel.toggleSelection(zoeId.toString())
+        assertThat(viewModel.uiState.value.items.map { it.person.id })
+            .containsExactly(aliceId.toString(), zoeId.toString())
+            .inOrder()
+
+        // onCreateView calls configureSelection again; re-snapshotting here would move Zoe first.
+        viewModel.configureSelection(SelectionType.SET_SCREENSAVER)
+        assertThat(viewModel.uiState.value.items.map { it.person.id })
+            .containsExactly(aliceId.toString(), zoeId.toString())
+            .inOrder()
+        assertThat(viewModel.uiState.value.selectedCount).isEqualTo(2)
+    }
+
+    @Test
     fun cancelledFirstLoadCannotOverwriteTheShowHiddenResult() = runTest {
         val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
         val repo = TwoStepPeopleRepository(

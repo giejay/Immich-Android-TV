@@ -174,7 +174,7 @@ export async function seedPersonWithPhotos(
     const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
     const bytes = Buffer.from(SYNTHETIC_PNG_BASE64, 'base64')
     const form = new FormData()
-    form.append('deviceAssetId', `e2e-person-${Date.now()}-${i}`)
+    form.append('deviceAssetId', `e2e-person-${person.id}-${i}`)
     form.append('deviceId', 'e2e-device')
     form.append('fileCreatedAt', timestamp)
     form.append('fileModifiedAt', timestamp)

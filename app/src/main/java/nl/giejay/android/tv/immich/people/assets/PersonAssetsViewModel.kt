@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import nl.giejay.android.tv.immich.album.details.AlbumDayGrouper
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.util.ApiUtil
@@ -61,6 +63,9 @@ class PersonAssetsViewModel @Inject constructor(
     private var currentPage = 1
     private var loadJob: Job? = null
 
+    /** Serialises paging requests so the grid prefetch and the slider never fetch the same page. */
+    private val pageLoadMutex = Mutex()
+
     val uiState: StateFlow<PersonAssetsUiState> = combine(
         paramsFlow.filterNotNull(),
         activeSettingsFlow.filterNotNull(),
@@ -79,6 +84,8 @@ class PersonAssetsViewModel @Inject constructor(
         if (paramsFlow.value?.personId == personId) return
         val params = PersonParams(personId, personName)
         paramsFlow.value = params
+        // A reload keeps the grid mounted, but another person must not show the old person's assets.
+        loadState.value = PersonAssetsLoadState()
         loadFromStart(params, PersonQuerySettings(PhotosOrder.NEWEST_OLDEST, ContentType.ALL, false))
     }
 
@@ -107,19 +114,28 @@ class PersonAssetsViewModel @Inject constructor(
     fun currentAssets(): List<Asset> = loadState.value.assets
 
     suspend fun loadMoreAssetsForSlider(): Pair<List<Asset>, Boolean> {
-        val params = paramsFlow.value
-        val settings = activeSettingsFlow.value
-        if (params == null || settings == null || !loadState.value.hasMore) {
-            return emptyList<Asset>() to false
+        // A grid prefetch may be fetching the next page right now; let it land before both read
+        // currentPage, otherwise the slider would request the same page again and skip one.
+        loadJob?.join()
+        return pageLoadMutex.withLock {
+            val params = paramsFlow.value
+            val settings = activeSettingsFlow.value
+            if (params == null || settings == null || !loadState.value.hasMore) {
+                return@withLock emptyList<Asset>() to false
+            }
+            loadState.value = loadState.value.copy(isLoadingMore = true)
+            fetchPage(params, settings, currentPage + 1).fold(
+                ifLeft = {
+                    loadState.value = loadState.value.copy(isLoadingMore = false, hasMore = false)
+                    emptyList<Asset>() to false
+                },
+                ifRight = { (incoming, hasMore) ->
+                    currentPage += 1
+                    val added = appendAssets(incoming, hasMore)
+                    added to (added.isNotEmpty() && hasMore)
+                },
+            )
         }
-        return fetchPage(params, settings, currentPage + 1).fold(
-            ifLeft = { emptyList<Asset>() to false },
-            ifRight = { (incoming, hasMore) ->
-                currentPage += 1
-                val added = appendAssets(incoming, hasMore)
-                added to (added.isNotEmpty() && hasMore)
-            },
-        )
     }
 
     private fun toggleScreensaverPerson(params: PersonParams) {
@@ -138,7 +154,8 @@ class PersonAssetsViewModel @Inject constructor(
         activeSettingsFlow.value = settings
         currentPage = 1
         loadState.value = loadState.value.copy(
-            assets = emptyList(),
+            // The current grid stays mounted while the new query loads: replacing it with the
+            // loading state would drop D-pad focus off the chip that triggered the reload.
             hasMore = false,
             isLoading = true,
             isLoadingMore = false,
@@ -147,7 +164,11 @@ class PersonAssetsViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             fetchPage(params, settings, page = 1).fold(
                 ifLeft = { error ->
-                    loadState.value = loadState.value.copy(isLoading = false, errorMessage = error)
+                    loadState.value = loadState.value.copy(
+                        assets = emptyList(),
+                        isLoading = false,
+                        errorMessage = error,
+                    )
                 },
                 ifRight = { (assets, hasMore) ->
                     loadState.value = PersonAssetsLoadState(
@@ -161,6 +182,12 @@ class PersonAssetsViewModel @Inject constructor(
     }
 
     private fun loadNextPage() {
+        loadJob = viewModelScope.launch {
+            pageLoadMutex.withLock { fetchNextPage() }
+        }
+    }
+
+    private suspend fun fetchNextPage() {
         val params = paramsFlow.value
         val settings = activeSettingsFlow.value
         val current = loadState.value
@@ -169,15 +196,17 @@ class PersonAssetsViewModel @Inject constructor(
             return
         }
         loadState.value = current.copy(isLoadingMore = true)
-        loadJob = viewModelScope.launch {
-            fetchPage(params, settings, currentPage + 1).fold(
-                ifLeft = { loadState.value = loadState.value.copy(isLoadingMore = false) },
-                ifRight = { (incoming, hasMore) ->
-                    currentPage += 1
-                    appendAssets(incoming, hasMore)
-                },
-            )
-        }
+        fetchPage(params, settings, currentPage + 1).fold(
+            ifLeft = {
+                // The grid restarts its prefetch as soon as it sees hasMore with no load running,
+                // so a failed page must stop paging instead of retrying the same page forever.
+                loadState.value = loadState.value.copy(isLoadingMore = false, hasMore = false)
+            },
+            ifRight = { (incoming, hasMore) ->
+                currentPage += 1
+                appendAssets(incoming, hasMore)
+            },
+        )
     }
 
     private fun appendAssets(incoming: List<Asset>, hasMore: Boolean): List<Asset> {
@@ -198,8 +227,10 @@ class PersonAssetsViewModel @Inject constructor(
         settings: PersonQuerySettings,
         page: Int,
     ): Either<String, Pair<List<Asset>, Boolean>> {
+        // An empty message makes the screen fall back to its translated generic error title; the
+        // view model has no Context to resolve strings itself.
         val personId = runCatching { UUID.fromString(params.personId) }.getOrNull()
-            ?: return Either.Left("This person could not be opened")
+            ?: return Either.Left("")
         return repository.loadPersonAssets(
             personId = personId,
             page = page,

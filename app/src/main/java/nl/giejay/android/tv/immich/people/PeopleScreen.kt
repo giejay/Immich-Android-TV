@@ -117,9 +117,10 @@ private fun PickerInitialFocus(
     LaunchedEffect(state.selectionType, gridPlaced) {
         if (!gridPlaced || requested || state.selectionType == null) return@LaunchedEffect
         val firstId = state.items.firstOrNull()?.person?.id ?: return@LaunchedEffect
+        val requester = itemRequesters[firstId] ?: return@LaunchedEffect
         requested = true
         // A FocusRequester can only be used once its node is laid out.
-        runCatching { itemRequesters[firstId]?.requestFocus() }
+        runCatching { requester.requestFocus() }
     }
 }
 

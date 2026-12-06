@@ -23,6 +23,16 @@ import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5000L
 
+/**
+ * How the picker was opened. [initiallySelectedIds] is the selection as it was at that moment:
+ * toggling a person must not reorder the grid under the D-pad, so the selected-first grouping
+ * stays fixed for the screen's lifetime.
+ */
+private data class PickerConfig(
+    val type: SelectionType,
+    val initiallySelectedIds: Set<String>,
+)
+
 private data class PeopleLoadState(
     val people: List<Person> = emptyList(),
     val sortOrder: PeopleSortOrder = PeopleSortOrder.MOST_PHOTOS,
@@ -40,26 +50,20 @@ class PeopleViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val loadState = MutableStateFlow(PeopleLoadState())
-    private val selectionTypeFlow = MutableStateFlow<SelectionType?>(null)
+    private val pickerConfigFlow = MutableStateFlow<PickerConfig?>(null)
 
     private var loadJob: Job? = null
 
-    /**
-     * Selection as it was when the picker opened. Toggling a person must not reorder the grid
-     * under the D-pad, so the selected-first grouping stays fixed for the screen's lifetime.
-     */
-    private var sortSelectedIds: Set<String> = emptySet()
-
-    private val selectedIdsFlow = selectionTypeFlow.flatMapLatest { type ->
-        if (type != null) preferences.observe(SCREENSAVER_PEOPLE) else flowOf(emptySet())
+    private val selectedIdsFlow = pickerConfigFlow.flatMapLatest { config ->
+        if (config != null) preferences.observe(SCREENSAVER_PEOPLE) else flowOf(emptySet())
     }
 
     val uiState: StateFlow<PeopleUiState> = combine(
         loadState,
-        selectionTypeFlow,
+        pickerConfigFlow,
         selectedIdsFlow,
-    ) { state, selectionType, selectedIds ->
-        buildUiState(state, selectionType, selectedIds, sortSelectedIds, preferences.hostName)
+    ) { state, pickerConfig, selectedIds ->
+        buildUiState(state, pickerConfig, selectedIds, preferences.hostName)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -71,9 +75,13 @@ class PeopleViewModel @Inject constructor(
     }
 
     fun configureSelection(selectionType: SelectionType?) {
-        sortSelectedIds =
-            if (selectionType != null) preferences.get(SCREENSAVER_PEOPLE) else emptySet()
-        selectionTypeFlow.value = selectionType
+        if (selectionType == null) {
+            pickerConfigFlow.value = null
+            return
+        }
+        // Called on every onCreateView; re-snapshotting here would unfreeze the picker's order.
+        if (pickerConfigFlow.value?.type == selectionType) return
+        pickerConfigFlow.value = PickerConfig(selectionType, preferences.get(SCREENSAVER_PEOPLE))
     }
 
     fun onAction(action: PeopleAction) {
@@ -120,15 +128,20 @@ class PeopleViewModel @Inject constructor(
 
 private fun buildUiState(
     state: PeopleLoadState,
-    selectionType: SelectionType?,
+    pickerConfig: PickerConfig?,
     selectedIds: Set<String>,
-    sortSelectedIds: Set<String>,
     hostName: String,
 ): PeopleUiState {
+    val selectionType = pickerConfig?.type
     val visible = state.people.filter { state.showHidden || !it.isHidden }
     val named = visible.filterNot { it.name.isNullOrBlank() }
     val unnamedCount = visible.count { it.name.isNullOrBlank() }
-    val sorted = sortPeople(named, state.sortOrder, selectionType != null, sortSelectedIds)
+    val sorted = sortPeople(
+        people = named,
+        sortOrder = state.sortOrder,
+        selectionMode = selectionType != null,
+        selectedIds = pickerConfig?.initiallySelectedIds ?: emptySet(),
+    )
     val items = sorted.map { person ->
         PersonGridItem(
             person = PersonModel(

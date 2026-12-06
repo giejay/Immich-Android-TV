@@ -1,18 +1,24 @@
 package nl.giejay.android.tv.immich.people.assets
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
@@ -144,5 +150,73 @@ class PersonAssetsScreenTest {
         composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("asset_tile_a1").assertIsFocused()
+    }
+
+    @Test
+    fun returningFromTheSliderKeepsFocusOnTheRestoredAsset() {
+        lateinit var inputModeManager: InputModeManager
+        var state by mutableStateOf(fixtureState())
+        var focusedAssetId by mutableStateOf<String?>(null)
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                PersonAssetsScreen(
+                    state = state,
+                    onAction = {},
+                    onPlaySlideshow = {},
+                    onOpenAsset = {},
+                    focusedAssetId = focusedAssetId,
+                    onFocusedAssetConsumed = { focusedAssetId = null },
+                )
+            }
+        }
+
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("person_play_slideshow").assertIsFocused()
+
+        // Returning from the slider hands the grid an asset to restore.
+        composeRule.runOnIdle { focusedAssetId = "b1" }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("asset_tile_b1").assertIsFocused()
+        composeRule.runOnIdle { assertThat(focusedAssetId).isNull() }
+
+        // Consuming that id, or any later reload, must not pull focus back to the play button.
+        composeRule.runOnIdle { state = fixtureState().copy(isLoading = true, dayGroups = emptyList()) }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { state = fixtureState() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("person_play_slideshow").assertIsNotFocused()
+    }
+
+    @Test
+    fun reloadingTheGridKeepsFocusOnTheChipThatTriggeredIt() {
+        lateinit var inputModeManager: InputModeManager
+        var state by mutableStateOf(fixtureState())
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                PersonAssetsScreen(
+                    state = state,
+                    onAction = {},
+                    onPlaySlideshow = {},
+                    onOpenAsset = {},
+                )
+            }
+        }
+
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("person_sort_chip")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("person_sort_chip").assertIsFocused()
+
+        // Sorting reloads from page one while the grid stays mounted, so the chip keeps focus.
+        composeRule.runOnIdle { state = fixtureState().copy(isLoading = true) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("person_sort_chip").assertIsFocused()
+        composeRule.runOnIdle { state = fixtureState() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("person_sort_chip").assertIsFocused()
+        composeRule.onNodeWithTag("person_play_slideshow").assertIsNotFocused()
     }
 }
