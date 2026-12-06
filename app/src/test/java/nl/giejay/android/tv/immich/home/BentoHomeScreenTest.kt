@@ -1,4 +1,4 @@
-﻿package nl.giejay.android.tv.immich.home
+package nl.giejay.android.tv.immich.home
 
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager

@@ -19,36 +19,13 @@ import nl.giejay.android.tv.immich.shared.prefs.ALL_ASSETS_SHOW_FAVORITES_ONLY
 import nl.giejay.android.tv.immich.shared.prefs.ALL_ASSETS_SORTING
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
-import nl.giejay.android.tv.immich.shared.prefs.EXCLUDE_ASSETS_IN_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
-import nl.giejay.android.tv.immich.shared.prefs.RECENT_ASSETS_MONTHS_BACK
-import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_PERIOD_DAYS
-import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_YEARS_BACK
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 
 private const val STOP_TIMEOUT_MS = 5000L
 private const val PAGE_SIZE = 100
 private const val THUMBNAIL_FORMAT = "thumbnail"
-
-/** The pref values a feed query is built from; a change to any of them reloads from page one. */
-private data class FeedPrefs(
-    val sortOrder: PhotosOrder,
-    val contentType: ContentType,
-    val favoritesOnly: Boolean,
-    val loadEdited: Boolean,
-    val monthsBack: Int,
-    val yearsBack: Int,
-    val periodDays: Int,
-    val excludedAlbumIds: Set<String>,
-)
-
-private data class FeedLimits(
-    val monthsBack: Int,
-    val yearsBack: Int,
-    val periodDays: Int,
-    val excludedAlbumIds: Set<String>,
-)
 
 private data class FeedLoadState(
     val assets: List<Asset> = emptyList(),
@@ -57,6 +34,10 @@ private data class FeedLoadState(
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
 )
+
+/** One page may be in flight at a time, and only while the last page reported more. */
+private val FeedLoadState.isReadyForNextPage: Boolean
+    get() = !isLoading && !isLoadingMore && hasMore
 
 /**
  * One feed's state and paging. Kept out of [AssetFeedsViewModel] so each source owns its own
@@ -71,38 +52,31 @@ internal class AssetSourceController(
     private val loadState = MutableStateFlow(FeedLoadState())
     private var activePrefs: FeedPrefs? = null
     private var currentPage = 1
+
+    /** The page-one load for the active query; a reset cancels it. */
     private var loadJob: Job? = null
+
+    /**
+     * The next-page load, kept apart from [loadJob]: a reset must cancel the page it is looking for
+     * instead of only the job that happened to be launched last.
+     */
+    private var nextPageJob: Job? = null
+
+    /** Bumped on every reset; a page fetched for an older query is dropped instead of appended. */
+    private var generation = 0
 
     /** Serialises paging so the grid prefetch and the slideshow never fetch the same page twice. */
     private val pageLoadMutex = Mutex()
 
-    private val feedPrefsFlow = combine(
-        preferences.observe(ALL_ASSETS_SORTING),
-        preferences.observe(FILTER_CONTENT_TYPE),
-        preferences.observe(ALL_ASSETS_SHOW_FAVORITES_ONLY),
-        preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-        combine(
-            preferences.observe(RECENT_ASSETS_MONTHS_BACK),
-            preferences.observe(SIMILAR_ASSETS_YEARS_BACK),
-            preferences.observe(SIMILAR_ASSETS_PERIOD_DAYS),
-            preferences.observe(EXCLUDE_ASSETS_IN_ALBUM),
-        ) { months, years, period, excluded -> FeedLimits(months, years, period, excluded) },
-    ) { sortOrder, contentType, favoritesOnly, loadEdited, limits ->
-        FeedPrefs(
-            sortOrder = if (source.supportsSort) sortOrder else PhotosOrder.NEWEST_OLDEST,
-            contentType = contentType,
-            favoritesOnly = favoritesOnly,
-            loadEdited = loadEdited,
-            monthsBack = limits.monthsBack,
-            yearsBack = limits.yearsBack,
-            periodDays = limits.periodDays,
-            // Not part of the query (the repository reads it), but a new exclusion set must reload.
-            excludedAlbumIds = limits.excludedAlbumIds,
-        )
-    }
+    private val feedPrefsFlow = preferences.observeFeedPrefs(source)
 
-    val uiState: StateFlow<AssetFeedUiState> = combine(loadState, feedPrefsFlow) { state, prefs ->
-        buildUiState(source, state, prefs, preferences.hostName)
+    val uiState: StateFlow<AssetFeedUiState> = combine(
+        loadState,
+        feedPrefsFlow,
+        // Only used to build thumbnail URLs: a change must repaint the grid, never refetch it.
+        preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
+    ) { state, prefs, loadEdited ->
+        buildUiState(source, state, prefs, preferences.hostName, loadEdited)
     }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -129,29 +103,9 @@ internal class AssetSourceController(
 
     fun currentAssets(): List<Asset> = loadState.value.assets
 
-    suspend fun loadMoreAssetsForSlider(): Pair<List<Asset>, Boolean> {
-        // A grid prefetch may be in flight; let it land before both read currentPage, otherwise the
-        // slideshow requests the same page again and one page is skipped.
-        loadJob?.join()
-        return pageLoadMutex.withLock {
-            val prefs = activePrefs
-            if (prefs == null || !loadState.value.hasMore) {
-                return@withLock emptyList<Asset>() to false
-            }
-            loadState.value = loadState.value.copy(isLoadingMore = true)
-            fetchPage(prefs, currentPage + 1).fold(
-                ifLeft = {
-                    loadState.value = loadState.value.copy(isLoadingMore = false, hasMore = false)
-                    emptyList<Asset>() to false
-                },
-                ifRight = { (incoming, hasMore) ->
-                    currentPage += 1
-                    val added = appendAssets(incoming, hasMore)
-                    added to (added.isNotEmpty() && hasMore)
-                },
-            )
-        }
-    }
+    /** The slideshow's own paging; shares the page counter and mutex with the grid. */
+    suspend fun loadMoreAssetsForSlider(): Pair<List<Asset>, Boolean> =
+        pageLoadMutex.withLock { loadNextPageLocked() }
 
     private fun nextSort(): PhotosOrder? {
         if (!source.supportsSort) return null
@@ -160,7 +114,9 @@ internal class AssetSourceController(
     }
 
     private fun loadFromStart(prefs: FeedPrefs) {
+        val requestedFor = ++generation
         loadJob?.cancel()
+        nextPageJob?.cancel()
         activePrefs = prefs
         currentPage = 1
         loadState.value = loadState.value.copy(
@@ -172,7 +128,9 @@ internal class AssetSourceController(
             errorMessage = null,
         )
         loadJob = scope.launch {
-            fetchPage(prefs, page = 1).fold(
+            val result = fetchPage(prefs, page = 1)
+            if (requestedFor != generation) return@launch
+            result.fold(
                 ifLeft = { error ->
                     loadState.value = loadState.value.copy(
                         assets = emptyList(),
@@ -192,25 +150,42 @@ internal class AssetSourceController(
     }
 
     private fun loadNextPage() {
-        loadJob = scope.launch {
-            pageLoadMutex.withLock { fetchNextPage() }
-        }
+        if (nextPageJob?.isActive == true) return
+        nextPageJob = scope.launch { pageLoadMutex.withLock { loadNextPageLocked() } }
     }
 
-    private suspend fun fetchNextPage() {
-        val prefs = activePrefs ?: return
+    /**
+     * Fetches and appends the page after [currentPage]. Callers hold [pageLoadMutex], so a reset
+     * cannot move the counter between reading it and appending the page.
+     */
+    private suspend fun loadNextPageLocked(): Pair<List<Asset>, Boolean> {
+        val prefs = activePrefs
         val current = loadState.value
-        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        if (prefs == null || !current.isReadyForNextPage) {
+            return emptyList<Asset>() to false
+        }
+        val requestedFor = generation
+        val page = currentPage + 1
         loadState.value = current.copy(isLoadingMore = true)
-        fetchPage(prefs, currentPage + 1).fold(
+        return fetchPage(prefs, page).fold(
             ifLeft = {
                 // The grid restarts its prefetch as soon as it sees hasMore with no load running,
                 // so a failed page must stop paging instead of retrying the same page forever.
-                loadState.value = loadState.value.copy(isLoadingMore = false, hasMore = false)
+                if (requestedFor == generation) {
+                    loadState.value = loadState.value.copy(isLoadingMore = false, hasMore = false)
+                }
+                emptyList<Asset>() to false
             },
             ifRight = { (incoming, hasMore) ->
-                currentPage += 1
-                appendAssets(incoming, hasMore)
+                if (requestedFor != generation) {
+                    // The query was replaced while this page was in flight: its assets belong to the
+                    // old feed and appending them would also move the counter past page one.
+                    emptyList<Asset>() to false
+                } else {
+                    currentPage = page
+                    val added = appendAssets(incoming, hasMore)
+                    added to (added.isNotEmpty() && hasMore)
+                }
             },
         )
     }
@@ -253,13 +228,14 @@ private fun buildUiState(
     state: FeedLoadState,
     prefs: FeedPrefs,
     hostName: String,
+    loadEdited: Boolean,
 ): AssetFeedUiState = AssetFeedUiState(
     source = source,
     dayGroups = AlbumDayGrouper.group(
         assets = state.assets,
         groupByDay = source.groupsByDay,
         thumbnailUrlFor = { asset ->
-            ApiUtil.getThumbnailUrl(hostName, asset.id, THUMBNAIL_FORMAT, prefs.loadEdited)
+            ApiUtil.getThumbnailUrl(hostName, asset.id, THUMBNAIL_FORMAT, loadEdited)
         },
     ),
     hasMore = state.hasMore,

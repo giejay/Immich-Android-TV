@@ -5,17 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.R
@@ -67,13 +71,22 @@ class AssetFeedScreenTest {
         isLoading = isLoading,
     )
 
-    @Test
-    fun photosFeedRendersGridDispatchesChipActionsAndMatchesBaseline() {
-        val actions = mutableListOf<AssetFeedAction>()
-        val slideshows = mutableListOf<Boolean>()
-        val opened = mutableListOf<String>()
-
+    /**
+     * Shows the feed inside the app shell, so a D-pad move can enter it from the nav rail the way a
+     * user does. Keyboard input mode is requested for the tests that press keys.
+     */
+    private fun showFeed(
+        state: () -> AssetFeedUiState,
+        keyboard: Boolean = true,
+        focusedAssetId: () -> String? = { null },
+        onFocusedAssetConsumed: () -> Unit = {},
+        onAction: (AssetFeedAction) -> Unit = {},
+        onPlaySlideshow: (Boolean) -> Unit = {},
+        onOpenAsset: (String) -> Unit = {},
+    ) {
+        lateinit var inputModeManager: InputModeManager
         composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
             ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
                 AppScaffold(
                     destinations = listOf(
@@ -86,14 +99,39 @@ class AssetFeedScreenTest {
                     onSelect = {},
                 ) {
                     AssetFeedScreen(
-                        state = photosState(),
-                        onAction = { actions.add(it) },
-                        onPlaySlideshow = { slideshows.add(it) },
-                        onOpenAsset = { opened.add(it) },
+                        state = state(),
+                        onAction = onAction,
+                        onPlaySlideshow = onPlaySlideshow,
+                        onOpenAsset = onOpenAsset,
+                        focusedAssetId = focusedAssetId(),
+                        onFocusedAssetConsumed = onFocusedAssetConsumed,
                     )
                 }
             }
         }
+        if (keyboard) composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+    }
+
+    private fun press(key: Key) {
+        composeRule.onRoot().performKeyInput { pressKey(key) }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun photosFeedRendersGridDispatchesChipActionsAndMatchesBaseline() {
+        val actions = mutableListOf<AssetFeedAction>()
+        val slideshows = mutableListOf<Boolean>()
+        val opened = mutableListOf<String>()
+
+        showFeed(
+            state = { photosState() },
+            keyboard = false,
+            onAction = { actions.add(it) },
+            onPlaySlideshow = { slideshows.add(it) },
+            onOpenAsset = { opened.add(it) },
+        )
+        // The screen no longer claims focus itself; a user who entered the feed sees Play focused.
+        composeRule.onNodeWithTag("asset_feed_play").performSemanticsAction(SemanticsActions.RequestFocus)
 
         composeRule.onNodeWithTag("asset_feed_PHOTOS").assertIsDisplayed()
         composeRule.onNodeWithText("Photos").assertIsDisplayed()
@@ -145,22 +183,10 @@ class AssetFeedScreenTest {
 
     @Test
     fun reloadingKeepsFocusOnTheChipThatTriggeredIt() {
-        lateinit var inputModeManager: InputModeManager
         var state by mutableStateOf(photosState())
 
-        composeRule.setContent {
-            inputModeManager = LocalInputModeManager.current
-            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
-                AssetFeedScreen(
-                    state = state,
-                    onAction = { },
-                    onPlaySlideshow = { },
-                    onOpenAsset = { },
-                )
-            }
-        }
+        showFeed(state = { state })
 
-        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
         composeRule.onNodeWithTag("asset_feed_sort_chip")
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.onNodeWithTag("asset_feed_sort_chip").assertIsFocused()
@@ -172,30 +198,40 @@ class AssetFeedScreenTest {
     }
 
     @Test
+    fun theFeedDoesNotTakeFocusFromTheNavRailWhenItOpens() {
+        showFeed(state = { photosState() }, keyboard = false)
+
+        // The nav rail owns focus while a section loads; grabbing it would make the next Center
+        // press start the slideshow instead of opening the selected section's neighbour.
+        composeRule.onNodeWithTag("asset_feed_play").assertIsNotFocused()
+    }
+
+    @Test
+    fun enteringTheFeedFromTheNavRailLandsOnThePlayButton() {
+        showFeed(state = { photosState() })
+        composeRule.onNodeWithTag("nav_item_${HomeSection.PHOTOS.name}")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag("nav_item_${HomeSection.PHOTOS.name}").assertIsFocused()
+
+        press(Key.DirectionRight)
+
+        composeRule.onNodeWithTag("asset_feed_play").assertIsFocused()
+    }
+
+    @Test
     fun returningFromTheSlideshowFocusesTheLastShownAsset() {
-        lateinit var inputModeManager: InputModeManager
         var consumed = false
         var focusedAssetId by mutableStateOf<String?>(null)
 
-        composeRule.setContent {
-            inputModeManager = LocalInputModeManager.current
-            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
-                AssetFeedScreen(
-                    state = photosState(),
-                    onAction = { },
-                    onPlaySlideshow = { },
-                    onOpenAsset = { },
-                    focusedAssetId = focusedAssetId,
-                    onFocusedAssetConsumed = {
-                        consumed = true
-                        focusedAssetId = null
-                    },
-                )
-            }
-        }
-
-        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
-        composeRule.onNodeWithTag("asset_feed_play").assertIsFocused()
+        showFeed(
+            state = { photosState() },
+            focusedAssetId = { focusedAssetId },
+            onFocusedAssetConsumed = {
+                consumed = true
+                focusedAssetId = null
+            },
+        )
+        composeRule.onNodeWithTag("asset_feed_play").performSemanticsAction(SemanticsActions.RequestFocus)
 
         // Returning from the slideshow hands the grid the asset that was on screen.
         composeRule.runOnIdle { focusedAssetId = "a5" }

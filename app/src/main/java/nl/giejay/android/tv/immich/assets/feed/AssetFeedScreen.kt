@@ -11,11 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,13 +42,9 @@ fun AssetFeedScreen(
     onFocusedAssetConsumed: () -> Unit = {},
 ) {
     val spacing = ImmichTheme.spacing
+    // D-pad entry starts at Play. The screen itself never asks for focus, so the nav rail keeps it
+    // while the feed loads and a reload leaves it on the chip that triggered it.
     val playRequester = remember { FocusRequester() }
-
-    InitialPlayFocus(
-        playRequester = playRequester,
-        isLoading = state.isLoading,
-        focusedAssetId = focusedAssetId,
-    )
 
     Box(
         modifier = modifier
@@ -87,28 +79,6 @@ fun AssetFeedScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-    }
-}
-
-/**
- * Claims focus for the play button once. Re-asking on every reload (or when a restored asset id is
- * consumed) would yank the D-pad off a chip and make the next Center press start the slideshow.
- */
-@Composable
-private fun InitialPlayFocus(
-    playRequester: FocusRequester,
-    isLoading: Boolean,
-    focusedAssetId: String?,
-) {
-    var focusPlaced by remember { mutableStateOf(false) }
-    LaunchedEffect(isLoading, focusedAssetId) {
-        if (focusedAssetId != null) {
-            focusPlaced = true
-            return@LaunchedEffect
-        }
-        if (focusPlaced || isLoading) return@LaunchedEffect
-        focusPlaced = true
-        runCatching { playRequester.requestFocus() }
     }
 }
 

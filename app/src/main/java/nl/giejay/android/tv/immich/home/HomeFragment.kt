@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -41,7 +42,6 @@ import nl.giejay.android.tv.immich.settings.SettingsHubNavigator
 import nl.giejay.android.tv.immich.settings.SettingsHubRoute
 import nl.giejay.android.tv.immich.settings.SettingsHubViewModel
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_SHOW_MEDIA_COUNT
 import nl.giejay.android.tv.immich.ui.shell.FocusPreservingHost
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -150,8 +150,11 @@ class HomeFragment : Fragment() {
                 )
             }
             HomeSection.PARTNERS.name -> PartnersRoute()
-            else -> ASSET_FEED_SECTION_IDS[sectionId]?.let { source -> AssetFeedRoute(source) }
-                ?: AndroidView(
+            // Keyed on the source: one feed's grid state, focus memory and page requesters must not
+            // carry over when the user switches to another feed in the same slot.
+            else -> ASSET_FEED_SECTION_IDS[sectionId]?.let { source ->
+                key(source) { AssetFeedRoute(source) }
+            } ?: AndroidView(
                     factory = ::createSectionHost,
                     update = { sectionHost.show(sectionId) },
                     modifier = Modifier.fillMaxSize(),
@@ -254,7 +257,9 @@ class HomeFragment : Fragment() {
         sliderLauncher.launch(
             assets = if (shuffle) assets.shuffled() else assets,
             startAssetId = startAssetId,
-            hideMediaCount = source != AssetFeedSource.PHOTOS || !appPreferences.get(SLIDER_SHOW_MEDIA_COUNT),
+            // The random-backed feeds are samples, so a count is meaningless there; the photos feed
+            // follows the Overlay Editor, which owns the media-count field.
+            hideMediaCount = source.isRandomBacked,
             loadMoreAssets = if (shuffle) null else ({ feedsViewModel.loadMoreAssetsForSlider(source) }),
             onAssetSelected = { assetId -> feedFocus[source] = assetId },
             navigate = {

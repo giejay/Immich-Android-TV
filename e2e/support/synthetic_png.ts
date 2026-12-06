@@ -37,7 +37,16 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, body, crc])
 }
 
-export function syntheticPhoto(seed: number): ArrayBuffer {
+let nextSeed = 0
+
+/**
+ * A fixture unique across the whole run. Immich de-duplicates uploads by checksum, so seeding the
+ * same bytes twice leaves a single asset behind; every call therefore gets its own solid colour.
+ */
+export function syntheticPhoto(): ArrayBuffer {
+  nextSeed += 1
+  const seed = nextSeed
+
   const header = Buffer.alloc(13)
   header.writeUInt32BE(SIZE, 0)
   header.writeUInt32BE(SIZE, 4)

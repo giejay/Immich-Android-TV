@@ -200,6 +200,11 @@ pin them.
 2. **Entering content returns to the item focused there last**, else its first item:
    `Modifier.focusMemory(firstItem)` (Bento home, Appearance), `PaneFocusState` where a pane also
    moves focus itself (settings prefs), and `FocusPreservingHost` for View-based section fragments.
+   Grids inside a lazy container target the entry item explicitly with
+   `Modifier.focusEntryTarget { firstItem }` (`AlbumsScreen`, `PeopleScreen`, the asset feeds), since
+   the lazy layout is a focus group of its own.
+   A content screen never requests focus on first composition: that would take the D-pad away from
+   the nav rail the moment the section opens.
    Don't use Compose's `focusRestorer` for this: in the shell it fell back to the nearest item on
    first entry. Both helpers redirect only D-pad entries; an explicit `requestFocus` keeps its target.
 3. **When content is replaced under the focused item** (drill-down, collapse), the ViewModel says

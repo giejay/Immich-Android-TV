@@ -140,4 +140,43 @@ class ImmichAssetFeedRepositoryTest {
         assertThat(server.takeRequest().path).isEqualTo("/api/search/random")
         assertThat(server.takeRequest().path).isEqualTo("/api/search/random")
     }
+
+    @Test
+    fun aFailedExcludedAlbumLookupIsNotCachedAsAnEmptySet() = runTest {
+        preferences.save(EXCLUDE_ASSETS_IN_ALBUM, setOf("album-1"))
+        server.enqueue(MockResponse().setResponseCode(500))
+
+        val failed = repository.loadFeed(query(AssetFeedSource.PHOTOS))
+        assertThat(failed.isLeft()).isTrue()
+        assertThat(server.requestCount).isEqualTo(1)
+
+        // Caching the failure as "nothing excluded" would silently show the album's assets; the
+        // next load must ask for the album again instead.
+        enqueueFixture("album_detail.json")
+        enqueueFixture("search_metadata.json")
+        enqueueFixture("search_metadata.json")
+
+        val retried = repository.loadFeed(query(AssetFeedSource.PHOTOS)).getOrNull()!!
+        assertThat(server.requestCount).isEqualTo(4)
+        assertThat(retried.assets).isEmpty()
+    }
+
+    @Test
+    fun theExcludedAlbumCacheIsKeyedByServer() = runTest {
+        preferences.save(EXCLUDE_ASSETS_IN_ALBUM, setOf("album-1"))
+        enqueueFixture("album_detail.json")
+        enqueueFixture("search_metadata.json")
+        enqueueFixture("search_metadata.json")
+        repository.loadFeed(query(AssetFeedSource.PHOTOS)).getOrNull()
+        assertThat(server.requestCount).isEqualTo(3)
+
+        // Signing in to another server must not reuse the previous server's exclusion set.
+        preferences.save(HOST_NAME, "http://other.example.com")
+        enqueueFixture("album_detail.json")
+        enqueueFixture("search_metadata.json")
+        enqueueFixture("search_metadata.json")
+        repository.loadFeed(query(AssetFeedSource.PHOTOS)).getOrNull()
+
+        assertThat(server.requestCount).isEqualTo(6)
+    }
 }

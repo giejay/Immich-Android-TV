@@ -1,4 +1,4 @@
-﻿package nl.giejay.android.tv.immich.settings
+package nl.giejay.android.tv.immich.settings
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi

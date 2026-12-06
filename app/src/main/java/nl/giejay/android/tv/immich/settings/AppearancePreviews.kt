@@ -1,4 +1,4 @@
-﻿package nl.giejay.android.tv.immich.settings
+package nl.giejay.android.tv.immich.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

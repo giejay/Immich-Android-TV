@@ -75,9 +75,6 @@
         <argument
             android:name="albumName"
             app:argType="string" />
-        <action
-            android:id="@+id/action_details_to_album_fragment"
-            app:destination="@id/albumFragment" />
     </fragment>
 
     <fragment
@@ -90,9 +87,6 @@
         <argument
             android:name="personName"
             app:argType="string" />
-        <action
-            android:id="@+id/action_details_to_person_fragment"
-            app:destination="@id/peopleFragment" />
     </fragment>
 
     <!-- A partner's timeline: the regular Timeline, standalone and filtered to that user -->
@@ -234,9 +228,6 @@
         <action
             android:id="@+id/action_homeFragment_to_partnerTimelineFragment"
             app:destination="@id/partnerTimelineFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_photo_slider"
-            app:destination="@id/photoSlider" />
         <action
             android:id="@+id/action_home_to_donate"
             app:destination="@id/donateFragment" />

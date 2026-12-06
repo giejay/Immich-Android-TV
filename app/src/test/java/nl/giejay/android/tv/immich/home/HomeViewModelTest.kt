@@ -1,4 +1,4 @@
-﻿package nl.giejay.android.tv.immich.home
+package nl.giejay.android.tv.immich.home
 
 import arrow.core.Either
 import com.google.common.truth.Truth.assertThat

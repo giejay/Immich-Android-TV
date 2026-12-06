@@ -127,7 +127,7 @@ export async function seedAlbumWithPhotos(
 
   for (let i = 0; i < count; i += 1) {
     const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
-    const bytes = syntheticPhoto(i + 1)
+    const bytes = syntheticPhoto()
     const form = new FormData()
     form.append('deviceAssetId', `e2e-${Date.now()}-${i}`)
     form.append('deviceId', 'e2e-device')
@@ -169,7 +169,7 @@ export async function seedPersonWithPhotos(
 
   for (let i = 0; i < count; i += 1) {
     const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
-    const bytes = syntheticPhoto(i + 1)
+    const bytes = syntheticPhoto()
     const form = new FormData()
     form.append('deviceAssetId', `e2e-person-${person.id}-${i}`)
     form.append('deviceId', 'e2e-device')
@@ -210,7 +210,7 @@ export async function seedLoosePhotos(
 
   for (let i = 0; i < count; i += 1) {
     const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
-    const bytes = syntheticPhoto(i + 1)
+    const bytes = syntheticPhoto()
     const form = new FormData()
     form.append('deviceAssetId', `e2e-loose-${Date.now()}-${i}`)
     form.append('deviceId', 'e2e-device')

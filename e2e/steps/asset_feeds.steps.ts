@@ -1,5 +1,5 @@
 import { Given, Then, When } from '@cucumber/cucumber'
-import { byTag, byTagMatching, dpadSelect, firstMatch, waitForGone, waitForVisible } from '@giejay/android-e2e-runner/ui'
+import { byTag, byTagMatching, dpadSelect, firstMatch, moveFocusTo, waitForGone, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import { immichUrl, seedLoosePhotos } from '../support/immich.js'
 import type { ImmichWorld } from '../support/world.js'
 
@@ -25,6 +25,10 @@ When('I open the {string} feed from the navigation rail', async (section: string
 
 Then('{string} is not visible', async (tag: string) => {
   await waitForGone(byTag(tag), 10_000)
+})
+
+When('I focus the first asset in the feed', async () => {
+  await moveFocusTo(firstMatch(byTagMatching('asset_tile_.*')))
 })
 
 When('I open the first asset in the feed', async () => {
