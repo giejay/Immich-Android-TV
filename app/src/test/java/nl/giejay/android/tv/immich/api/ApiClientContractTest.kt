@@ -61,8 +61,11 @@ class ApiClientContractTest {
         assertThat(albums).hasSize(2)
         assertThat(albums!![0].albumName).isEqualTo("Summer in Italy")
         assertThat(albums[0].assetCount).isEqualTo(2)
+        assertThat(albums[0].shared).isTrue()
+        assertThat(albums[0].startDate).isNotNull()
         assertThat(albums[1].albumThumbnailAssetId).isNull()
         assertThat(albums[1].endDate).isNull()
+        assertThat(albums[1].shared).isFalse()
     }
 
     @Test

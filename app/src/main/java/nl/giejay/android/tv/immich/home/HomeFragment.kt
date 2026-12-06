@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.album.AlbumsScreen
+import nl.giejay.android.tv.immich.album.AlbumsViewModel
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.settings.AppearanceViewModel
 import nl.giejay.android.tv.immich.settings.SettingsCategory
@@ -54,6 +57,7 @@ class HomeFragment : Fragment() {
     private val viewModel: HomeViewModel by viewModels()
     private val appearanceViewModel: AppearanceViewModel by viewModels()
     private val settingsViewModel: SettingsHubViewModel by viewModels()
+    private val albumsViewModel: AlbumsViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
     private val sectionHost by lazy(LazyThreadSafetyMode.NONE) { SectionFragmentHost(childFragmentManager) }
@@ -84,7 +88,8 @@ class HomeFragment : Fragment() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.selectedDestinationId) {
                     if (state.selectedDestinationId == HOME_OVERVIEW_ID ||
-                        state.selectedDestinationId == HomeSection.SETTINGS.name
+                        state.selectedDestinationId == HomeSection.SETTINGS.name ||
+                        state.selectedDestinationId == HomeSection.ALBUMS.name
                     ) {
                         sectionHost.clear()
                     }
@@ -96,23 +101,7 @@ class HomeFragment : Fragment() {
                             onSelectDestination = viewModel::selectDestination,
                             onHomeAction = ::handleHomeAction,
                             onRetry = viewModel::refresh,
-                            sectionContent = { sectionId ->
-                                if (sectionId == HomeSection.SETTINGS.name) {
-                                    SettingsHubRoute(
-                                        settingsViewModel = settingsViewModel,
-                                        appearanceViewModel = appearanceViewModel,
-                                        navigator = remember {
-                                            SettingsHubNavigator(requireContext(), findNavController())
-                                        },
-                                    )
-                                } else {
-                                    AndroidView(
-                                        factory = ::createSectionHost,
-                                        update = { sectionHost.show(sectionId) },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            },
+                            sectionContent = { sectionId -> SectionContent(sectionId) },
                         )
                     }
                 }
@@ -121,6 +110,34 @@ class HomeFragment : Fragment() {
         root.addView(classicContainer, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         root.addView(composeView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         return root
+    }
+
+    @Composable
+    private fun SectionContent(sectionId: String) {
+        when (sectionId) {
+            HomeSection.SETTINGS.name -> SettingsHubRoute(
+                settingsViewModel = settingsViewModel,
+                appearanceViewModel = appearanceViewModel,
+                navigator = remember { SettingsHubNavigator(requireContext(), findNavController()) },
+            )
+            HomeSection.ALBUMS.name -> {
+                val albumsState by albumsViewModel.uiState.collectAsStateWithLifecycle()
+                AlbumsScreen(
+                    state = albumsState,
+                    onAction = albumsViewModel::onAction,
+                    onOpenAlbum = { albumId, albumTitle ->
+                        findNavController().navigate(
+                            HomeFragmentDirections.actionHomeFragmentToAlbumDetailsFragment(albumId, albumTitle),
+                        )
+                    },
+                )
+            }
+            else -> AndroidView(
+                factory = ::createSectionHost,
+                update = { sectionHost.show(sectionId) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 
     override fun onDestroyView() {

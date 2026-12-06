@@ -1,0 +1,140 @@
+package nl.giejay.android.tv.immich.album
+
+import arrow.core.Either
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import nl.giejay.android.tv.immich.api.model.Album
+import nl.giejay.android.tv.immich.api.model.AlbumOwner
+import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
+import nl.giejay.android.tv.immich.shared.prefs.ALBUMS_SORTING
+import nl.giejay.android.tv.immich.shared.prefs.AlbumsOrder
+import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
+import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
+import org.junit.Rule
+import org.junit.Test
+import java.util.Date
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AlbumsViewModelTest {
+
+    @get:Rule
+    val coroutinesRule = CoroutinesTestRule()
+
+    private class FakeAlbumRepository(
+        var nextResult: Either<String, List<Album>>,
+    ) : AlbumRepository {
+        override suspend fun loadAlbums(): Either<String, List<Album>> = nextResult
+    }
+
+    private fun sampleAlbums(): List<Album> = listOf(
+        Album(
+            id = "a1",
+            albumName = "Zebra Safari",
+            albumThumbnailAssetId = "thumb-1",
+            updatedAt = Date(1_000),
+            endDate = Date(1_000),
+            assetCount = 10,
+            shared = false,
+        ),
+        Album(
+            id = "a2",
+            albumName = "Alps Trip",
+            albumThumbnailAssetId = "thumb-2",
+            updatedAt = Date(3_000),
+            endDate = Date(3_000),
+            assetCount = 50,
+            shared = true,
+            owner = AlbumOwner(id = "u2", name = "Sasha"),
+        ),
+        Album(
+            id = "a3",
+            albumName = "City Walk",
+            albumThumbnailAssetId = "thumb-3",
+            updatedAt = Date(2_000),
+            endDate = Date(2_000),
+            assetCount = 25,
+            shared = false,
+        ),
+    )
+
+    @Test
+    fun loadsAlbumsAppliesSortAndFilterAndBuildsThumbnailUrls() = runTest {
+        val prefs = FakeAppPreferences(
+            mapOf(
+                HOST_NAME.key() to "https://photos.example.com",
+                SLIDER_LOAD_EDITED_PHOTO.key() to true,
+            ),
+        )
+        val repo = FakeAlbumRepository(Either.Right(sampleAlbums()))
+        val viewModel = AlbumsViewModel(repo, prefs)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        val initial = viewModel.uiState.value
+        assertThat(initial.isLoading).isFalse()
+        assertThat(initial.totalCount).isEqualTo(3)
+        assertThat(initial.ownedCount).isEqualTo(2)
+        assertThat(initial.sharedCount).isEqualTo(1)
+        // Default sort is LAST_UPDATED (endDate descending): a2 (3000), a3 (2000), a1 (1000)
+        assertThat(initial.items.map { it.card.id }).containsExactly("a2", "a3", "a1").inOrder()
+        assertThat(initial.items.first().card.thumbnailUrl)
+            .isEqualTo("https://photos.example.com/api/assets/thumb-2/thumbnail?size=thumbnail&edited=true")
+        assertThat(initial.items.first().ownerName).isEqualTo("Sasha")
+
+        viewModel.onAction(AlbumsAction.SelectFilter(AlbumFilter.SHARED))
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a2")
+
+        viewModel.onAction(AlbumsAction.SelectFilter(AlbumFilter.OWNED))
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a3", "a1").inOrder()
+
+        viewModel.onAction(AlbumsAction.SelectSort(AlbumsOrder.ALPHABETICALLY_A_Z))
+        assertThat(prefs.get(ALBUMS_SORTING)).isEqualTo(AlbumsOrder.ALPHABETICALLY_A_Z)
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a3", "a1").inOrder()
+    }
+
+    @Test
+    fun pickerModeSortsSelectedAlbumsFirstAndPersistsToggle() = runTest {
+        val prefs = FakeAppPreferences(mapOf(SCREENSAVER_ALBUMS.key() to setOf("a1")))
+        val repo = FakeAlbumRepository(Either.Right(sampleAlbums()))
+        val viewModel = AlbumsViewModel(repo, prefs)
+        viewModel.configureSelection(SelectionType.SET_SCREENSAVER)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.selectedCount).isEqualTo(1)
+        assertThat(viewModel.uiState.value.items.first().card.id).isEqualTo("a1")
+        assertThat(viewModel.uiState.value.items.first().card.selected).isTrue()
+
+        val added = viewModel.toggleSelection("a3")
+        assertThat(added).isTrue()
+        assertThat(prefs.get(SCREENSAVER_ALBUMS)).containsExactly("a1", "a3")
+        assertThat(viewModel.uiState.value.selectedCount).isEqualTo(2)
+
+        val removed = viewModel.toggleSelection("a1")
+        assertThat(removed).isFalse()
+        assertThat(prefs.get(SCREENSAVER_ALBUMS)).containsExactly("a3")
+    }
+
+    @Test
+    fun surfacesErrorAndRecoversOnRefresh() = runTest {
+        val prefs = FakeAppPreferences()
+        val repo = FakeAlbumRepository(Either.Left("Network error"))
+        val viewModel = AlbumsViewModel(repo, prefs)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo("Network error")
+
+        repo.nextResult = Either.Right(sampleAlbums())
+        viewModel.onAction(AlbumsAction.Refresh)
+
+        assertThat(viewModel.uiState.value.errorMessage).isNull()
+        assertThat(viewModel.uiState.value.totalCount).isEqualTo(3)
+    }
+}
