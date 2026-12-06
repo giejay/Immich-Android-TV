@@ -1,0 +1,189 @@
+package nl.giejay.android.tv.immich.people.assets
+
+import arrow.core.Either
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.AssetExifInfo
+import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
+import nl.giejay.android.tv.immich.people.PeoplePage
+import nl.giejay.android.tv.immich.people.PeopleRepository
+import nl.giejay.android.tv.immich.people.PersonAssetPage
+import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
+import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
+import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
+import org.junit.Rule
+import org.junit.Test
+import java.util.Date
+import java.util.UUID
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PersonAssetsViewModelTest {
+
+    @get:Rule
+    val coroutinesRule = CoroutinesTestRule()
+
+    private val personId = UUID.fromString("00000000-0000-0000-0000-000000000001")
+
+    private class FakePeopleRepository(
+        var pages: Map<Int, PersonAssetPage>,
+    ) : PeopleRepository {
+        val loadedOrders = mutableListOf<PhotosOrder>()
+        val loadedTypes = mutableListOf<ContentType>()
+        val loadedFavorites = mutableListOf<Boolean>()
+
+        override suspend fun loadPeople(withHidden: Boolean): Either<String, PeoplePage> =
+            Either.Right(PeoplePage(emptyList(), 0))
+
+        override suspend fun loadPersonAssets(
+            personId: UUID,
+            page: Int,
+            pageCount: Int,
+            order: PhotosOrder,
+            contentType: ContentType,
+            favoritesOnly: Boolean,
+        ): Either<String, PersonAssetPage> {
+            loadedOrders += order
+            loadedTypes += contentType
+            loadedFavorites += favoritesOnly
+            return Either.Right(pages[page] ?: PersonAssetPage(emptyList(), false))
+        }
+    }
+
+    private fun image(id: String, date: Date) =
+        Asset(id = id, type = "IMAGE", fileCreatedAt = date)
+
+    @Test
+    fun loadsPersonAssetsBuildsDayGroupsMetadataAndAvatarUrl() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val sameDay = Date(1_000_000)
+        val repo = FakePeopleRepository(
+            mapOf(
+                1 to PersonAssetPage(
+                    assets = listOf(
+                        Asset(
+                            id = "a1",
+                            type = "IMAGE",
+                            exifInfo = AssetExifInfo(
+                                city = "Amsterdam",
+                                country = "Netherlands",
+                                dateTimeOriginal = sameDay,
+                            ),
+                        ),
+                        Asset(id = "a2", type = "VIDEO", fileModifiedAt = sameDay),
+                    ),
+                    hasMore = false,
+                ),
+            ),
+        )
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+        viewModel.initialize(personId.toString(), "Zoe")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        val state = viewModel.uiState.value
+        assertThat(state.isLoading).isFalse()
+        assertThat(state.personName).isEqualTo("Zoe")
+        assertThat(state.avatarUrl).isEqualTo("https://photos.example.com/api/people/$personId/thumbnail")
+        assertThat(state.photoCount).isEqualTo(1)
+        assertThat(state.videoCount).isEqualTo(1)
+        assertThat(state.dayGroups).hasSize(1)
+        assertThat(state.locationLabel).isEqualTo("Amsterdam, Netherlands")
+        assertThat(state.dateRangeLabel).isNotNull()
+        assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1", "a2")
+    }
+
+    @Test
+    fun cyclesSortContentTypeAndFavoritesInMemory() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakePeopleRepository(
+            mapOf(1 to PersonAssetPage(listOf(image("a1", Date(1_000_000))), hasMore = false)),
+        )
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+        viewModel.initialize(personId.toString(), "Zoe")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.sortOrder).isEqualTo(PhotosOrder.NEWEST_OLDEST)
+
+        viewModel.onAction(PersonAssetsAction.CycleSort)
+        assertThat(viewModel.uiState.value.sortOrder).isEqualTo(PhotosOrder.OLDEST_NEWEST)
+
+        viewModel.onAction(PersonAssetsAction.CycleSort)
+        assertThat(viewModel.uiState.value.sortOrder).isEqualTo(PhotosOrder.RANDOM)
+        assertThat(viewModel.uiState.value.dayGroups.map { it.key }).containsExactly("all")
+
+        viewModel.onAction(PersonAssetsAction.CycleContentType)
+        assertThat(viewModel.uiState.value.contentType).isEqualTo(ContentType.IMAGE)
+
+        viewModel.onAction(PersonAssetsAction.CycleContentType)
+        assertThat(viewModel.uiState.value.contentType).isEqualTo(ContentType.VIDEO)
+
+        viewModel.onAction(PersonAssetsAction.ToggleFavoritesOnly)
+        assertThat(viewModel.uiState.value.favoritesOnly).isTrue()
+        assertThat(repo.loadedFavorites.last()).isTrue()
+    }
+
+    @Test
+    fun togglesUseInScreensaverPersistsToScreensaverPeople() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakePeopleRepository(emptyMap())
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+        viewModel.initialize(personId.toString(), "Zoe")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.isScreensaverPerson).isFalse()
+
+        viewModel.onAction(PersonAssetsAction.ToggleUseInScreensaver)
+        assertThat(viewModel.uiState.value.isScreensaverPerson).isTrue()
+        assertThat(prefs.get(SCREENSAVER_PEOPLE)).containsExactly(personId.toString())
+
+        viewModel.onAction(PersonAssetsAction.ToggleUseInScreensaver)
+        assertThat(viewModel.uiState.value.isScreensaverPerson).isFalse()
+        assertThat(prefs.get(SCREENSAVER_PEOPLE)).isEmpty()
+    }
+
+    @Test
+    fun loadsMorePagesDeduplicatingAssetsAndSupportsSliderLoadMore() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakePeopleRepository(
+            mapOf(
+                1 to PersonAssetPage(
+                    listOf(image("a1", Date(1_000_000)), image("a2", Date(1_000_000))),
+                    hasMore = true,
+                ),
+                2 to PersonAssetPage(
+                    listOf(image("a2", Date(1_000_000)), image("a3", Date(2_000_000))),
+                    hasMore = true,
+                ),
+                3 to PersonAssetPage(
+                    listOf(image("a3", Date(2_000_000)), image("a4", Date(3_000_000))),
+                    hasMore = false,
+                ),
+            ),
+        )
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+        viewModel.initialize(personId.toString(), "Zoe")
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1", "a2")
+        assertThat(viewModel.uiState.value.hasMore).isTrue()
+
+        viewModel.onAction(PersonAssetsAction.LoadMore)
+        assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1", "a2", "a3")
+        assertThat(viewModel.uiState.value.hasMore).isTrue()
+
+        val (added, hasMoreAfter) = viewModel.loadMoreAssetsForSlider()
+        assertThat(added.map { it.id }).containsExactly("a4")
+        assertThat(hasMoreAfter).isFalse()
+        assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1", "a2", "a3", "a4")
+    }
+}

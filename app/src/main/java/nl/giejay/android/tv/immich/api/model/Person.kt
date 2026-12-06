@@ -10,6 +10,8 @@ data class Person(
     @Serializable(with = UuidSerializer::class)
     val id: UUID,
     val thumbnailPath: String = "",
+    val isHidden: Boolean = false,
+    val birthDate: String? = null,
 )
 
 @Serializable
@@ -17,4 +19,5 @@ data class PeopleResponse(
     val total: Int = 0,
     val hasNextPage: Boolean = false,
     val people: List<Person> = emptyList(),
+    val hidden: Int = 0,
 )

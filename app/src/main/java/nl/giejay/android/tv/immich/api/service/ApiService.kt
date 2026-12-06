@@ -36,7 +36,7 @@ interface ApiService {
     suspend fun getAsset(@Path("id") id: String): Response<Asset>
 
     @GET("people")
-    suspend fun listPeople(): Response<PeopleResponse>
+    suspend fun listPeople(@Query("withHidden") withHidden: Boolean? = null): Response<PeopleResponse>
 
     @PUT("assets/{id}")
     suspend fun updateAsset(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>

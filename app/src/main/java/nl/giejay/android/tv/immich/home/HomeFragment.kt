@@ -32,6 +32,8 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.album.AlbumsScreen
 import nl.giejay.android.tv.immich.album.AlbumsViewModel
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.people.PeopleScreen
+import nl.giejay.android.tv.immich.people.PeopleViewModel
 import nl.giejay.android.tv.immich.settings.AppearanceViewModel
 import nl.giejay.android.tv.immich.settings.SettingsCategory
 import nl.giejay.android.tv.immich.settings.SettingsHubAction
@@ -51,6 +53,13 @@ import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
 
 private const val CLASSIC_HOME_TAG = "classic_home"
 
+private val COMPOSE_SECTION_IDS = setOf(
+    HOME_OVERVIEW_ID,
+    HomeSection.SETTINGS.name,
+    HomeSection.ALBUMS.name,
+    HomeSection.PEOPLE.name,
+)
+
 @AndroidEntryPoint
 class HomeFragment : Fragment() {
 
@@ -58,6 +67,7 @@ class HomeFragment : Fragment() {
     private val appearanceViewModel: AppearanceViewModel by viewModels()
     private val settingsViewModel: SettingsHubViewModel by viewModels()
     private val albumsViewModel: AlbumsViewModel by viewModels()
+    private val peopleViewModel: PeopleViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
     private val sectionHost by lazy(LazyThreadSafetyMode.NONE) { SectionFragmentHost(childFragmentManager) }
@@ -87,10 +97,7 @@ class HomeFragment : Fragment() {
             setContent {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.selectedDestinationId) {
-                    if (state.selectedDestinationId == HOME_OVERVIEW_ID ||
-                        state.selectedDestinationId == HomeSection.SETTINGS.name ||
-                        state.selectedDestinationId == HomeSection.ALBUMS.name
-                    ) {
+                    if (state.selectedDestinationId in COMPOSE_SECTION_IDS) {
                         sectionHost.clear()
                     }
                 }
@@ -128,6 +135,18 @@ class HomeFragment : Fragment() {
                     onOpenAlbum = { albumId, albumTitle ->
                         findNavController().navigate(
                             HomeFragmentDirections.actionHomeFragmentToAlbumDetailsFragment(albumId, albumTitle),
+                        )
+                    },
+                )
+            }
+            HomeSection.PEOPLE.name -> {
+                val peopleState by peopleViewModel.uiState.collectAsStateWithLifecycle()
+                PeopleScreen(
+                    state = peopleState,
+                    onAction = peopleViewModel::onAction,
+                    onOpenPerson = { personId, personName ->
+                        findNavController().navigate(
+                            HomeFragmentDirections.actionHomeFragmentToPersonAssetsFragment(personId, personName),
                         )
                     },
                 )

@@ -96,6 +96,7 @@ object DefaultThemeComponents : ThemeComponents {
         model: PersonModel,
         onClick: () -> Unit,
         modifier: Modifier,
+        onFocus: () -> Unit,
     ) {
         val colors = ImmichTheme.colors
         val spacing = ImmichTheme.spacing
@@ -104,20 +105,14 @@ object DefaultThemeComponents : ThemeComponents {
                 .tvSelectable(
                     shape = ImmichTheme.shapes.card,
                     selected = model.selected,
+                    onFocusChanged = { if (it) onFocus() },
                     onClick = onClick,
                 )
                 .background(focusContainerColor(model.selected))
                 .padding(spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ImmichAsyncImage(
-                url = model.thumbnailUrl,
-                contentDescription = model.name,
-                fallbackLabel = model.name,
-                modifier = Modifier
-                    .size(AVATAR_SIZE_DP.dp)
-                    .clip(CircleShape),
-            )
+            PersonAvatarImage(model)
             Spacer(modifier = Modifier.height(spacing.xs))
             Text(
                 text = model.name,
@@ -126,6 +121,15 @@ object DefaultThemeComponents : ThemeComponents {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (!model.subtitle.isNullOrBlank()) {
+                Text(
+                    text = model.subtitle.orEmpty(),
+                    style = ImmichTheme.typography.caption,
+                    color = colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 
@@ -159,6 +163,43 @@ object DefaultThemeComponents : ThemeComponents {
                 modifier = Modifier.size(NAV_ICON_SIZE_DP.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun PersonAvatarImage(model: PersonModel) {
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+    if (model.selected) {
+        Box {
+            ImmichAsyncImage(
+                url = model.thumbnailUrl,
+                contentDescription = model.name,
+                fallbackLabel = model.name,
+                modifier = Modifier
+                    .size(AVATAR_SIZE_DP.dp)
+                    .clip(CircleShape),
+            )
+            Text(
+                text = "✓",
+                style = ImmichTheme.typography.caption,
+                color = colors.onAccent,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(colors.accent)
+                    .padding(horizontal = spacing.xxs, vertical = spacing.xxs),
+            )
+        }
+    } else {
+        ImmichAsyncImage(
+            url = model.thumbnailUrl,
+            contentDescription = model.name,
+            fallbackLabel = model.name,
+            modifier = Modifier
+                .size(AVATAR_SIZE_DP.dp)
+                .clip(CircleShape),
+        )
     }
 }
 

@@ -89,6 +89,11 @@ export async function ensureAdminAndApiKey(baseUrl = immichUrl()): Promise<strin
 
 export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string): Promise<void> {
   const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const people = await api<{ people?: Array<{ id: string }> }>(baseUrl, 'GET', '/people?withHidden=true', undefined, key)
+  const personIds = people.people?.map((person) => person.id) ?? []
+  if (personIds.length > 0) {
+    await api(baseUrl, 'DELETE', '/people', { ids: personIds }, key)
+  }
   const albums = await api<Array<{ id: string }>>(baseUrl, 'GET', '/albums', undefined, key)
   for (const album of albums) {
     await api(baseUrl, 'DELETE', `/albums/${album.id}`, undefined, key)
@@ -104,7 +109,7 @@ export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string)
   if (ids.length > 0) {
     await api(baseUrl, 'DELETE', '/assets', { force: true, ids }, key)
   }
-  log(`reset Immich library (${albums.length} albums, ${ids.length} assets removed)`)
+  log(`reset Immich library (${personIds.length} people, ${albums.length} albums, ${ids.length} assets removed)`)
 }
 
 export interface SeededAlbum {
@@ -146,4 +151,49 @@ export async function seedAlbumWithPhotos(
   )
   log(`seeded album "${albumName}" (${assetIds.length} photos)`)
   return { id: album.id, name: album.albumName, assetIds }
+}
+
+export interface SeededPerson {
+  id: string
+  name: string
+  assetIds: string[]
+}
+
+export async function seedPersonWithPhotos(
+  personName: string,
+  count: number,
+  baseUrl = immichUrl(),
+  apiKey?: string,
+): Promise<SeededPerson> {
+  const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const person = await api<{ id: string; name: string }>(baseUrl, 'POST', '/people', { name: personName }, key)
+  const assetIds: string[] = []
+  const now = new Date()
+
+  for (let i = 0; i < count; i += 1) {
+    const timestamp = new Date(now.getTime() - i * 60_000).toISOString()
+    const bytes = Buffer.from(SYNTHETIC_PNG_BASE64, 'base64')
+    const form = new FormData()
+    form.append('deviceAssetId', `e2e-person-${Date.now()}-${i}`)
+    form.append('deviceId', 'e2e-device')
+    form.append('fileCreatedAt', timestamp)
+    form.append('fileModifiedAt', timestamp)
+    form.append('assetData', new Blob([bytes], { type: 'image/png' }), `person-${i + 1}.png`)
+
+    const uploaded = await api<{ id: string }>(baseUrl, 'POST', '/assets', form, key)
+    assetIds.push(uploaded.id)
+  }
+
+  for (const assetId of assetIds) {
+    await api(
+      baseUrl,
+      'POST',
+      '/faces',
+      { assetId, personId: person.id, x: 0, y: 0, width: 1, height: 1, imageWidth: 1, imageHeight: 1 },
+      key,
+    )
+  }
+
+  log(`seeded person "${personName}" (${assetIds.length} photos)`)
+  return { id: person.id, name: person.name, assetIds }
 }

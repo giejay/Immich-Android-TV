@@ -11,6 +11,7 @@ import nl.giejay.android.tv.immich.api.model.Folder
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
+import nl.giejay.android.tv.immich.api.model.PeopleResponse
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.UpdateAssetRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
@@ -141,8 +142,12 @@ class ApiClient(private val config: ApiClientConfig) {
         return executeAPICall(200) { service.getAlbum(albumId) }
     }
 
-    suspend fun listPeople():Either<String, List<Person>> {
+    suspend fun listPeople(): Either<String, List<Person>> {
         return executeAPICall(200) { service.listPeople() }.map { response -> response.people.filter { !it.name.isNullOrBlank() } }
+    }
+
+    suspend fun listPeopleResponse(withHidden: Boolean? = null): Either<String, PeopleResponse> {
+        return executeAPICall(200) { service.listPeople(withHidden) }
     }
 
     /** Users who share their library with the signed-in user, sorted by name. */

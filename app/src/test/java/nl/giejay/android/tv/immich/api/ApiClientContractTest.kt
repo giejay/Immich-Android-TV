@@ -140,6 +140,24 @@ class ApiClientContractTest {
     }
 
     @Test
+    fun listPeopleResponseParsesHiddenFieldsWhenRequested() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("people_with_hidden.json")))
+
+        val response = client.listPeopleResponse(withHidden = true).getOrNull()!!
+
+        assertThat(server.takeRequest().path).isEqualTo("/api/people?withHidden=true")
+
+        assertThat(response.total).isEqualTo(4)
+        assertThat(response.hidden).isEqualTo(1)
+        assertThat(response.people).hasSize(4)
+        assertThat(response.people[0].birthDate).isEqualTo("1985-03-12")
+        assertThat(response.people.first { it.name.isNullOrBlank() }.id)
+            .isEqualTo(UUID.fromString("22222222-2222-2222-2222-222222222222"))
+        assertThat(response.people.last().isHidden).isTrue()
+        assertThat(response.people.last().name).isEqualTo("Hidden Person")
+    }
+
+    @Test
     fun timelineBucketsAndBucketAssetsUnzipV3StructOfArrays() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("time_buckets.json")))
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("time_bucket_assets.json")))

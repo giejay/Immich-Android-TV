@@ -35,6 +35,7 @@ data class PersonModel(
     val name: String,
     val thumbnailUrl: String? = null,
     val selected: Boolean = false,
+    val subtitle: String? = null,
 )
 
 @Immutable
@@ -74,6 +75,7 @@ interface ThemeComponents {
         model: PersonModel,
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
+        onFocus: () -> Unit = {},
     )
 
     @Composable
