@@ -391,6 +391,15 @@
     <string name="albums_empty">No albums match this filter</string>
     <string name="albums_error_title">Could not load albums</string>
     <string name="albums_picker_subtitle">Select albums · %1$d selected</string>
+    <string name="album_play_slideshow">Play slideshow</string>
+    <string name="album_shuffle">Shuffle</string>
+    <string name="album_use_as_screensaver">Use as screensaver</string>
+    <string name="album_screensaver_active">In screensaver</string>
+    <string name="album_favorites_chip">Favorites</string>
+    <string name="album_photos_count">%1$d photos</string>
+    <string name="album_videos_count">%1$d videos</string>
+    <string name="album_details_empty">No photos or videos match this filter</string>
+    <string name="album_details_error_title">Could not load album</string>
     <string name="settings_category_server">Server &amp; account</string>
     <string name="settings_selected_count">%1$d selected</string>
     <string name="settings_category_appearance">Appearance &amp; home</string>

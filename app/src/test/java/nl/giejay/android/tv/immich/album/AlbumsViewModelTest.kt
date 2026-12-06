@@ -9,11 +9,14 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.AlbumOwner
+import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
 import nl.giejay.android.tv.immich.shared.prefs.ALBUMS_SORTING
 import nl.giejay.android.tv.immich.shared.prefs.AlbumsOrder
+import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
+import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import org.junit.Rule
@@ -30,6 +33,28 @@ class AlbumsViewModelTest {
         var nextResult: Either<String, List<Album>>,
     ) : AlbumRepository {
         override suspend fun loadAlbums(): Either<String, List<Album>> = nextResult
+        override suspend fun loadAlbum(albumId: String): Either<String, Album> = Either.Left("unused")
+        override suspend fun loadAlbumAssets(
+            albumId: String,
+            albumName: String,
+            page: Int,
+            pageCount: Int,
+            order: PhotosOrder,
+            contentType: ContentType,
+            favoritesOnly: Boolean,
+        ): Either<String, AlbumAssetPage> = Either.Right(AlbumAssetPage(emptyList(), false))
+        override suspend fun loadRandomAlbumAssets(
+            albumId: String,
+            albumName: String,
+            pageCount: Int,
+            contentType: ContentType,
+        ): Either<String, List<Asset>> = Either.Right(emptyList())
+        override suspend fun loadAllAlbumAssets(
+            albumId: String,
+            albumName: String,
+            contentType: ContentType,
+            favoritesOnly: Boolean,
+        ): Either<String, List<Asset>> = Either.Right(emptyList())
     }
 
     private fun sampleAlbums(): List<Album> = listOf(
