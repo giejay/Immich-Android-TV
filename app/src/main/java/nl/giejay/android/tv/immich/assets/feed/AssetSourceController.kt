@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.assets.feed
 
 import arrow.core.Either
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,7 +104,10 @@ internal class AssetSourceController(
 
     fun currentAssets(): List<Asset> = loadState.value.assets
 
-    /** The slideshow's own paging; shares the page counter and mutex with the grid. */
+    /**
+     * The slideshow's own paging; shares the page counter and mutex with the grid. Callers run on
+     * the controller's dispatcher (see [AssetFeedsViewModel.loadMoreAssetsForSlider]).
+     */
     suspend fun loadMoreAssetsForSlider(): Pair<List<Asset>, Boolean> =
         pageLoadMutex.withLock { loadNextPageLocked() }
 
@@ -167,7 +171,17 @@ internal class AssetSourceController(
         val requestedFor = generation
         val page = currentPage + 1
         loadState.value = current.copy(isLoadingMore = true)
-        return fetchPage(prefs, page).fold(
+        val fetched = try {
+            fetchPage(prefs, page)
+        } catch (cancelled: CancellationException) {
+            // Leaving the slideshow cancels the page it asked for. The flag has to be cleared here:
+            // nobody else does it, and a stuck "loading more" stops the grid from paging at all.
+            if (requestedFor == generation) {
+                loadState.value = loadState.value.copy(isLoadingMore = false)
+            }
+            throw cancelled
+        }
+        return fetched.fold(
             ifLeft = {
                 // The grid restarts its prefetch as soon as it sees hasMore with no load running,
                 // so a failed page must stop paging instead of retrying the same page forever.

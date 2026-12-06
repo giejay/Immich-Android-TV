@@ -2,6 +2,9 @@ package nl.giejay.android.tv.immich.assets.feed
 
 import arrow.core.Either
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.coroutineContext
 
 /**
  * Answers feed queries from a queue and records them. Once the queue is empty it answers with
@@ -14,6 +17,9 @@ internal class FakeAssetFeedRepository(
 ) : AssetFeedRepository {
 
     val queries = mutableListOf<AssetFeedQuery>()
+
+    /** The dispatcher of each call, so a test can assert where a fetch ran. */
+    val dispatchers = mutableListOf<CoroutineDispatcher>()
     var fallback: Either<String, AssetFeedPage> = Either.Right(AssetFeedPage(emptyList(), false))
     var gate: CompletableDeferred<Unit>? = null
 
@@ -34,6 +40,7 @@ internal class FakeAssetFeedRepository(
 
     override suspend fun loadFeed(query: AssetFeedQuery): Either<String, AssetFeedPage> {
         queries += query
+        dispatchers += coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
         callGates[queries.size]?.await()
         gate?.await()
         return if (answers.isEmpty()) fallback else answers.removeAt(0)
