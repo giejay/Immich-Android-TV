@@ -24,8 +24,8 @@ When the user says **"implement next phase"** (or **"implement next slice"**):
 | **Slice 4.1** | `feature/redesign-phase-4-albums` | Compose `AlbumsScreen` + multi-select album picker (`SCREENSAVER_ALBUMS`, `CHANNEL_ALBUMS`, `EXCLUDE_ASSETS_IN_ALBUM`) | **Done** (#318) |
 | **Slice 4.2** | `feature/redesign-phase-4-album-details` | Compose `AlbumDetailsScreen`, `AlbumDayGrouper`, reusable `AssetGridContent` | **Done** (#319) |
 | **Slice 4.3** | `feature/redesign-phase-4-people` | Compose `PeopleScreen`, `PersonAssetsScreen`, people picker (`SCREENSAVER_PEOPLE`) | **Done** (#320) |
-| **Slice 4.4** | `feature/redesign-phase-4-asset-grids` | **Delete `ThemeId.CLASSIC` & Leanback scaffolding** + Compose Asset Feeds (`PHOTOS`, `RANDOM`, `RECENT`, `SEASONAL`) + `PartnersScreen` | **`NEXT`** |
-| **Slice 4.5** | `feature/redesign-phase-4-folders` | Compose two-pane `FoldersScreen` + delete `FolderFragment` & `VerticalCardGridFragment` | **Pending** |
+| **Slice 4.4** | `feature/redesign-phase-4-asset-grids` | **Delete `ThemeId.CLASSIC` & Leanback scaffolding** + Compose Asset Feeds (`PHOTOS`, `RANDOM`, `RECENT`, `SEASONAL`) + `PartnersScreen` | **Done** (#321) |
+| **Slice 4.5** | `feature/redesign-phase-4-folders` | Compose two-pane `FoldersScreen` + delete `FolderFragment` & `VerticalCardGridFragment` | **`NEXT`** |
 | **Slice 4b** | `feature/redesign-phase-4b-timeline` | Compose `TimelineScreen` rebuild + delete legacy `TimelineFragment` Views, `SectionFragmentHost` & `FocusPreservingHost` | **Pending** |
 | **Phase 5** | `feature/redesign-phase-5-slideshow-chrome` | Slideshow controls bar, photo details side sheet, `SliderStyle` wiring, `MediaSliderConfiguration` grouping | **Pending** |
 | **Phase 6** | `feature/redesign-phase-6-second-theme` | Second theme (`Ambient` or `Gallery`) + Roborazzi multi-theme matrix | **Pending** |
@@ -38,9 +38,9 @@ Every remaining slice **must** follow these rules:
 
 1. **NO `ThemeId.CLASSIC` anywhere in the codebase.**
    - **Never** write `if (theme != ThemeId.CLASSIC)` or keep dual Leanback/Compose paths.
-   - `ThemeId.CLASSIC` and `ClassicHomeFragment` are deleted outright in **Slice 4.4 Part A**. From
-     Slice 4.4 onward, migrating a screen means **deleting** its legacy Leanback fragment in the
-     same PR rather than keeping it around!
+   - `ThemeId.CLASSIC` and `ClassicHomeFragment` were deleted in **Slice 4.4 Part A** (#321), together
+     with the Leanback settings dialogs. From Slice 4.4 onward, migrating a screen means **deleting**
+     its legacy Leanback fragment in the same PR rather than keeping it around!
 2. **Focus stability across reloads and slider round-trips.**
    - **Never unmount the grid/toolbar during a filter/sort/refresh reload.** Keep the previous
      `assets` in `LoadState` while `isLoading = true` (only clear `assets` on `ifLeft` error or
