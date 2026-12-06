@@ -19,7 +19,6 @@ import nl.giejay.android.tv.immich.shared.prefs.EXCLUDE_ASSETS_IN_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.StringSetPref
-import nl.giejay.android.tv.immich.shared.prefs.ViewPrefScreen
 import timber.log.Timber
 
 enum class SelectionType {
@@ -134,12 +133,13 @@ class AlbumFragment : VerticalCardGridFragment<Album>() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        if(this.selectionMode){
+        if (this.selectionMode) {
             val returnTo = arguments?.getString("returnTo")
-            val target = if (returnTo.isNullOrBlank()) ViewPrefScreen.key else returnTo
-            findNavController().navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(target)
-            )
+            if (!returnTo.isNullOrBlank()) {
+                findNavController().navigate(
+                    HomeFragmentDirections.actionGlobalToSettingsDialog(returnTo)
+                )
+            }
         }
     }
 }

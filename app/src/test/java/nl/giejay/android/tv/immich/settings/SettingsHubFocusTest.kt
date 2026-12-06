@@ -3,6 +3,8 @@ package nl.giejay.android.tv.immich.settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -26,6 +28,7 @@ import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
 import nl.giejay.android.tv.immich.ui.shell.AppScaffold
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -53,8 +56,10 @@ class SettingsHubFocusTest {
 
     private val prefs = FakeAppPreferences()
     private val viewModel = SettingsHubViewModel(prefs)
+    private var selectedDestination by mutableStateOf(HomeSection.SETTINGS.name)
 
     private fun showSettings(navPosition: NavPosition = NavPosition.LEFT) {
+        selectedDestination = HomeSection.SETTINGS.name
         lateinit var inputModeManager: InputModeManager
         composeRule.setContent {
             inputModeManager = LocalInputModeManager.current
@@ -66,9 +71,9 @@ class SettingsHubFocusTest {
                         NavDestination(HomeSection.ALBUMS.name, R.string.albums),
                         NavDestination(HomeSection.SETTINGS.name, R.string.settings),
                     ),
-                    selectedId = HomeSection.SETTINGS.name,
+                    selectedId = selectedDestination,
                     navPosition = navPosition,
-                    onSelect = {},
+                    onSelect = { selectedDestination = it },
                 ) {
                     SettingsHubScreen(
                         state = state,
@@ -183,14 +188,51 @@ class SettingsHubFocusTest {
         composeRule.onNodeWithTag("pref_pane_view_slideshow").assertIsDisplayed()
         assertFocused("pref_row_view_slideshow_display")
 
-        // As on a TV device: Back goes through the activity's dispatcher, not the focused node.
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.waitForIdle()
-
+        // Back #1: pop sub-screen to View root and restore focus on Slideshow link.
+        pressBack()
         composeRule.onNodeWithTag("pref_pane_view").assertIsDisplayed()
         assertFocused("pref_row_view_slideshow")
-        // At a category's root screen Back is left to the app (leave Settings).
+
+        // Back #2: step out of root settings pane to the selected category.
+        pressBack()
+        assertFocused("settings_category_VIEW")
+
+        // Back #3: step out of category list to the nav rail's Settings item.
+        pressBack()
+        assertFocused("nav_item_${HomeSection.SETTINGS.name}")
+
+        // Back #4: from nav rail on a non-Home destination, return to Home overview.
+        pressBack()
+        assertThat(selectedDestination).isEqualTo(HOME_OVERVIEW_ID)
+        assertFocused("nav_item_$HOME_OVERVIEW_ID")
+
+        // Back #5: on Home overview in the nav rail, Back is released to exit the app.
         assertThat(composeRule.activity.onBackPressedDispatcher.hasEnabledCallbacks()).isFalse()
+    }
+
+    @Test
+    fun steppingStepperDownToMinMovesFocusToPlusChipInsteadOfDroppingFocus() {
+        prefs.save(SLIDER_ZOOM_EFFECT, 5)
+        showSettings()
+        press(Key.DirectionRight)
+        press(Key.DirectionDown) // VIEW
+        press(Key.DirectionRight)
+        press(Key.DirectionDown, times = 2) // Slideshow
+        press(Key.Enter)
+        press(Key.DirectionDown) // Effects
+        press(Key.Enter)
+        press(Key.DirectionDown) // SLIDER_ZOOM_EFFECT minus chip
+        assertFocused("pref_step_down_${SLIDER_ZOOM_EFFECT.key()}")
+
+        press(Key.Enter)
+
+        assertThat(prefs.get(SLIDER_ZOOM_EFFECT)).isEqualTo(0)
+        assertFocused("pref_step_up_${SLIDER_ZOOM_EFFECT.key()}")
+    }
+
+    private fun pressBack() {
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
     }
 
     @Test

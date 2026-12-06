@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.ui.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,16 +22,24 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
 import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
@@ -58,6 +67,24 @@ fun AppScaffold(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    var navHasFocus by remember { mutableStateOf(false) }
+    val hasHome = destinations.any { it.id == HOME_OVERVIEW_ID }
+    val focusScope = rememberCoroutineScope()
+
+    // Registered before content() so inner BackHandlers (e.g. PrefScreenPane) run first.
+    BackHandler(enabled = !navHasFocus || (hasHome && selectedId != HOME_OVERVIEW_ID)) {
+        if (!navHasFocus) {
+            itemRequesters[selectedId]?.let { runCatching { it.requestFocus() } }
+        } else {
+            onSelect(HOME_OVERVIEW_ID)
+            focusScope.launch {
+                withFrameNanos { }
+                itemRequesters[HOME_OVERVIEW_ID]?.let { runCatching { it.requestFocus() } }
+            }
+        }
+    }
+
     val rootModifier = modifier
         .fillMaxSize()
         .background(ImmichTheme.colors.background)
@@ -65,15 +92,33 @@ fun AppScaffold(
 
     when (navPosition) {
         NavPosition.LEFT -> Row(modifier = rootModifier) {
-            NavRail(destinations = destinations, selectedId = selectedId, onSelect = onSelect)
+            NavRail(
+                destinations = destinations,
+                selectedId = selectedId,
+                itemRequesters = itemRequesters,
+                onNavFocusChanged = { navHasFocus = it },
+                onSelect = onSelect,
+            )
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
         }
         NavPosition.RIGHT -> Row(modifier = rootModifier) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
-            NavRail(destinations = destinations, selectedId = selectedId, onSelect = onSelect)
+            NavRail(
+                destinations = destinations,
+                selectedId = selectedId,
+                itemRequesters = itemRequesters,
+                onNavFocusChanged = { navHasFocus = it },
+                onSelect = onSelect,
+            )
         }
         NavPosition.TOP -> Column(modifier = rootModifier) {
-            TopNavBar(destinations = destinations, selectedId = selectedId, onSelect = onSelect)
+            TopNavBar(
+                destinations = destinations,
+                selectedId = selectedId,
+                itemRequesters = itemRequesters,
+                onNavFocusChanged = { navHasFocus = it },
+                onSelect = onSelect,
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
         }
     }
@@ -94,12 +139,13 @@ private fun BrandBadge() {
 private fun NavRail(
     destinations: List<NavDestination>,
     selectedId: String,
+    itemRequesters: MutableMap<String, FocusRequester>,
+    onNavFocusChanged: (Boolean) -> Unit,
     onSelect: (String) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
     val primary = destinations.filterNot { it.id == HomeSection.SETTINGS.name }
     val settings = destinations.firstOrNull { it.id == HomeSection.SETTINGS.name }
-    val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val listState = rememberLazyListState()
     val selectedPrimaryIndex = primary.indexOfFirst { it.id == selectedId }
 
@@ -116,6 +162,7 @@ private fun NavRail(
             .width(RAIL_WIDTH_DP.dp)
             .fillMaxHeight()
             .padding(vertical = spacing.screenVertical)
+            .onFocusChanged { onNavFocusChanged(it.hasFocus) }
             .focusEntryTarget { itemRequesters[selectedId] },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -170,11 +217,12 @@ private fun NavRailButton(
 private fun TopNavBar(
     destinations: List<NavDestination>,
     selectedId: String,
+    itemRequesters: MutableMap<String, FocusRequester>,
+    onNavFocusChanged: (Boolean) -> Unit,
     onSelect: (String) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
     val components = ImmichTheme.components
-    val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val listState = rememberLazyListState()
     val selectedIndex = destinations.indexOfFirst { it.id == selectedId }
 
@@ -190,6 +238,7 @@ private fun TopNavBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm)
+            .onFocusChanged { onNavFocusChanged(it.hasFocus) }
             .focusEntryTarget { itemRequesters[selectedId] },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -106,6 +107,11 @@ private fun PrefStepperRow(
     onStep: (String, Int) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
+    val fallbackRequester = remember { FocusRequester() }
+    val canStepDown = row.value > row.min
+    val canStepUp = row.value < row.max
+    val downRequester = if (canStepDown) requester else fallbackRequester
+    val upRequester = if (canStepDown) fallbackRequester else requester
     Row(
         modifier = Modifier
             .testTag("pref_row_${row.key}")
@@ -119,17 +125,23 @@ private fun PrefStepperRow(
         TvChip(
             label = "−",
             selected = false,
-            enabled = row.value > row.min,
-            onClick = { onStep(row.key, -1) },
-            modifier = Modifier.focusRequester(requester).testTag("pref_step_down_${row.key}"),
+            enabled = canStepDown,
+            onClick = {
+                onStep(row.key, -1)
+                if (row.value - row.step <= row.min) runCatching { upRequester.requestFocus() }
+            },
+            modifier = Modifier.focusRequester(downRequester).testTag("pref_step_down_${row.key}"),
         )
         TrailingText("${row.value}%")
         TvChip(
             label = "+",
             selected = false,
-            enabled = row.value < row.max,
-            onClick = { onStep(row.key, 1) },
-            modifier = Modifier.testTag("pref_step_up_${row.key}"),
+            enabled = canStepUp,
+            onClick = {
+                onStep(row.key, 1)
+                if (row.value + row.step >= row.max) runCatching { downRequester.requestFocus() }
+            },
+            modifier = Modifier.focusRequester(upRequester).testTag("pref_step_up_${row.key}"),
         )
     }
 }

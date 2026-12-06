@@ -58,7 +58,7 @@ class BentoHomeScreenTest {
             destinations = fixtureDestinations(),
             selectedDestinationId = HOME_OVERVIEW_ID,
             sections = fixtureSections(),
-            clockLabel = "20:41 Â· Mon 30 Nov",
+            clockLabel = "20:41 \u00B7 Mon 30 Nov",
             isLoading = false,
         )
 

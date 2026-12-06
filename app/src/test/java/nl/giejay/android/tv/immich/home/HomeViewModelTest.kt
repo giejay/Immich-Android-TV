@@ -19,6 +19,7 @@ import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
@@ -169,5 +170,24 @@ class HomeViewModelTest {
             .isEqualTo("https://photos.example.com/api/assets/random-1/thumbnail?size=thumbnail&edited=true")
         assertThat(seasonal.cards.single().thumbnailUrl)
             .isEqualTo("https://photos.example.com/api/assets/seasonal-1/thumbnail?size=thumbnail&edited=true")
+    }
+
+    @Test
+    fun reactsToScreensaverIntervalAndLoadEditedPrefChanges() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot()))
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        prefs.save(SCREENSAVER_INTERVAL, 15)
+        prefs.save(SLIDER_LOAD_EDITED_PHOTO, true)
+
+        val state = viewModel.uiState.value
+        val settings = state.sections.first { it.sectionId == HomeSection.SETTINGS.name }
+        val albums = state.sections.first { it.sectionId == HomeSection.ALBUMS.name }
+        assertThat(settings.subtitle).isEqualTo("15")
+        assertThat(albums.cards.first().thumbnailUrl)
+            .isEqualTo("https://photos.example.com/api/assets/asset-1/thumbnail?size=thumbnail&edited=true")
     }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Then, When } from '@cucumber/cucumber'
 import { Key } from '@giejay/android-e2e-runner/keys'
-import { byTag, dpadSelect, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
+import { byTag, byText, dpadSelect, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
 
 const KEYS: Record<string, number> = {
   up: Key.Up,
@@ -56,4 +56,12 @@ Then('{string} has focus', async (tag: string) => {
 Then('{string} shows {string}', async (tag: string, text: string) => {
   const match = await $(byTag(tag)).$(`android=new UiSelector().text("${text}")`)
   assert.ok(await match.isExisting(), `Expected "${tag}" to show "${text}"`)
+})
+
+When('I wait for {string} to be visible', async (text: string) => {
+  await waitForVisible(byText(text), 20_000)
+})
+
+Then('{string} is visible', async (tag: string) => {
+  await waitForVisible(byTag(tag), 10_000)
 })

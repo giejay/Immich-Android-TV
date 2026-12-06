@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,13 +17,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -63,6 +68,13 @@ fun SettingsHubScreen(
 ) {
     val spacing = ImmichTheme.spacing
     val categoryRequesters = remember { SettingsCategory.entries.associateWith { FocusRequester() } }
+    var paneHasFocus by remember { mutableStateOf(false) }
+
+    // Registered before SettingsPaneContent so PrefScreenPane's BackHandler runs first for sub-screens/choices.
+    BackHandler(enabled = paneHasFocus) {
+        categoryRequesters[state.selected]?.let { runCatching { it.requestFocus() } }
+    }
+
     Column(
         modifier = modifier
             .testTag("settings_hub_screen")
@@ -97,7 +109,8 @@ fun SettingsHubScreen(
                     modifier = Modifier
                         .testTag("settings_pane")
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .onFocusChanged { paneHasFocus = it.hasFocus },
                 ) {
                     SettingsPaneContent(state, appearanceState, onAppearanceAction, onAction, onRunPrefAction)
                 }

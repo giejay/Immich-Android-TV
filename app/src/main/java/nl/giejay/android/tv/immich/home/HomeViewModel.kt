@@ -50,7 +50,9 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = combine(
         observeAppearanceSettings(preferences, layoutStore),
         contentState,
-    ) { appearance, content ->
+        preferences.observe(SCREENSAVER_INTERVAL),
+        preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
+    ) { appearance, content, screensaverIntervalSec, loadEdited ->
         val destinations = buildDestinations(appearance.layout)
         val selectedId = if (destinations.any { it.id == content.selectedDestinationId }) {
             content.selectedDestinationId
@@ -67,8 +69,8 @@ class HomeViewModel @Inject constructor(
                 layout = appearance.layout,
                 snapshot = content.snapshot,
                 hostName = preferences.hostName,
-                loadEdited = preferences.get(SLIDER_LOAD_EDITED_PHOTO),
-                screensaverIntervalSec = preferences.get(SCREENSAVER_INTERVAL),
+                loadEdited = loadEdited,
+                screensaverIntervalSec = screensaverIntervalSec,
             ),
             isLoading = content.isLoading,
             errorMessage = content.errorMessage,

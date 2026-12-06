@@ -87,14 +87,14 @@ data object SLIDER_MERGE_PORTRAIT_PHOTOS : BooleanPref(
 
 data object SLIDER_MAX_CUT_OFF_WIDTH : IntSeekbarPref(
     defaultValue = DEFAULT_CUTOFF_PERCENT,
-    titleRes = R.string.safe_center_crop_max_cutoff_height,
-    summaryRes = R.string.safe_center_crop_max_cutoff_height_desc,
+    titleRes = R.string.safe_center_crop_max_cutoff_width,
+    summaryRes = R.string.safe_center_crop_max_cutoff_width_desc,
 )
 
 data object SLIDER_MAX_CUT_OFF_HEIGHT : IntSeekbarPref(
     defaultValue = DEFAULT_CUTOFF_PERCENT,
-    titleRes = R.string.safe_center_crop_max_cutoff_width,
-    summaryRes = R.string.safe_center_crop_max_cutoff_width_desc,
+    titleRes = R.string.safe_center_crop_max_cutoff_height,
+    summaryRes = R.string.safe_center_crop_max_cutoff_height_desc,
 )
 
 data object SLIDER_GLIDE_TRANSFORMATION : EnumPref<GlideTransformations>(

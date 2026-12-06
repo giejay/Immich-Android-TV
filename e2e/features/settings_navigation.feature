@@ -19,8 +19,12 @@ Feature: D-pad navigation in the settings hub
     Then "pref_row_view_slideshow_display" has focus
     When I press the "back" key
     Then "pref_row_view_slideshow" has focus
-    When I press the "left" key
+    When I press the "back" key
     Then "settings_category_VIEW" has focus
+    When I press the "back" key
+    Then "nav_item_SETTINGS" has focus
+    When I press the "back" key
+    Then "nav_item_HOME" has focus
 
   Scenario: A screensaver choice is changed in place without a dialog
     Given the app is signed in to the Immich server
@@ -37,3 +41,18 @@ Feature: D-pad navigation in the settings hub
     And I press the "center" key
     Then "pref_row_screensaver_type" has focus
     And "pref_row_screensaver_type" shows "Albums"
+
+  Scenario: Returning from the screensaver album picker goes back to the settings hub without a Leanback dialog
+    Given the Immich server has an album "Screensaver Pick" with 1 photos
+    And the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I press the "right" key
+    And I press the "down" key 3 times
+    Then "settings_category_SCREENSAVER" has focus
+    When I press the "right" key
+    And I press the "down" key 4 times
+    Then "pref_row_screensaver_albums" has focus
+    When I press the "center" key
+    And I wait for "Screensaver Pick" to be visible
+    And I press the "back" key
+    Then "settings_hub_screen" is visible
