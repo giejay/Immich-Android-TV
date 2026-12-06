@@ -258,16 +258,18 @@ Each phase is one or a few PRs and leaves the app shippable.
    components, Roborazzi baselines. First Compose screen: the overlay editor (self-contained,
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
 3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
-   The Leanback home stays available as "Classic" until phase 4 is done.
 4. **Screens** *(in progress — see [roadmap.md](roadmap.md)).* Albums (#318), Album details (#319)
    and People + Person assets (#320) are done, along with the inline Settings hub (#314). Remaining
-   slices in [roadmap.md](roadmap.md):
-   - **Slice 4.4 (NEXT):** Asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) + `PartnersScreen`.
-   - **Slice 4.5:** Two-pane `FoldersScreen`.
-   - **Slice 4b:** `TimelineScreen` Compose rebuild — see "Cautionary example" above.
+   slices in [roadmap.md](roadmap.md) delete `ThemeId.CLASSIC` and all legacy Leanback fragments as
+   each screen lands (no `ThemeId.CLASSIC` checks kept in code):
+   - **Slice 4.4 (NEXT):** Delete `ThemeId.CLASSIC`, `ClassicHomeFragment` and Leanback settings
+     dialogs + migrate Asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) & `PartnersScreen`.
+   - **Slice 4.5:** Two-pane `FoldersScreen` + delete `FolderFragment` & `VerticalCardGridFragment`.
+   - **Slice 4b:** `TimelineScreen` Compose rebuild + delete legacy `TimelineFragment` &
+     `SectionFragmentHost` — see "Cautionary example" above.
 5. **Slideshow chrome.** Controls bar, details panel, `SliderStyle` from the theme. P4 and P8
    while in there.
-6. **Second theme.** Gallery or Ambient — the real test of the framework. Remove "Classic".
+6. **Second theme.** Gallery or Ambient — the real test of the framework.
 
 ## Decisions
 
