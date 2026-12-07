@@ -535,4 +535,6 @@
     <string name="transition_fade">Fade</string>
     <string name="transition_slide">Slide</string>
     <string name="transition_ken_burns">Ken Burns</string>
+    <string name="timeline_empty">No photos on your timeline yet</string>
+    <string name="timeline_error_title">Could not load timeline</string>
 </resources>

@@ -26,9 +26,9 @@ When the user says **"implement next phase"** (or **"implement next slice"**):
 | **Slice 4.3** | `feature/redesign-phase-4-people` | Compose `PeopleScreen`, `PersonAssetsScreen`, people picker (`SCREENSAVER_PEOPLE`) | **Done** (#320) |
 | **Slice 4.4** | `feature/redesign-phase-4-asset-grids` | **Delete `ThemeId.CLASSIC` & Leanback scaffolding** + Compose Asset Feeds (`PHOTOS`, `RANDOM`, `RECENT`, `SEASONAL`) + `PartnersScreen` | **Done** (#321) |
 | **Slice 4.5** | `feature/redesign-phase-4-folders` | Compose two-pane `FoldersScreen` + delete `FolderFragment` & `api.model.Folder` (`VerticalCardGridFragment` follows with `TimelineFragment` in 4b) | **Done** (#322) |
-| **Slice 4b** | `feature/redesign-phase-4b-timeline` | Compose `TimelineScreen` rebuild + delete legacy `TimelineFragment` Views, `SectionFragmentHost` & `FocusPreservingHost` | **`NEXT`** |
-| **Phase 5** | `feature/redesign-phase-5-slideshow-chrome` | Slideshow controls bar, photo details side sheet, `SliderStyle` wiring, `MediaSliderConfiguration` grouping | **Pending** |
-| **Phase 5b** | `feature/redesign-phase-5b-ux-polish` | Bento Design-Fidelity & "Calm UX" Polish Pass (tokens, pill radii, button heights & vector icons, Home/Albums/Album details/People/Overlay editor/Settings/Appearance + rich visual-audit demo seeder) | **Pending** |
+| **Slice 4b** | `feature/redesign-phase-4b-timeline` | Compose `TimelineScreen` rebuild + delete legacy `TimelineFragment` Views, `SectionFragmentHost` & `FocusPreservingHost` | **Done** |
+| **Phase 5** | `feature/redesign-phase-5-slideshow-chrome` | Slideshow controls bar, photo details side sheet, `SliderStyle` wiring, `MediaSliderConfiguration` grouping | **`NEXT`** |
+| **Phase 5b** | `feature/redesign-phase-5b-ux-polish` | Bento Design-Fidelity & "Calm UX" Polish Pass (tokens, pill radii, button heights & vector icons, Home/Albums/Album details/People/Overlay editor/Settings/Appearance + rich visual-audit demo seeder) | **Done** (#323) |
 | **Phase 6** | `feature/redesign-phase-6-second-theme` | Second theme (`Ambient` or `Gallery`) + Roborazzi multi-theme matrix | **Pending** |
 
 ---

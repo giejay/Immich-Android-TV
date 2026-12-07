@@ -56,7 +56,7 @@ private const val NAV_BUTTON_HEIGHT_DP = 32
  *
  * Focus: entering the nav lands on the selected destination. Where focus lands when entering
  * [content] is the content's job (see "D-pad focus rules" in docs/architecture/redesign.md): the
- * Bento home and settings panes restore their last item, section fragments via [FocusPreservingHost].
+ * Bento home, section screens and settings panes restore their last item.
  */
 @Composable
 fun AppScaffold(

@@ -89,10 +89,10 @@
             app:argType="string" />
     </fragment>
 
-    <!-- A partner's timeline: the regular Timeline, standalone and filtered to that user -->
+    <!-- A partner's timeline: standalone Compose page filtered to that user -->
     <fragment
         android:id="@+id/partnerTimelineFragment"
-        android:name="nl.giejay.android.tv.immich.timeline.TimelineFragment"
+        android:name="nl.giejay.android.tv.immich.timeline.PartnerTimelineFragment"
         android:label="PartnerTimelineFragment">
         <argument
             android:name="userId"

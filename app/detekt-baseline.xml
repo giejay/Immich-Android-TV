@@ -3,62 +3,30 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:AssetUtil.kt:this.exifInfo != null &amp;&amp; this.exifInfo.exifImageHeight != null &amp;&amp; this.exifInfo.exifImageWidth != null &amp;&amp; this.exifInfo.exifImageHeight &gt; 0</ID>
-    <ID>ComplexCondition:TimelineFragment.kt:TimelineFragment$anchorAssetId != null &amp;&amp; layoutManager != null &amp;&amp; !deferAnchor &amp;&amp; scrubberView?.hasFocus() != true</ID>
-    <ID>ComplexCondition:VerticalCardGridFragment.kt:VerticalCardGridFragment$it?.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT &amp;&amp; ((adapter.size() == 0 &amp;&amp; allPagesLoaded) || currentSelectedIndex &gt; 0 &amp;&amp; (currentSelectedIndex % COLUMNS == 3 || currentSelectedIndex + 1 == adapter.size()))</ID>
     <ID>CyclomaticComplexMethod:AssetUtil.kt:fun List&lt;Asset&gt;.toSliderItems: List&lt;SliderItemViewHolder&gt;</ID>
-    <ID>CyclomaticComplexMethod:TimelineFragment.kt:TimelineFragment$override fun onViewCreated</ID>
-    <ID>CyclomaticComplexMethod:TimelineFragment.kt:TimelineFragment$private fun bindLayout</ID>
-    <ID>CyclomaticComplexMethod:TimelineFragment.kt:TimelineFragment$private fun maybeLoadMoreNearEnd</ID>
-    <ID>CyclomaticComplexMethod:TimelineFragment.kt:TimelineFragment$private fun restoreSelectionIfNeeded</ID>
-    <ID>CyclomaticComplexMethod:VerticalCardGridFragment.kt:VerticalCardGridFragment$override fun onCreate</ID>
     <ID>CyclomaticComplexMethod:publishToPlayStore.kt:PlayStorePublisher$@JvmStatic fun main</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:TimelineVideoDuration.kt:TimelineVideoDuration$val (h, m, s, _) = match.destructured</ID>
     <ID>EmptyDefaultConstructor:ApiMetaDataProvider.kt:DateMetaDataProvider</ID>
     <ID>EmptyFunctionBlock:CustomGlideModule.kt:CustomGlideModule${ }</ID>
-    <ID>EmptyFunctionBlock:CustomMenuItemPresenter.kt:CustomMenuItemPresenter${}</ID>
     <ID>EmptyFunctionBlock:DonateService.kt:DonateService.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:LivePreference.kt:LivePreference.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:MultiPreference.kt:MultiPreference.&lt;no name provided&gt;${ }</ID>
     <ID>EmptyFunctionBlock:UnsafeOkHttpClient.kt:UnsafeOkHttpClient.&lt;no name provided&gt;${ }</ID>
-    <ID>InvalidPackageDeclaration:CustomRowHeaderPresenter.kt:package androidx.leanback.widget</ID>
-    <ID>LargeClass:TimelineFragment.kt:TimelineFragment : BrandedSupportFragmentMainFragmentAdapterProvider</ID>
-    <ID>LongMethod:TimelineFragment.kt:TimelineFragment$override fun onViewCreated</ID>
-    <ID>LongMethod:TimelineFragment.kt:TimelineFragment$private fun bindLayout</ID>
-    <ID>LongMethod:TimelineFragment.kt:TimelineFragment$private fun onItemClicked</ID>
-    <ID>LongMethod:TimelineFragment.kt:TimelineFragment$private fun restoreSelectionIfNeeded</ID>
     <ID>LongMethod:TimelineScrubberModel.kt:TimelineScrubberModel$fun buildStops: List&lt;TimelineScrubberStop&gt;</ID>
-    <ID>LongMethod:VerticalCardGridFragment.kt:VerticalCardGridFragment$override fun onCreate</ID>
     <ID>LongMethod:publishToPlayStore.kt:PlayStorePublisher$@JvmStatic fun main</ID>
     <ID>MagicNumber:ApiClient.kt:ApiClient$200</ID>
     <ID>MagicNumber:AssetUtil.kt:0.56</ID>
     <ID>MagicNumber:AssetUtil.kt:1.1</ID>
     <ID>MagicNumber:AssetUtil.kt:6</ID>
     <ID>MagicNumber:AssetUtil.kt:8</ID>
-    <ID>MagicNumber:GridFragment.kt:GridFragment$100</ID>
     <ID>MagicNumber:HomeScreenChannelManager.kt:HomeScreenChannelManager$5</ID>
-    <ID>MagicNumber:MemoryPresenter.kt:MemoryPresenter$1.14f</ID>
-    <ID>MagicNumber:MemoryPresenter.kt:MemoryPresenter$120</ID>
-    <ID>MagicNumber:MemoryPresenter.kt:MemoryPresenter$24f</ID>
     <ID>MagicNumber:ResponseLoggingInterceptor.kt:ResponseLoggingInterceptor$500</ID>
     <ID>MagicNumber:TimelineDateFormatter.kt:TimelineDateFormatter$6</ID>
-    <ID>MagicNumber:TimelineFocusNavigator.kt:TimelineFocusNavigator$4</ID>
-    <ID>MagicNumber:TimelineFocusVideoPreview.kt:TimelineFocusVideoPreview$4f</ID>
-    <ID>MagicNumber:TimelineFragment.kt:TimelineFragment$100</ID>
-    <ID>MagicNumber:TimelineFragment.kt:TimelineFragment$180</ID>
-    <ID>MagicNumber:TimelineFragment.kt:TimelineFragment$24</ID>
-    <ID>MagicNumber:TimelineFragment.kt:TimelineFragment$6</ID>
-    <ID>MagicNumber:TimelineMosaicAdapter.kt:TimelineMosaicAdapter.RowVH$120</ID>
-    <ID>MagicNumber:TimelineMosaicAdapter.kt:TimelineMosaicAdapter.RowVH$24f</ID>
     <ID>MagicNumber:TimelineScrubberModel.kt:TimelineScrubberModel$10</ID>
     <ID>MagicNumber:TimelineScrubberModel.kt:TimelineScrubberModel$7</ID>
-    <ID>MagicNumber:TimelineScrubberView.kt:TimelineScrubberView$0.35f</ID>
-    <ID>MagicNumber:TimelineScrubberView.kt:TimelineScrubberView$32f</ID>
     <ID>MagicNumber:TimelineVideoDuration.kt:TimelineVideoDuration$1000</ID>
     <ID>MagicNumber:TimelineVideoDuration.kt:TimelineVideoDuration$3600</ID>
     <ID>MagicNumber:TimelineVideoDuration.kt:TimelineVideoDuration$60</ID>
-    <ID>MagicNumber:TimelineViewModel.kt:TimelineViewModel$10</ID>
-    <ID>MagicNumber:TimelineViewModel.kt:TimelineViewModel$7</ID>
-    <ID>MagicNumber:VerticalCardGridFragment.kt:VerticalCardGridFragment$3</ID>
     <ID>MatchingDeclarationName:publishToPlayStore.kt:PlayStorePublisher</ID>
     <ID>MaxLineLength:ApiClient.kt:ApiClient$contentType = contentType</ID>
     <ID>MaxLineLength:ApiClient.kt:ApiClient$endDate = now.plusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong())</ID>
@@ -84,9 +52,7 @@
     <ID>MaxLineLength:AuthFragmentStep2.kt:AuthFragmentStep2$// there really does not seem to be a better way to handle hardware keyboard input or for example: adb shell input text myText</ID>
     <ID>MaxLineLength:AuthFragmentStep2.kt:AuthFragmentStep2$navControl.navigate(AuthFragmentStep2Directions.actionGlobalHomeFragment(), NavOptions.Builder().setPopUpTo(R.id.authFragment, true).build())</ID>
     <ID>MaxLineLength:AuthFragmentStep2.kt:AuthFragmentStep2$return getActionItemView(position)?.findViewById&lt;GuidedActionEditText&gt;(R.id.guidedactions_item_description)?.text.toString()</ID>
-    <ID>MaxLineLength:CustomRowHeaderPresenter.kt:CustomRowHeaderPresenter$private val mAnimateSelect: Boolean</ID>
     <ID>MaxLineLength:FilteredAssetLoader.kt:FilteredAssetLoader$suspend</ID>
-    <ID>MaxLineLength:GridFragment.kt:GridFragment$open</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$?:</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$context.contentResolver.update(TvContractCompat.buildChannelUri(channel.id), updated.toContentValues(), null, null)</ID>
     <ID>MaxLineLength:HomeScreenChannelManager.kt:HomeScreenChannelManager$private</ID>
@@ -110,24 +76,14 @@
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$private suspend</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoaderTest.kt:ScreenSaverAssetLoaderTest$val taggedAsset = asset("tagged-asset").copy(tags = listOf(Tag(null, java.util.Date(), "exclude_immich_tv", "")))</ID>
     <ID>MaxLineLength:ScreenSaverService.kt:ScreenSaverService$if</ID>
-    <ID>MaxLineLength:TimelineMosaicAdapter.kt:TimelineMosaicAdapter.RowVH$if (hasFocus) v.setBackgroundResource(R.drawable.border_timeline_cell) else v.setBackgroundResource(0)</ID>
-    <ID>MaxLineLength:VerticalCardGridFragment.kt:VerticalCardGridFragment$if</ID>
-    <ID>MaxLineLength:VerticalCardGridFragment.kt:VerticalCardGridFragment$}</ID>
-    <ID>NewLineAtEndOfFile:AbstractPresenter.kt:nl.giejay.android.tv.immich.shared.presenter.AbstractPresenter.kt</ID>
     <ID>NewLineAtEndOfFile:ApiClientFactory.kt:nl.giejay.android.tv.immich.api.ApiClientFactory.kt</ID>
     <ID>NewLineAtEndOfFile:ApiUtil.kt:nl.giejay.android.tv.immich.api.util.ApiUtil.kt</ID>
-    <ID>NewLineAtEndOfFile:CardPresenter.kt:nl.giejay.android.tv.immich.card.CardPresenter.kt</ID>
-    <ID>NewLineAtEndOfFile:CardPresenterSelector.kt:nl.giejay.android.tv.immich.card.CardPresenterSelector.kt</ID>
     <ID>NewLineAtEndOfFile:CustomGlideModule.kt:nl.giejay.android.tv.immich.shared.CustomGlideModule.kt</ID>
     <ID>NewLineAtEndOfFile:CustomGlideModuleOld.kt:.CustomGlideModuleOld.kt</ID>
-    <ID>NewLineAtEndOfFile:CustomHeadersSupportFragment.kt:nl.giejay.android.tv.immich.home.CustomHeadersSupportFragment.kt</ID>
-    <ID>NewLineAtEndOfFile:CustomRowHeaderPresenter.kt:androidx.leanback.widget.CustomRowHeaderPresenter.kt</ID>
     <ID>NewLineAtEndOfFile:Debouncer.kt:nl.giejay.android.tv.immich.shared.util.Debouncer.kt</ID>
     <ID>NewLineAtEndOfFile:DonateService.kt:nl.giejay.android.tv.immich.shared.donate.DonateService.kt</ID>
-    <ID>NewLineAtEndOfFile:GridFragment.kt:nl.giejay.android.tv.immich.shared.fragment.GridFragment.kt</ID>
     <ID>NewLineAtEndOfFile:GuidedStepUtil.kt:nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.kt</ID>
     <ID>NewLineAtEndOfFile:ICard.kt:nl.giejay.android.tv.immich.card.ICard.kt</ID>
-    <ID>NewLineAtEndOfFile:ImmichRowViewHolder.kt:nl.giejay.android.tv.immich.home.ImmichRowViewHolder.kt</ID>
     <ID>NewLineAtEndOfFile:KeyEventsViewModel.kt:nl.giejay.android.tv.immich.shared.viewmodel.KeyEventsViewModel.kt</ID>
     <ID>NewLineAtEndOfFile:LivePreference.kt:nl.giejay.android.tv.immich.shared.prefs.LivePreference.kt</ID>
     <ID>NewLineAtEndOfFile:LiveSharedPreferences.kt:nl.giejay.android.tv.immich.shared.prefs.LiveSharedPreferences.kt</ID>
@@ -136,39 +92,17 @@
     <ID>NewLineAtEndOfFile:SizeLimitedQueue.kt:nl.giejay.android.tv.immich.shared.util.SizeLimitedQueue.kt</ID>
     <ID>NewLineAtEndOfFile:UnsafeOkHttpClient.kt:nl.giejay.android.tv.immich.api.util.UnsafeOkHttpClient.kt</ID>
     <ID>NewLineAtEndOfFile:Utils.kt:nl.giejay.android.tv.immich.shared.util.Utils.kt</ID>
-    <ID>NewLineAtEndOfFile:VerticalCardGridFragment.kt:nl.giejay.android.tv.immich.shared.fragment.VerticalCardGridFragment.kt</ID>
     <ID>NewLineAtEndOfFile:observeKey.kt:nl.giejay.android.tv.immich.shared.prefs.observeKey.kt</ID>
     <ID>PrintStackTrace:publishToPlayStore.kt:PlayStorePublisher$e</ID>
-    <ID>ProtectedMemberInFinalClass:CustomRowHeaderPresenter.kt:CustomRowHeaderPresenter$protected fun onSelectLevelChanged</ID>
     <ID>ReturnCount:ApiUtil.kt:ApiUtil$suspend fun &lt;T&gt; executeAPICall: Either&lt;String, T&gt;</ID>
     <ID>ReturnCount:AssetUtil.kt:fun List&lt;Asset&gt;.toSliderItems: List&lt;SliderItemViewHolder&gt;</ID>
     <ID>ReturnCount:TimelineFocusActions.kt:TimelineFocusActions$fun resolve: TimelineFocusAction</ID>
-    <ID>ReturnCount:TimelineFocusNavigator.kt:TimelineFocusNavigator$fun onCellKey: Boolean</ID>
-    <ID>ReturnCount:TimelineFocusVideoPreview.kt:TimelineFocusVideoPreview$fun onCellFocus</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun attemptPendingJumpScroll: Boolean</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun commitJumpFromScrubber</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun focusInitialEntry</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun leaveOffTargetForScrubberMonth: Pair&lt;String, String&gt;?</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun maybeBridgeOlderFromFocus: Boolean</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun maybeLoadMoreNearEnd</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun maybeLoadMoreNearStart: Boolean</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun restoreSelectionIfNeeded</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun returnFocusFromScrubber</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun returnFocusToLastMosaicCell</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun scrollToMonth: Boolean</ID>
-    <ID>ReturnCount:TimelineFragment.kt:TimelineFragment$private fun updateScrubberFromVisibleMonth</ID>
     <ID>ReturnCount:TimelineLeaveOff.kt:TimelineLeaveOff$fun resolveRestore: Target</ID>
-    <ID>ReturnCount:TimelineMosaicAdapter.kt:TimelineMosaicAdapter$fun findCellView: View?</ID>
-    <ID>ReturnCount:TimelineMosaicAdapter.kt:TimelineMosaicAdapter$fun focusMemory: Boolean</ID>
     <ID>ReturnCount:TimelineMosaicIndex.kt:TimelineMosaicIndex$fun positionForScrubberMonth: Int</ID>
     <ID>ReturnCount:TimelineMosaicLayoutEngine.kt:TimelineMosaicLayoutEngine$fun isVerticalNeighborAllowed: Boolean</ID>
     <ID>ReturnCount:TimelineMosaicLayoutEngine.kt:TimelineMosaicLayoutEngine$private fun pickVerticalNeighbor: String?</ID>
     <ID>ReturnCount:TimelineScrubberModel.kt:TimelineScrubberModel$fun indexForMonth: Int</ID>
-    <ID>ReturnCount:TimelineScrubberView.kt:TimelineScrubberView$override fun onKeyDown: Boolean</ID>
     <ID>ReturnCount:TimelineVideoDuration.kt:TimelineVideoDuration$fun parseSeconds: Long?</ID>
-    <ID>ReturnCount:TimelineViewModel.kt:TimelineViewModel$fun hasUnloadedBucketBetween: Boolean</ID>
-    <ID>ReturnCount:TimelineViewModel.kt:TimelineViewModel$fun nextOlderUnloadedBucket: TimeBucketSummary?</ID>
-    <ID>ReturnCount:VerticalCardGridFragment.kt:VerticalCardGridFragment$protected open suspend fun loadMoreAssets: List&lt;ITEM&gt;</ID>
     <ID>ReturnCount:publishToPlayStore.kt:PlayStorePublisher$@JvmStatic fun main</ID>
     <ID>SwallowedException:ApiKeyCipher.kt:ApiKeyCipher$e: IllegalArgumentException</ID>
     <ID>SwallowedException:Utils.kt:Utils$e: IOException</ID>
@@ -182,20 +116,11 @@
     <ID>TooGenericExceptionCaught:HomeScreenChannelReceiver.kt:HomeScreenChannelReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$e: Exception</ID>
     <ID>TooGenericExceptionCaught:UnsafeOkHttpClient.kt:UnsafeOkHttpClient$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:VerticalCardGridFragment.kt:VerticalCardGridFragment$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:VerticalCardGridFragment.kt:VerticalCardGridFragment.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionThrown:UnsafeOkHttpClient.kt:UnsafeOkHttpClient$throw RuntimeException(e)</ID>
     <ID>TooManyFunctions:ApiClient.kt:ApiClient</ID>
     <ID>TooManyFunctions:ApiService.kt:ApiService</ID>
-    <ID>TooManyFunctions:GridFragment.kt:GridFragment : BrandedSupportFragmentMainFragmentAdapterProvider</ID>
     <ID>TooManyFunctions:HomeScreenChannelManager.kt:HomeScreenChannelManager</ID>
     <ID>TooManyFunctions:PreferenceManager.kt:PreferenceManager</ID>
-    <ID>TooManyFunctions:TimelineFragment.kt:TimelineFragment : BrandedSupportFragmentMainFragmentAdapterProvider</ID>
-    <ID>TooManyFunctions:TimelineMosaicAdapter.kt:TimelineMosaicAdapter : ListAdapter</ID>
-    <ID>TooManyFunctions:TimelineScrubberView.kt:TimelineScrubberView : View</ID>
-    <ID>TooManyFunctions:TimelineViewModel.kt:TimelineViewModel : ViewModel</ID>
-    <ID>TooManyFunctions:VerticalCardGridFragment.kt:VerticalCardGridFragment&lt;ITEM&gt; : GridFragment</ID>
-    <ID>UnusedParameter:AbstractPresenter.kt:AbstractPresenter$cardView: T</ID>
     <ID>VariableNaming:AuthFragmentStep1.kt:AuthFragmentStep1$private val ACTION_CONTINUE = 3L</ID>
     <ID>VariableNaming:AuthFragmentStep1.kt:AuthFragmentStep1$private val ACTION_DEMO = 1L</ID>
     <ID>VariableNaming:AuthFragmentStep1.kt:AuthFragmentStep1$private val ACTION_PHONE_SIGN_IN = 2L</ID>
@@ -206,7 +131,6 @@
     <ID>VariableNaming:AuthFragmentStep2.kt:AuthFragmentStep2$private val ACTION_CONTINUE = 4L</ID>
     <ID>VariableNaming:AuthFragmentStep2.kt:AuthFragmentStep2$private val ACTION_DEBUG_MODE = 3L</ID>
     <ID>VariableNaming:AuthFragmentStep2.kt:AuthFragmentStep2$private val ACTION_NAME = 0L</ID>
-    <ID>VariableNaming:VerticalCardGridFragment.kt:VerticalCardGridFragment$private val ZOOM_FACTOR = FocusHighlight.ZOOM_FACTOR_SMALL</ID>
     <ID>WildcardImport:publishToPlayStore.kt:import com.google.api.services.androidpublisher.model.*</ID>
   </CurrentIssues>
 </SmellBaseline>

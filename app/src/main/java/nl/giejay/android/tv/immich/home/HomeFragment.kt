@@ -1,30 +1,23 @@
 package nl.giejay.android.tv.immich.home
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
-import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.album.AlbumsScreen
 import nl.giejay.android.tv.immich.album.AlbumsViewModel
 import nl.giejay.android.tv.immich.api.model.Asset
@@ -44,7 +37,10 @@ import nl.giejay.android.tv.immich.settings.SettingsHubNavigator
 import nl.giejay.android.tv.immich.settings.SettingsHubRoute
 import nl.giejay.android.tv.immich.settings.SettingsHubViewModel
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
-import nl.giejay.android.tv.immich.ui.shell.FocusPreservingHost
+import nl.giejay.android.tv.immich.timeline.TimelineRoute
+import nl.giejay.android.tv.immich.timeline.TimelineViewModel
+import nl.giejay.android.tv.immich.timeline.launchTimelineAssetSlider
+import nl.giejay.android.tv.immich.timeline.launchTimelineMemorySlider
 import nl.giejay.android.tv.immich.ui.theme.HomeAction
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
@@ -56,11 +52,6 @@ private val ASSET_FEED_SECTION_IDS = mapOf(
     HomeSection.RANDOM.name to AssetFeedSource.RANDOM,
     HomeSection.RECENT.name to AssetFeedSource.RECENT,
     HomeSection.SEASONAL.name to AssetFeedSource.SEASONAL,
-)
-
-/** Sections that [SectionFragmentHost] still renders as a fragment; every other one is Compose. */
-private val FRAGMENT_SECTION_IDS = setOf(
-    HomeSection.TIMELINE.name,
 )
 
 @AndroidEntryPoint
@@ -77,22 +68,15 @@ class HomeFragment : Fragment() {
     private val feedsViewModel: AssetFeedsViewModel by viewModels()
     private val foldersViewModel: FoldersViewModel by viewModels()
     private val partnersViewModel: PartnersViewModel by viewModels()
+    private val timelineViewModel: TimelineViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
-    private val sectionHost by lazy(LazyThreadSafetyMode.NONE) { SectionFragmentHost(childFragmentManager) }
     private val sliderLauncher by lazy(LazyThreadSafetyMode.NONE) {
         HomeSliderLauncher(sliderViewModel, appPreferences)
     }
 
     /** Feed asset to focus when its screen is shown again after the slideshow. */
     private val feedFocus = mutableStateMapOf<AssetFeedSource, String?>()
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // After process death the restored section fragments point at a container that Compose has
-        // not created yet; drop them so the selected section is attached again from scratch.
-        if (savedInstanceState != null) sectionHost.removeAll()
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -102,11 +86,6 @@ class HomeFragment : Fragment() {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(state.selectedDestinationId) {
-                if (state.selectedDestinationId !in FRAGMENT_SECTION_IDS) {
-                    sectionHost.clear()
-                }
-            }
             ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
                 BentoHomeScreen(
                     state = state,
@@ -155,16 +134,35 @@ class HomeFragment : Fragment() {
             HomeSection.FOLDERS.name -> FoldersRoute(foldersViewModel) { startAssetId ->
                 launchSlider(foldersViewModel.assetsForSlider(), startAssetId)
             }
+            HomeSection.TIMELINE.name -> TimelineSection()
             // Keyed on the source: one feed's grid state, focus memory and page requesters must not
             // carry over when the user switches to another feed in the same slot.
             else -> ASSET_FEED_SECTION_IDS[sectionId]?.let { source ->
                 key(source) { AssetFeedRoute(source) }
-            } ?: AndroidView(
-                    factory = ::createSectionHost,
-                    update = { sectionHost.show(sectionId) },
-                    modifier = Modifier.fillMaxSize(),
-                )
+            }
         }
+    }
+
+    @Composable
+    private fun TimelineSection() {
+        LaunchedEffect(Unit) { timelineViewModel.initialize() }
+        TimelineRoute(
+            viewModel = timelineViewModel,
+            onOpenAsset = { assetId ->
+                launchTimelineAssetSlider(timelineViewModel, sliderLauncher, assetId) {
+                    findNavController().navigate(
+                        HomeFragmentDirections.actionToPhotoSlider(timelineView = false),
+                    )
+                }
+            },
+            onOpenMemory = { memoryId ->
+                launchTimelineMemorySlider(timelineViewModel, sliderLauncher, memoryId) {
+                    findNavController().navigate(
+                        HomeFragmentDirections.actionToPhotoSlider(timelineView = true),
+                    )
+                }
+            },
+        )
     }
 
     @Composable
@@ -192,23 +190,6 @@ class HomeFragment : Fragment() {
                     HomeFragmentDirections.actionHomeFragmentToPartnerTimelineFragment(partner.id, partner.name),
                 )
             },
-        )
-    }
-
-    override fun onDestroyView() {
-        // Section fragments live in a container inside the Compose tree, which goes away with this
-        // view. If they stayed in the child fragment manager, recreating the view (coming back from
-        // another screen) would restore them into a container that does not exist yet and crash.
-        sectionHost.removeAll()
-        super.onDestroyView()
-    }
-
-    /** Hosts section fragments; [FocusPreservingHost] keeps TV focus when a section is replaced. */
-    private fun createSectionHost(context: Context): View = FocusPreservingHost(context).apply {
-        addView(
-            FragmentContainerView(context).apply { id = R.id.shell_section_container },
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT,
         )
     }
 
