@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import com.google.common.truth.Truth.assertThat
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
 import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
@@ -27,8 +29,12 @@ import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ENABLED
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_METADATA_CUSTOMIZER
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
+import nl.giejay.android.tv.immich.shared.prefs.ViewSlideshowPrefScreen
 import nl.giejay.android.tv.immich.ui.shell.AppScaffold
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -145,6 +151,24 @@ class SettingsHubFocusTest {
     }
 
     @Test
+    fun theSlideshowPaneShowsTheFlatControlsNextToTheLivePreview() {
+        showSettings()
+        composeRule.runOnIdle {
+            viewModel.onAction(SettingsHubAction.SelectCategory(SettingsCategory.VIEW))
+        }
+        composeRule.runOnIdle { viewModel.onAction(SettingsHubAction.OpenLink("view_slideshow")) }
+        composeRule.waitForIdle()
+
+        // One calm pane: the core controls, the overlay link and the live preview side by side.
+        composeRule.onNodeWithTag("pref_pane_${ViewSlideshowPrefScreen.key}").assertIsDisplayed()
+        composeRule.onNodeWithTag("slideshow_transition").assertIsDisplayed()
+        composeRule.onNodeWithTag("slideshow_live_preview").assertIsDisplayed()
+        composeRule.onNodeWithTag("pref_row_${SLIDER_METADATA_CUSTOMIZER.key()}").assertIsDisplayed()
+
+        composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_settings_slideshow.png"))
+    }
+
+    @Test
     fun leftFromThePaneReturnsToTheSelectedCategory() {
         showSettings()
         press(Key.DirectionRight)
@@ -152,7 +176,8 @@ class SettingsHubFocusTest {
         assertFocused("settings_category_SCREENSAVER")
 
         press(Key.DirectionRight)
-        assertFocused("pref_row_screensaver_start_now")
+        // The calm pane opens on its first row: the screen saver switch.
+        assertFocused("pref_row_${SCREENSAVER_ENABLED.key()}")
         press(Key.DirectionDown, times = 5)
         press(Key.DirectionLeft)
 
@@ -186,7 +211,7 @@ class SettingsHubFocusTest {
         assertFocused("pref_row_view_slideshow")
         press(Key.Enter)
         composeRule.onNodeWithTag("pref_pane_view_slideshow").assertIsDisplayed()
-        assertFocused("pref_row_view_slideshow_display")
+        assertFocused("pref_step_down_${SLIDER_INTERVAL.key()}")
 
         // Back #1: pop sub-screen to View root and restore focus on Slideshow link.
         pressBack()
@@ -211,23 +236,21 @@ class SettingsHubFocusTest {
     }
 
     @Test
-    fun steppingStepperDownToMinMovesFocusToPlusChipInsteadOfDroppingFocus() {
-        prefs.save(SLIDER_ZOOM_EFFECT, 5)
+    fun steppingTheIntervalAtItsMinimumKeepsFocusOnTheMinusPill() {
+        prefs.save(SLIDER_INTERVAL, 1)
         showSettings()
         press(Key.DirectionRight)
         press(Key.DirectionDown) // VIEW
         press(Key.DirectionRight)
         press(Key.DirectionDown, times = 2) // Slideshow
         press(Key.Enter)
-        press(Key.DirectionDown) // Effects
-        press(Key.Enter)
-        press(Key.DirectionDown) // SLIDER_ZOOM_EFFECT minus chip
-        assertFocused("pref_step_down_${SLIDER_ZOOM_EFFECT.key()}")
+        val minus = "pref_step_down_${SLIDER_INTERVAL.key()}"
+        assertFocused(minus)
 
         press(Key.Enter)
 
-        assertThat(prefs.get(SLIDER_ZOOM_EFFECT)).isEqualTo(0)
-        assertFocused("pref_step_up_${SLIDER_ZOOM_EFFECT.key()}")
+        assertThat(prefs.get(SLIDER_INTERVAL)).isEqualTo(1)
+        assertFocused(minus)
     }
 
     private fun pressBack() {

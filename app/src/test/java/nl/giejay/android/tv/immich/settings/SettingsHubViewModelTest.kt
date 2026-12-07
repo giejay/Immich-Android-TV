@@ -5,10 +5,16 @@ import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.settings.prefs.PrefRow
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INCLUDE_VIDEOS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_METADATA_CUSTOMIZER
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ONLY_USE_THUMBNAILS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
 import nl.giejay.android.tv.immich.shared.prefs.ScreensaverPrefScreen
+import nl.giejay.android.tv.immich.shared.prefs.SlideshowTransition
 import nl.giejay.android.tv.immich.shared.prefs.ViewPrefScreen
 import nl.giejay.android.tv.immich.shared.prefs.ViewSlideshowEffectsPrefScreen
 import nl.giejay.android.tv.immich.shared.prefs.ViewSlideshowPrefScreen
@@ -151,5 +157,44 @@ class SettingsHubViewModelTest {
 
         val row = rowsOf().single { it.key == SCREENSAVER_INCLUDE_VIDEOS.key() } as PrefRow.Toggle
         assertThat(row.checked).isTrue()
+    }
+
+    @Test
+    fun slideshowPaneShowsTheCoreRowsAndKeepsDisplayAndEffectsAsLinks() {
+        viewModel.onAction(SettingsHubAction.SelectCategory(SettingsCategory.VIEW))
+        viewModel.onAction(SettingsHubAction.OpenLink("view_slideshow"))
+
+        val keys = rowsOf().map { it.key }
+        assertThat(keys).containsAtLeast(
+            SLIDER_INTERVAL.key(),
+            SLIDER_MERGE_PORTRAIT_PHOTOS.key(),
+            SLIDER_ONLY_USE_THUMBNAILS.key(),
+            SLIDER_METADATA_CUSTOMIZER.key(),
+            "view_slideshow_display",
+            "view_slideshow_effects",
+        )
+        assertThat(rowsOf().filterIsInstance<PrefRow.Link>().map { it.key })
+            .containsExactly("view_slideshow_display", "view_slideshow_effects")
+            .inOrder()
+    }
+
+    @Test
+    fun slideshowTransitionPresetWritesTheSlideAndZoomPrefs() {
+        viewModel.onAction(SettingsHubAction.SelectCategory(SettingsCategory.VIEW))
+        viewModel.onAction(SettingsHubAction.OpenLink("view_slideshow"))
+        assertThat(state.slideshowTransition).isEqualTo(SlideshowTransition.SLIDE)
+
+        viewModel.onAction(SettingsHubAction.SetSlideshowTransition(SlideshowTransition.KEN_BURNS))
+        assertThat(prefs.get(SCREENSAVER_ANIMATE_ASSET_SLIDE)).isFalse()
+        assertThat(prefs.get(SLIDER_ZOOM_EFFECT)).isEqualTo(SlideshowTransition.KEN_BURNS_ZOOM_PERCENT)
+        assertThat(state.slideshowTransition).isEqualTo(SlideshowTransition.KEN_BURNS)
+
+        viewModel.onAction(SettingsHubAction.SetSlideshowTransition(SlideshowTransition.FADE))
+        assertThat(prefs.get(SLIDER_ZOOM_EFFECT)).isEqualTo(0)
+        assertThat(state.slideshowTransition).isEqualTo(SlideshowTransition.FADE)
+
+        viewModel.onAction(SettingsHubAction.SetSlideshowTransition(SlideshowTransition.SLIDE))
+        assertThat(prefs.get(SCREENSAVER_ANIMATE_ASSET_SLIDE)).isTrue()
+        assertThat(state.slideshowTransition).isEqualTo(SlideshowTransition.SLIDE)
     }
 }

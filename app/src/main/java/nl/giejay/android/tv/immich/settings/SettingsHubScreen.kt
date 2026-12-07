@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.settings.prefs.PrefRowCallbacks
 import nl.giejay.android.tv.immich.settings.prefs.PrefScreenPane
+import nl.giejay.android.tv.immich.settings.prefs.SlideshowSettingsPane
+import nl.giejay.android.tv.immich.shared.prefs.ViewSlideshowPrefScreen
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val CATEGORY_SIDEBAR_WIDTH_DP = 176
-private const val CATEGORY_ROW_HEIGHT_DP = 32
+private const val CATEGORY_ROW_HEIGHT_DP = 30
 private const val CATEGORY_ICON_DP = 14
 
 /**
@@ -128,10 +130,29 @@ private fun SettingsPaneContent(
     onRunPrefAction: (String) -> Unit,
 ) {
     val screen = state.currentScreen
+    val callbacks = PrefRowCallbacks(
+        onToggle = { onAction(SettingsHubAction.Toggle(it)) },
+        onToggleChoice = { onAction(SettingsHubAction.ToggleChoice(it)) },
+        onSelectChoice = { key, value -> onAction(SettingsHubAction.SelectChoice(key, value)) },
+        onStep = { key, delta -> onAction(SettingsHubAction.Step(key, delta)) },
+        onOpenLink = { onAction(SettingsHubAction.OpenLink(it)) },
+        onRunAction = onRunPrefAction,
+    )
     when {
         state.selected.content == SettingsContent.Appearance -> AppearanceScreen(
             state = appearanceState,
             onAction = onAppearanceAction,
+            modifier = Modifier.fillMaxSize(),
+        )
+        screen != null && screen.key == ViewSlideshowPrefScreen.key -> SlideshowSettingsPane(
+            screen = screen,
+            sections = state.sections,
+            transition = state.slideshowTransition,
+            focusRequest = state.focusRequest,
+            handlesBack = state.handlesBack,
+            onBack = { onAction(SettingsHubAction.Back) },
+            onTransitionChange = { onAction(SettingsHubAction.SetSlideshowTransition(it)) },
+            callbacks = callbacks,
             modifier = Modifier.fillMaxSize(),
         )
         screen != null -> PrefScreenPane(
@@ -140,14 +161,7 @@ private fun SettingsPaneContent(
             depth = state.screenStack.size,
             handlesBack = state.handlesBack,
             focusRequest = state.focusRequest,
-            callbacks = PrefRowCallbacks(
-                onToggle = { onAction(SettingsHubAction.Toggle(it)) },
-                onToggleChoice = { onAction(SettingsHubAction.ToggleChoice(it)) },
-                onSelectChoice = { key, value -> onAction(SettingsHubAction.SelectChoice(key, value)) },
-                onStep = { key, delta -> onAction(SettingsHubAction.Step(key, delta)) },
-                onOpenLink = { onAction(SettingsHubAction.OpenLink(it)) },
-                onRunAction = onRunPrefAction,
-            ),
+            callbacks = callbacks,
             onBack = { onAction(SettingsHubAction.Back) },
             modifier = Modifier.fillMaxSize(),
         )
@@ -206,8 +220,9 @@ private fun SettingsCategoryRow(
             .height(CATEGORY_ROW_HEIGHT_DP.dp)
             .focusRequester(requester)
             .tvSelectable(
-                shape = ImmichTheme.shapes.chip,
+                shape = ImmichTheme.shapes.row,
                 selected = selected,
+                bordered = false,
                 onFocusChanged = { focused -> if (focused) onFocused() },
                 onClick = onClick,
             )

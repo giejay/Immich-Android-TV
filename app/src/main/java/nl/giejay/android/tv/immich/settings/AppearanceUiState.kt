@@ -11,7 +11,7 @@ import nl.giejay.android.tv.immich.ui.theme.ThemeId
 @Immutable
 data class AppearanceUiState(
     val themeId: ThemeId = ThemeId.BENTO,
-    val accent: AccentPreset = AccentPreset.INDIGO,
+    val accent: AccentPreset = AccentPreset.LIME,
     val navPosition: NavPosition = NavPosition.LEFT,
     val sections: List<HomeSectionSetting> = HomeLayoutDefaults.defaultLayout(),
 )

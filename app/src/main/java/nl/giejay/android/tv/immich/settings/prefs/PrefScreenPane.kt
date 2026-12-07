@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.settings.PaneFocusRequest
 import nl.giejay.android.tv.immich.settings.choiceOptionKey
 import nl.giejay.android.tv.immich.shared.prefs.PrefScreen
+import nl.giejay.android.tv.immich.ui.components.BackCrumb
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
@@ -89,12 +90,12 @@ fun PrefScreenPane(
 }
 
 @Composable
-private fun SubScreenTitle(screen: PrefScreen) {
+internal fun SubScreenTitle(screen: PrefScreen) {
     if (screen.titleRes == 0) return
-    Text(
-        text = "‹ " + stringResource(screen.titleRes),
-        style = ImmichTheme.typography.title,
+    BackCrumb(
+        label = stringResource(screen.titleRes),
         color = ImmichTheme.colors.onBackground,
+        style = ImmichTheme.typography.title,
         modifier = Modifier.padding(bottom = ImmichTheme.spacing.sm),
     )
 }

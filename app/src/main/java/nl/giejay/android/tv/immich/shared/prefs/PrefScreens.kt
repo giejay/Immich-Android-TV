@@ -26,6 +26,7 @@ data object ViewSlideshowEffectsPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                SLIDER_ANIMATION_SPEED,
                 SLIDER_ZOOM_SCROLL_PANORAMAS,
                 SLIDER_ZOOM_EFFECT,
                 SLIDER_PAN_EFFECT,
@@ -36,12 +37,21 @@ data object ViewSlideshowEffectsPrefScreen : PrefScreen(
     ),
 )
 
+/**
+ * The core slideshow controls live directly on this screen (the pane renders them flat); the
+ * remaining fine-tuning stays one step down in the [ViewSlideshowDisplayPrefScreen] and
+ * [ViewSlideshowEffectsPrefScreen] screens.
+ */
 data object ViewSlideshowPrefScreen : PrefScreen(
     titleRes = R.string.slideshow,
     key = "view_slideshow",
     children = listOf(
         PrefCategory(
             children = listOf(
+                SLIDER_INTERVAL,
+                SLIDER_MERGE_PORTRAIT_PHOTOS,
+                SLIDER_ONLY_USE_THUMBNAILS,
+                SLIDER_METADATA_CUSTOMIZER,
                 ScreenLinkPref(
                     key = "view_slideshow_display",
                     titleRes = R.string.display,
@@ -54,9 +64,6 @@ data object ViewSlideshowPrefScreen : PrefScreen(
                     summaryRes = R.string.effects_desc,
                     target = { ViewSlideshowEffectsPrefScreen },
                 ),
-                SLIDER_INTERVAL,
-                SLIDER_ANIMATION_SPEED,
-                SLIDER_METADATA_CUSTOMIZER,
             ),
         ),
     ),
@@ -146,6 +153,7 @@ data object ScreensaverPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                SCREENSAVER_ENABLED,
                 SCREENSAVER_START_NOW,
                 SCREENSAVER_SET,
                 SCREENSAVER_INTERVAL,

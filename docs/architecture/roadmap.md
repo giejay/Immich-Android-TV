@@ -560,6 +560,63 @@ seed realistic data so no screen shows empty/black placeholders:
 - Run full E2E suite + capture fresh 4K device screenshots against the rich demo seeder, stack them
   against `docs/architecture/design/bento/*.png`, and push to `pr-screenshots/feature-redesign-phase-5b-ux-polish/`.
 
+### 11. Implementation status (`feature-redesign-phase-5b-ux-polish`)
+
+Implemented, with unit/Robolectric coverage and refreshed Roborazzi baselines:
+
+1. **Tokens, shapes, icons (§1):** lime default accent, the design palette, `shapes.thumbnail`
+   (8 dp) for photo tiles while chips/buttons stay full pills, 32 dp primary and 26 dp filter
+   heights, `leadingIcon` on `TvChip`/`TvPillButton`, and `ic_bento_*` vectors replacing every
+   typographic glyph inside a button (`▶`, `★`, `‹`, `›`) — including the pref rows' link chevron
+   and choice caret, which used `›`/`▴`/`▾` text before.
+2. **Rail and insets (§2):** bare rail icons, translucent accent pill on the selected item, focus
+   ring only on the focused one; the header starts 20 dp after the rail so "Tonight" is not pushed
+   right.
+3. **Home (§3):** hero never renders a monogram and falls back to the first library photo
+   (`heroFallbackThumbnailUrl`), screensaver tile has a real on/off pill toggle plus two-line status,
+   seasonal tile shows `"<Month> past"` and the month/year span, Recent shows `+<N> this week`, the
+   Albums tile shows `<N> shared with you`, Recent thumbs are landscape and rounded.
+4. **Albums (§4):** search pill with a search icon, grid-density button, borderless poster cards,
+   `"<N> items · updated today"` / `"… · Jun 2023"` meta, sort icon on `Last updated`.
+5. **Album details (§5):** 38 sp title, seven-column day grid, rounded tiles with vector video and
+   favorite badges, icon on every action pill, `Oldest first` / `Newest first` wording, lighter hero
+   scrim, and no hero monogram for an album without a cover.
+6. **People (§6):** one header row with right-aligned pill chips, bare 110 dp circular avatars, photo
+   counts grouped per locale (`1,204 photos`, reading Immich 2.x's `assets` field from
+   `/people/{id}/statistics`), D-pad Up exit from top-row avatars to the sort pills even on a
+   partial row, and the `Unnamed` tile with a two-line `2 faces · name them in Immich` subtitle.
+7. **Overlay editor (§7):** pill segmented tracks, `Use slideshow overlay` toggle in the header (always
+   visible while editing the slideshow layout), grip rows with long-press reorder instead of
+   per-row `▲`/`▼`/`Remove`, dashed `+ Add field` row, `AVAILABLE FIELDS` caption, bundled sample
+   photo in the live preview.
+8. **Settings (§8):** borderless category rail, Home & Menu rows with a grip, `· hidden` suffix,
+   pill toggle and long-press reorder, one flat Slideshow pane (interval stepper, transition pills,
+   merge portraits, high-resolution thumbnails, `Photo overlay · Edit layout`) next to the
+   `LIVE PREVIEW` card — preview text drawn on the photo, hint underneath — with the design's short
+   one-line row descriptions.
+9. **Demo seeder (§9):** `e2e/support/demo_library.ts` + `generate_demo_library.ts` generate a nested
+   folder tree that `docker-compose.e2e.yml` mounts read-only into the Immich container;
+   `e2e/steps/rich_demo.steps.ts` scans it and seeds recent uploads, people and memories.
+10. **Folders:** breadcrumbs are calm raised pills (the current segment is no longer a white
+    "active filter" chip), each folder row shows its first photo as the cover with the folder glyph
+    only for empty folders and while the cover loads, `N photos · M videos` counts, and the
+    five-column preview grid.
+
+Verified on unit/Robolectric + detekt + Roborazzi + full 20-scenario E2E on `Television_4K` +
+4K screenshots (`pr-screenshots/feature-redesign-phase-5b-ux-polish/`).
+
+Known deviations and follow-ups:
+
+- **Detail screens have no nav rail.** `album.png` keeps the rail, but `AlbumDetailsScreen` and
+  `PersonAssetsScreen` are full-screen destinations. Showing it again means hosting those screens
+  inside `AppScaffold`; that is a navigation change, so it is a follow-up rather than part of 5b.
+- **Hero face chips** (`album.png`, bottom-right of the hero) are not implemented — §5.4 marks them
+  optional.
+- **Album cards show a single theme preview.** The design's three previews need the second theme,
+  which is Phase 6 scope.
+- **Legacy theme badges.** `DefaultComponents.MediaCardBadge` still draws `VIDEO`/`★`/`✓` text for
+  the non-Bento theme; only the Bento components were polished.
+
 ---
 
 ## Phase 6 — Second Theme (`Ambient` or `Gallery`)

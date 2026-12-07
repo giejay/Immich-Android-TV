@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.settings.prefs
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,8 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.BentoSwitch
 import nl.giejay.android.tv.immich.ui.components.TvChip
@@ -39,11 +44,11 @@ fun PrefRowItem(
             summary = choiceLabel(row.options, row.selectedValue),
             onClick = { callbacks.onToggleChoice(row.key) },
         ) {
-            TrailingText(if (row.expanded) "▴" else "▾")
+            TrailingIcon(if (row.expanded) R.drawable.ic_bento_caret_up else R.drawable.ic_bento_caret_down)
         }
         is PrefRow.Stepper -> PrefStepperRow(row, requester, callbacks.onStep)
         is PrefRow.Link -> PrefRowFrame(row, requester, onClick = { callbacks.onOpenLink(row.key) }) {
-            TrailingText("›")
+            TrailingIcon(R.drawable.ic_bento_chevron_right)
         }
         is PrefRow.Action -> PrefRowFrame(
             row = row,
@@ -74,7 +79,7 @@ fun PrefChoiceOptionRow(
             .padding(start = spacing.lg)
             .fillMaxWidth()
             .focusRequester(requester)
-            .tvSelectable(shape = ImmichTheme.shapes.chip, selected = selected, onClick = onClick)
+            .tvSelectable(shape = ImmichTheme.shapes.row, selected = selected, onClick = onClick)
             .background(if (selected) colors.surfaceRaised else colors.surface)
             .padding(horizontal = spacing.md, vertical = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -188,4 +193,15 @@ private fun RowScope.RowTexts(titleRes: Int, summary: String?, summaryRes: Int) 
 @Composable
 private fun TrailingText(text: String) {
     Text(text = text, style = ImmichTheme.typography.label, color = ImmichTheme.colors.muted)
+}
+
+/** Vector trailing affordance: typographic arrows baseline-shift differently in every font. */
+@Composable
+private fun TrailingIcon(@DrawableRes iconRes: Int) {
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = ImmichTheme.colors.muted,
+        modifier = Modifier.size(14.dp),
+    )
 }

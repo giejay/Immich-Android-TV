@@ -37,6 +37,12 @@ data object SCREENSAVER_SET : ActionPref(
     },
 )
 
+data object SCREENSAVER_ENABLED : BooleanPref(
+    defaultValue = true,
+    titleRes = R.string.screensaver_enabled,
+    summaryRes = R.string.screensaver_enabled_desc,
+)
+
 data object SCREENSAVER_START_NOW : ActionPref(
     keyOverride = "screensaver_start_now",
     titleRes = R.string.screensaver_start_now,
