@@ -253,6 +253,25 @@ class SettingsHubFocusTest {
         assertFocused(minus)
     }
 
+    @Test
+    fun steppingTheIntervalUpKeepsFocusOnThePlusPill() {
+        prefs.save(SLIDER_INTERVAL, 5)
+        showSettings()
+        press(Key.DirectionRight)
+        press(Key.DirectionDown) // VIEW
+        press(Key.DirectionRight)
+        press(Key.DirectionDown, times = 2) // Slideshow
+        press(Key.Enter)
+        val plus = "pref_step_up_${SLIDER_INTERVAL.key()}"
+        press(Key.DirectionRight) // move from minus pill to plus pill
+        assertFocused(plus)
+
+        press(Key.Enter)
+
+        assertThat(prefs.get(SLIDER_INTERVAL)).isEqualTo(6)
+        assertFocused(plus)
+    }
+
     private fun pressBack() {
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()

@@ -1,12 +1,9 @@
 package nl.giejay.android.tv.immich.settings.prefs
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,17 +16,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.settings.PaneFocusRequest
 import nl.giejay.android.tv.immich.shared.prefs.PrefScreen
@@ -49,9 +42,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 private const val SETTING_ROW_HEIGHT_DP = 38
-private const val PREVIEW_WIDTH_DP = 216
-private const val PREVIEW_HEIGHT_DP = 122
-private const val PREVIEW_TEXT_ALPHA = 0.75f
 private const val EDIT_CHEVRON_DP = 14
 private const val SECONDS_PER_MINUTE = 60
 
@@ -74,10 +64,15 @@ fun SlideshowSettingsPane(
 ) {
     // The row labels are not focusable; the pane opens on the interval stepper's minus pill.
     val entryRequester = remember { FocusRequester() }
+    val linkRequesters = remember { mutableMapOf<String, FocusRequester>() }
     BackHandler(enabled = handlesBack, onBack = onBack)
-    // Focus the first control whenever the pane opens or the view model asks for a focus move.
+    // Focus the first control when opening, or the requested link; keep focus on interval steppers.
     LaunchedEffect(focusRequest?.id) {
-        runCatching { entryRequester.requestFocus() }
+        val target = when (val key = focusRequest?.key) {
+            null -> entryRequester
+            else -> linkRequesters[key] ?: return@LaunchedEffect
+        }
+        runCatching { target.requestFocus() }
     }
 
     Column(
@@ -91,6 +86,7 @@ fun SlideshowSettingsPane(
                 sections = sections,
                 transition = transition,
                 entryRequester = entryRequester,
+                linkRequesters = linkRequesters,
                 onTransitionChange = onTransitionChange,
                 callbacks = callbacks,
                 modifier = Modifier.weight(1f),
@@ -106,6 +102,7 @@ private fun SlideshowControls(
     sections: List<PrefSection>,
     transition: SlideshowTransition,
     entryRequester: FocusRequester,
+    linkRequesters: MutableMap<String, FocusRequester>,
     onTransitionChange: (SlideshowTransition) -> Unit,
     callbacks: PrefRowCallbacks,
     modifier: Modifier = Modifier,
@@ -165,23 +162,28 @@ private fun SlideshowControls(
                 onClick = { callbacks.onRunAction(overlay.key) },
             )
         }
-        FineTuningLinks(links, onOpenLink = callbacks.onOpenLink)
+        FineTuningLinks(links, linkRequesters = linkRequesters, onOpenLink = callbacks.onOpenLink)
     }
 }
 
 @Composable
 private fun FineTuningLinks(
     links: List<PrefRow.Link>,
+    linkRequesters: MutableMap<String, FocusRequester>,
     onOpenLink: (String) -> Unit,
 ) {
     if (links.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs)) {
         links.forEach { link ->
+            val requester = remember(link.key) { FocusRequester() }
+            linkRequesters[link.key] = requester
             TvChip(
                 label = stringResource(link.titleRes),
                 selected = false,
                 onClick = { onOpenLink(link.key) },
-                modifier = Modifier.testTag("pref_row_${link.key}"),
+                modifier = Modifier
+                    .focusRequester(requester)
+                    .testTag("pref_row_${link.key}"),
             )
         }
     }
@@ -323,60 +325,6 @@ private fun OverlayLinkRow(
             contentDescription = null,
             tint = ImmichTheme.colors.muted,
             modifier = Modifier.size(EDIT_CHEVRON_DP.dp),
-        )
-    }
-}
-
-@Composable
-private fun LivePreviewCard() {
-    val colors = ImmichTheme.colors
-    Column(
-        modifier = Modifier.width(PREVIEW_WIDTH_DP.dp),
-        verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs),
-    ) {
-        Text(
-            text = stringResource(R.string.settings_live_preview).uppercase(),
-            style = ImmichTheme.typography.caption,
-            color = colors.muted,
-            letterSpacing = 1.sp,
-        )
-        // The overlay text sits on the photo, as it will in the slideshow, instead of in a card
-        // below it: the point of the preview is to show the finished frame.
-        Box(
-            modifier = Modifier
-                .testTag("slideshow_live_preview")
-                .fillMaxWidth()
-                .height(PREVIEW_HEIGHT_DP.dp)
-                .clip(ImmichTheme.shapes.card),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.overlay_preview_sample),
-                contentDescription = stringResource(R.string.settings_live_preview),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(horizontal = ImmichTheme.spacing.sm, vertical = ImmichTheme.spacing.xs),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_preview_date),
-                    style = ImmichTheme.typography.body.copy(fontSize = 12.sp),
-                    color = Color.White,
-                )
-                Text(
-                    text = stringResource(R.string.settings_preview_place),
-                    style = ImmichTheme.typography.caption,
-                    color = Color.White.copy(alpha = PREVIEW_TEXT_ALPHA),
-                    maxLines = 1,
-                )
-            }
-        }
-        Text(
-            text = stringResource(R.string.settings_live_preview_hint),
-            style = ImmichTheme.typography.caption,
-            color = colors.muted,
         )
     }
 }

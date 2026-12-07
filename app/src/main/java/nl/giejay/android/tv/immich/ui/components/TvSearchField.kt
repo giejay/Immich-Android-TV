@@ -37,6 +37,7 @@ private val SEARCH_FIELD_WIDTH = 190.dp
 private val SEARCH_FIELD_HEIGHT = 28.dp
 private val SEARCH_FIELD_PADDING = 12.dp
 private const val SEARCH_ICON_DP = 13
+private const val SEARCH_ICON_GAP_DP = 5
 
 /** Pill-shaped search field matching the Bento design's 190×28 dp `Search albums` control. */
 @Composable
@@ -66,7 +67,7 @@ fun TvSearchField(
             .height(SEARCH_FIELD_HEIGHT)
             .clip(ImmichTheme.shapes.pill)
             .background(colors.surface)
-            .border(1.dp, outline, ImmichTheme.shapes.pill)
+            .border(ImmichTheme.tokens.focus.borderWidth, outline, ImmichTheme.shapes.pill)
             .onFocusChanged { focused = it.isFocused },
         decorationBox = { innerTextField ->
             Row(
@@ -74,7 +75,7 @@ fun TvSearchField(
                     .fillMaxSize()
                     .padding(horizontal = SEARCH_FIELD_PADDING),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(SEARCH_ICON_GAP_DP.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_bento_search),

@@ -177,6 +177,25 @@ class OverlayEditorScreenTest {
     }
 
     @Test
+    fun switchingZonesClearsActiveReorderState() {
+        val state = androidx.compose.runtime.mutableStateOf(mutableLayoutState())
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = state.value, onAction = {})
+            }
+        }
+
+        val firstField = "overlay_field_${MetaDataType.DATE.name}"
+        composeRule.onNodeWithTag(firstField).performTouchInput { longClick() }
+        composeRule.onNodeWithText("Hold OK to reorder").assertIsDisplayed()
+
+        state.value = state.value.copy(selectedZone = OverlayZone.TOP_LEFT)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Hold OK to reorder").assertIsNotDisplayed()
+    }
+
+    @Test
     fun bentoBaseComponentsRenderAndMatchRoborazziBaseline() {
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {

@@ -142,7 +142,7 @@ object DefaultThemeComponents : ThemeComponents {
             Text(
                 text = model.name,
                 style = ImmichTheme.typography.title,
-                color = if (model.selected) colors.onSurface else colors.onSurface,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

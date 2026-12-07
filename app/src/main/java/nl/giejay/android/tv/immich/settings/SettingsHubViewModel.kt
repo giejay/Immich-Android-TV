@@ -99,12 +99,11 @@ class SettingsHubViewModel @Inject constructor(
      */
     private fun setSlideshowTransition(transition: SlideshowTransition) {
         preferences.save(SCREENSAVER_ANIMATE_ASSET_SLIDE, transition == SlideshowTransition.SLIDE)
-        when (transition) {
-            SlideshowTransition.FADE -> preferences.save(SLIDER_ZOOM_EFFECT, 0)
-            SlideshowTransition.KEN_BURNS ->
-                preferences.save(SLIDER_ZOOM_EFFECT, SlideshowTransition.KEN_BURNS_ZOOM_PERCENT)
-            SlideshowTransition.SLIDE -> Unit
+        val zoomPercent = when (transition) {
+            SlideshowTransition.KEN_BURNS -> SlideshowTransition.KEN_BURNS_ZOOM_PERCENT
+            SlideshowTransition.FADE, SlideshowTransition.SLIDE -> 0
         }
+        preferences.save(SLIDER_ZOOM_EFFECT, zoomPercent)
         publish { it }
     }
 

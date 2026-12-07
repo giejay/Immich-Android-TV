@@ -46,7 +46,8 @@ class ImmichPeopleRepository @Inject constructor(
      */
     private suspend fun loadPhotoCounts(client: ApiClient, people: List<Person>): Map<UUID, Int> =
         coroutineScope {
-            people.take(MAX_PEOPLE_WITH_STATISTICS)
+            people.filter { !it.name.isNullOrBlank() }
+                .take(MAX_PEOPLE_WITH_STATISTICS)
                 .chunked(STATISTICS_CONCURRENCY)
                 .flatMap { chunk ->
                     chunk.map { person ->

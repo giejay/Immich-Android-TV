@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -30,10 +31,12 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -119,54 +122,70 @@ private fun Modifier.pressAndHold(
 ): Modifier {
     val scope = rememberCoroutineScope()
     val pressState = remember { LongPressState() }
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    LaunchedEffect(enabled) {
+        if (!enabled) pressState.reset()
+    }
     return this
-        .focusable(interactionSource = interactionSource)
+        .onFocusChanged { if (!it.isFocused) pressState.reset() }
+        .focusable(enabled = enabled, interactionSource = interactionSource)
         .onKeyEvent { event ->
             if (!enabled || !event.isEnterKey()) return@onKeyEvent false
             when (event.type) {
                 KeyEventType.KeyDown -> {
-                    if (pressState.job == null) {
-                        pressState.fired = false
-                        pressState.job = scope.launch {
-                            delay(LONG_PRESS_MS)
-                            pressState.fired = true
-                            onLongClick()
-                        }
-                    }
+                    pressState.start(scope) { currentOnLongClick() }
                     true
                 }
-                KeyEventType.KeyUp -> {
-                    val fired = pressState.fired
-                    pressState.reset()
-                    if (!fired) onClick()
-                    true
-                }
+                KeyEventType.KeyUp -> pressState.release { currentOnClick() }
                 else -> false
             }
         }
-        .onFocusChanged { if (!it.isFocused) pressState.reset() }
-        .pointerInput(onClick, onLongClick) {
+        .pointerInput(enabled) {
+            if (!enabled) return@pointerInput
             detectTapGestures(
-                onTap = { onClick() },
-                onLongPress = { onLongClick() },
+                onTap = { currentOnClick() },
+                onLongPress = { currentOnLongClick() },
             )
         }
         .semantics {
+            if (!enabled) disabled()
             role = Role.Button
             semanticsOnClick(label = null) {
-                onClick()
-                true
+                if (enabled) currentOnClick()
+                enabled
             }
         }
 }
 
 private class LongPressState {
     var job: Job? = null
+    var pressed: Boolean = false
     var fired: Boolean = false
+
+    fun start(scope: CoroutineScope, onLongClick: () -> Unit) {
+        if (job != null) return
+        pressed = true
+        fired = false
+        job = scope.launch {
+            delay(LONG_PRESS_MS)
+            fired = true
+            onLongClick()
+        }
+    }
+
+    fun release(onClick: () -> Unit): Boolean {
+        if (!pressed) return false
+        val didFire = fired
+        reset()
+        if (!didFire) onClick()
+        return true
+    }
 
     fun reset() {
         job?.cancel()
         job = null
+        pressed = false
         fired = false
     }
 }

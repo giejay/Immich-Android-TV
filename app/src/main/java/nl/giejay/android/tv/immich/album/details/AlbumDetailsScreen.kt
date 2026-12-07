@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,13 +24,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
+import nl.giejay.android.tv.immich.ui.components.BackCrumb
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
@@ -46,7 +43,6 @@ private const val SCRIM_MID_STOP = 0.55f
 private const val ALBUM_GRID_COLUMNS = 7
 private const val ALBUM_TITLE_SP = 38
 private const val ALBUM_TITLE_LINE_HEIGHT_SP = 42
-private const val BREADCRUMB_ICON_DP = 13
 
 @Composable
 fun AlbumDetailsScreen(
@@ -162,7 +158,7 @@ private fun AlbumHeroBanner(
                 .padding(spacing.lg),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            AlbumBackCrumb()
+            BackCrumb(label = stringResource(R.string.albums))
             AlbumHeroFooter(
                 state = state,
                 playRequester = playRequester,
@@ -170,27 +166,6 @@ private fun AlbumHeroBanner(
                 onPlaySlideshow = onPlaySlideshow,
             )
         }
-    }
-}
-
-@Composable
-private fun AlbumBackCrumb() {
-    val spacing = ImmichTheme.spacing
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_bento_chevron_left),
-            contentDescription = null,
-            tint = ImmichTheme.colors.muted,
-            modifier = Modifier.size(BREADCRUMB_ICON_DP.dp),
-        )
-        Text(
-            text = stringResource(R.string.albums),
-            style = ImmichTheme.typography.label,
-            color = ImmichTheme.colors.muted,
-        )
     }
 }
 
@@ -254,7 +229,7 @@ private fun AlbumActionBar(
             modifier = Modifier.testTag("album_shuffle"),
         )
         TvPillButton(
-            label = albumSortLabel(state.sortOrder),
+            label = stringResource(state.sortOrder.titleRes),
             onClick = { onAction(AlbumDetailsAction.CycleSort) },
             leadingIcon = R.drawable.ic_bento_sort,
             modifier = Modifier.testTag("album_sort_chip"),
@@ -286,13 +261,6 @@ private fun AlbumActionBar(
             modifier = Modifier.testTag("album_screensaver_chip"),
         )
     }
-}
-
-@Composable
-private fun albumSortLabel(order: PhotosOrder): String = when (order) {
-    PhotosOrder.NEWEST_OLDEST -> stringResource(R.string.sort_newest_first)
-    PhotosOrder.OLDEST_NEWEST -> stringResource(R.string.sort_oldest_first)
-    PhotosOrder.RANDOM -> stringResource(R.string.random)
 }
 
 @Composable

@@ -46,6 +46,7 @@ class PreferencesJvmTest {
         assertThat(HIDDEN_HOME_ITEMS.key()).isEqualTo("hidden_home_items")
         assertThat(USER_ID.key()).isEqualTo("user_id")
         assertThat(SCREENSAVER_START_NOW.key()).isEqualTo("screensaver_start_now")
+        assertThat(SCREENSAVER_ENABLED.key()).isEqualTo("screensaver_enabled")
         assertThat(SCREENSAVER_INTERVAL.key()).isEqualTo("screensaver_interval")
         assertThat(SCREENSAVER_TYPE.key()).isEqualTo("screensaver_type")
         assertThat(SLIDER_INTERVAL.key()).isEqualTo("slider_interval")
@@ -69,10 +70,12 @@ class SharedAppPreferencesRobolectricTest {
 
         appPrefs.save(HOST_NAME, "https://immich.example.com/")
         appPrefs.save(SCREENSAVER_TYPE, ScreenSaverType.PEOPLE)
+        appPrefs.save(SCREENSAVER_ENABLED, false)
         appPrefs.save(PHOTOS_SORTING, PhotosOrder.NEWEST_OLDEST)
 
         assertThat(appPrefs.hostName).isEqualTo("https://immich.example.com")
         assertThat(appPrefs.get(SCREENSAVER_TYPE)).isEqualTo(ScreenSaverType.PEOPLE)
+        assertThat(appPrefs.get(SCREENSAVER_ENABLED)).isFalse()
         assertThat(appPrefs.observe(SCREENSAVER_TYPE).first()).isEqualTo(ScreenSaverType.PEOPLE)
 
         // Specific album sorting inherits global PHOTOS_SORTING until overridden.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,8 +96,7 @@ private fun AlbumCover(item: AlbumGridItem, isPickerMode: Boolean) {
             modifier = Modifier.fillMaxSize(),
         )
         when {
-            isPickerMode && item.card.selected -> AlbumBadge(
-                label = "\u2713",
+            isPickerMode && item.card.selected -> AlbumPickedBadge(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(spacing.xs),
@@ -152,26 +152,33 @@ private fun albumSubtitle(item: AlbumGridItem): String {
 @Composable
 private fun albumDateLabel(item: AlbumGridItem): String? {
     val zone = ZoneId.systemDefault()
-    val updated = item.updatedAt?.toInstant()?.atZone(zone)?.toLocalDate()
-    val started = item.startDate?.toInstant()?.atZone(zone)?.toLocalDate()
+    val updated = item.updatedAt?.atZone(zone)?.toLocalDate()
+    val started = item.startDate?.atZone(zone)?.toLocalDate()
+    val locale = Locale.getDefault()
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
     return when {
         updated == LocalDate.now(zone) -> stringResource(R.string.album_updated_today)
-        started != null -> started.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
+        started != null -> started.format(formatter)
         else -> null
     }
 }
 
 @Composable
-private fun AlbumBadge(label: String, modifier: Modifier = Modifier) {
+private fun AlbumPickedBadge(modifier: Modifier = Modifier) {
     val colors = ImmichTheme.colors
-    Text(
-        text = label,
-        style = ImmichTheme.typography.caption,
-        color = colors.onAccent,
-        maxLines = 1,
+    val spacing = ImmichTheme.spacing
+    Box(
         modifier = modifier
             .clip(ImmichTheme.shapes.pill)
             .background(colors.accent)
-            .padding(horizontal = ImmichTheme.spacing.xs, vertical = ImmichTheme.spacing.xxs),
-    )
+            .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_bento_check),
+            contentDescription = null,
+            tint = colors.onAccent,
+            modifier = Modifier.size(BADGE_ICON_DP.dp),
+        )
+    }
 }

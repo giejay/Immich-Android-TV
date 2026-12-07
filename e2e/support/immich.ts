@@ -1,5 +1,8 @@
 import { log } from '@giejay/android-e2e-runner/log'
+import { demoLibraryTree } from './demo_library.js'
 import { syntheticPhoto } from './synthetic_png.js'
+
+const DEFAULT_DEMO_ASSET_COUNT = Object.values(demoLibraryTree).reduce((sum, n) => sum + n, 0)
 
 export const immichUrl = (): string => process.env.E2E_IMMICH_URL ?? `http://localhost:${process.env.E2E_IMMICH_PORT ?? '22830'}`
 export const deviceServerUrl = (): string => process.env.E2E_SERVER_URL_FROM_DEVICE ?? 'http://localhost:2283'
@@ -95,6 +98,10 @@ export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string)
   if (personIds.length > 0) {
     await api(baseUrl, 'DELETE', '/people', { ids: personIds }, key)
   }
+  const memories = await api<Array<{ id: string }>>(baseUrl, 'GET', '/memories', undefined, key)
+  for (const memory of memories) {
+    await api(baseUrl, 'DELETE', `/memories/${memory.id}`, undefined, key)
+  }
   const albums = await api<Array<{ id: string }>>(baseUrl, 'GET', '/albums', undefined, key)
   for (const album of albums) {
     await api(baseUrl, 'DELETE', `/albums/${album.id}`, undefined, key)
@@ -110,7 +117,9 @@ export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string)
   if (ids.length > 0) {
     await api(baseUrl, 'DELETE', '/assets', { force: true, ids }, key)
   }
-  log(`reset Immich library (${personIds.length} people, ${albums.length} albums, ${ids.length} assets removed)`)
+  log(
+    `reset Immich library (${memories.length} memories, ${personIds.length} people, ${albums.length} albums, ${ids.length} assets removed)`,
+  )
 }
 
 export interface SeededAlbum {
@@ -202,28 +211,15 @@ export async function seedPersonWithPhotos(
   let thumbnailReady = false
   if (assetIds.length > 0) {
     await api(baseUrl, 'PUT', `/people/${person.id}`, { featureFaceAssetId: assetIds[0] }, key)
-    thumbnailReady = await waitForPersonThumbnail(person.id, baseUrl, key)
+    const res = await fetch(`${baseUrl}/api/people/${person.id}/thumbnail`, { headers: { 'x-api-key': key } })
+    thumbnailReady = res.ok
+    if (!thumbnailReady) {
+      log(`person ${person.id} thumbnail returned HTTP ${res.status}; card may fall back to monogram`)
+    }
   }
 
   log(`seeded person "${personName}" (${assetIds.length} photos, thumbnail ready: ${thumbnailReady})`)
   return { id: person.id, name: person.name, assetIds, thumbnailReady }
-}
-
-/** Polls until Immich serves a real face crop for the person card. */
-async function waitForPersonThumbnail(
-  personId: string,
-  baseUrl: string,
-  key: string,
-  timeoutMs = 20_000,
-): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    const res = await fetch(`${baseUrl}/api/people/${personId}/thumbnail`, { headers: { 'x-api-key': key } })
-    if (res.ok) return true
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
-  log(`person ${personId} thumbnail was not ready after ${timeoutMs} ms; the card will show a monogram`)
-  return false
 }
 
 /**
@@ -264,6 +260,7 @@ export async function seedExternalLibrary(
   apiKey?: string,
   importPath = '/demo-library',
   timeoutMs = 60_000,
+  minAssets = DEFAULT_DEMO_ASSET_COUNT,
 ): Promise<{ id: string; assetCount: number }> {
   const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
   const me = await api<{ id: string }>(baseUrl, 'GET', '/users/me', undefined, key)
@@ -271,7 +268,8 @@ export async function seedExternalLibrary(
   await api(baseUrl, 'POST', `/libraries/${library.id}/scan`, undefined, key)
 
   // Immich 2.x no longer maintains `assetCount` on the library object (it stays 0 after a scan),
-  // so count the imported assets through search instead.
+  // and `/search/metadata` `total` only counts items in the returned page (`size`), so pass at
+  // least `minAssets` to detect when the whole external tree has been indexed.
   const deadline = Date.now() + timeoutMs
   let assetCount = 0
   while (Date.now() < deadline) {
@@ -279,15 +277,15 @@ export async function seedExternalLibrary(
       baseUrl,
       'POST',
       '/search/metadata',
-      { libraryId: library.id, size: 1 },
+      { libraryId: library.id, size: Math.max(minAssets, 100) },
       key,
     )
     assetCount = found.assets.total
-    if (assetCount > 0) break
+    if (assetCount >= minAssets) break
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
-  if (assetCount === 0) {
-    throw new Error(`External library ${importPath} reported no assets after ${timeoutMs} ms`)
+  if (assetCount < minAssets) {
+    throw new Error(`External library ${importPath} indexed ${assetCount}/${minAssets} assets after ${timeoutMs} ms`)
   }
   log(`scanned external library ${importPath} (${assetCount} assets)`)
   return { id: library.id, assetCount }

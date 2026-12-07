@@ -32,7 +32,6 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
 import nl.giejay.android.tv.immich.ui.components.BackCrumb
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
-import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.TvPillButton
@@ -205,32 +204,32 @@ private fun PersonActionBar(
                 .focusRequester(playRequester)
                 .testTag("person_play_slideshow"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(R.string.album_shuffle),
-            selected = false,
             onClick = { onPlaySlideshow(true) },
+            leadingIcon = R.drawable.ic_bento_shuffle,
             modifier = Modifier.testTag("person_shuffle"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(state.sortOrder.titleRes),
-            selected = false,
             onClick = { onAction(PersonAssetsAction.CycleSort) },
+            leadingIcon = R.drawable.ic_bento_sort,
             modifier = Modifier.testTag("person_sort_chip"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(state.contentType.titleRes),
-            selected = false,
             onClick = { onAction(PersonAssetsAction.CycleContentType) },
+            leadingIcon = R.drawable.ic_bento_photos,
             modifier = Modifier.testTag("person_filter_chip"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(R.string.album_favorites_chip),
-            selected = state.favoritesOnly,
             onClick = { onAction(PersonAssetsAction.ToggleFavoritesOnly) },
+            emphasized = state.favoritesOnly,
             leadingIcon = R.drawable.ic_bento_star,
             modifier = Modifier.testTag("person_favorites_chip"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(
                 if (state.isScreensaverPerson) {
                     R.string.album_screensaver_active
@@ -238,8 +237,9 @@ private fun PersonActionBar(
                     R.string.person_use_in_screensaver
                 },
             ),
-            selected = state.isScreensaverPerson,
             onClick = { onAction(PersonAssetsAction.ToggleUseInScreensaver) },
+            emphasized = state.isScreensaverPerson,
+            leadingIcon = R.drawable.ic_bento_moon,
             modifier = Modifier.testTag("person_screensaver_chip"),
         )
     }

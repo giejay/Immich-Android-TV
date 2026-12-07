@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
-import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.TvPillButton
@@ -165,38 +164,36 @@ private fun FeedActionBar(
                 .testTag("asset_feed_play"),
         )
         if (state.source.supportsSort) {
-            TvChip(
+            TvPillButton(
                 label = stringResource(R.string.album_shuffle),
-                selected = false,
                 onClick = { onPlaySlideshow(true) },
                 leadingIcon = R.drawable.ic_bento_shuffle,
                 modifier = Modifier.testTag("asset_feed_shuffle"),
             )
-            TvChip(
+            TvPillButton(
                 label = stringResource(state.sortOrder.titleRes),
-                selected = false,
                 onClick = { onAction(AssetFeedAction.CycleSort) },
                 leadingIcon = R.drawable.ic_bento_sort,
                 modifier = Modifier.testTag("asset_feed_sort_chip"),
             )
         } else {
-            TvChip(
+            TvPillButton(
                 label = stringResource(R.string.asset_feed_reshuffle),
-                selected = false,
                 onClick = { onAction(AssetFeedAction.Reshuffle) },
+                leadingIcon = R.drawable.ic_bento_shuffle,
                 modifier = Modifier.testTag("asset_feed_reshuffle"),
             )
         }
-        TvChip(
+        TvPillButton(
             label = stringResource(state.contentType.titleRes),
-            selected = false,
             onClick = { onAction(AssetFeedAction.CycleContentType) },
+            leadingIcon = R.drawable.ic_bento_photos,
             modifier = Modifier.testTag("asset_feed_filter_chip"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(R.string.album_favorites_chip),
-            selected = state.favoritesOnly,
             onClick = { onAction(AssetFeedAction.ToggleFavoritesOnly) },
+            emphasized = state.favoritesOnly,
             leadingIcon = R.drawable.ic_bento_star,
             modifier = Modifier.testTag("asset_feed_favorites_chip"),
         )

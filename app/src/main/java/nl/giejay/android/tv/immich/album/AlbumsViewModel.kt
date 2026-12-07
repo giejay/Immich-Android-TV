@@ -172,8 +172,8 @@ private fun buildUiState(
             assetCount = album.assetCount,
             shared = album.shared,
             ownerName = album.owner?.name?.takeIf { it.isNotBlank() },
-            updatedAt = album.updatedAt,
-            startDate = album.startDate,
+            updatedAt = album.updatedAt.toInstant(),
+            startDate = album.startDate?.toInstant(),
         )
     }
     return AlbumsUiState(

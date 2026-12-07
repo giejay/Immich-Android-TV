@@ -37,9 +37,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Date
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -55,14 +55,12 @@ class AlbumsScreenTest {
             AlbumGridItem(
                 card = MediaCardModel(id = "a1", title = "Portrait photos", selected = selectionType != null),
                 assetCount = 3,
-                updatedAt = Date(),
+                updatedAt = Instant.now(),
             ),
             AlbumGridItem(
                 card = MediaCardModel(id = "a2", title = "Hiking 2023"),
                 assetCount = 104,
-                startDate = Date.from(
-                    LocalDate.of(2023, 6, 1).atStartOfDay(ZoneId.systemDefault()).toInstant(),
-                ),
+                startDate = LocalDate.of(2023, 6, 1).atStartOfDay(ZoneId.systemDefault()).toInstant(),
             ),
             AlbumGridItem(
                 card = MediaCardModel(id = "a3", title = "Shared album"),

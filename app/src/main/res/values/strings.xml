@@ -505,8 +505,6 @@
     <string name="albums_shared_count">shared with you</string>
     <string name="albums_search_hint">Search albums</string>
     <string name="albums_search_empty">No albums match “%1$s”</string>
-    <string name="sort_oldest_first">Oldest first</string>
-    <string name="sort_newest_first">Newest first</string>
     <string name="albums_grid_density">Grid density</string>
     <string name="screensaver_enabled">Screensaver on</string>
     <string name="screensaver_enabled_desc">Start the screensaver automatically when the TV is idle</string>
@@ -522,7 +520,7 @@
     <string name="settings_live_preview_hint">Press OK to toggle · ◀ to go back</string>
     <string name="settings_interval_title">Interval</string>
     <string name="settings_interval_desc">Time each photo stays on screen</string>
-    <string name="settings_hd_thumbnails_desc">Sharper, but loads slower on large libraries</string>
+    <string name="settings_hd_thumbnails_desc">Loads preview thumbnails instead of originals for faster browsing</string>
     <string name="settings_interval_seconds">%1$d s</string>
     <string name="settings_interval_minutes">%1$d min</string>
     <string name="settings_interval_decrease">Shorter interval</string>

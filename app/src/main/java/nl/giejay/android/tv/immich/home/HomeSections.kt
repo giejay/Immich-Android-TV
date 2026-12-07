@@ -202,10 +202,14 @@ internal data class SeasonalSpan(val month: String, val years: String)
  * "Every December, 2018 – 2025" built from the seasonal sample's own dates. The sample holds one
  * asset per year, so the month plus the year range is the honest concrete summary.
  */
-internal fun seasonalSpan(assets: List<Asset>, locale: Locale = Locale.getDefault()): SeasonalSpan? {
+internal fun seasonalSpan(
+    assets: List<Asset>,
+    today: LocalDate = LocalDate.now(),
+    locale: Locale = Locale.getDefault(),
+): SeasonalSpan? {
     val dates = assets.mapNotNull { it.displayDate() }
     if (dates.isEmpty()) return null
-    val month = dates.first().month.getDisplayName(TextStyle.FULL, locale)
+    val month = today.month.getDisplayName(TextStyle.FULL, locale)
     val years = dates.map { it.year }.distinct().sorted()
     val span = if (years.size == 1) years.first().toString() else "${years.first()} – ${years.last()}"
     return SeasonalSpan(month = month, years = span)

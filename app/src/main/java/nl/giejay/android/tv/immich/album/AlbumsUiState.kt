@@ -3,7 +3,7 @@ package nl.giejay.android.tv.immich.album
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.shared.prefs.AlbumsOrder
 import nl.giejay.android.tv.immich.ui.theme.MediaCardModel
-import java.util.Date
+import java.time.Instant
 
 enum class AlbumFilter {
     ALL,
@@ -18,9 +18,9 @@ data class AlbumGridItem(
     val shared: Boolean = false,
     val ownerName: String? = null,
     /** Drives the design's `"· updated today"` suffix; resolved into text by the card. */
-    val updatedAt: Date? = null,
+    val updatedAt: Instant? = null,
     /** Fallback `"· Jun 2023"` suffix when the album was not updated today. */
-    val startDate: Date? = null,
+    val startDate: Instant? = null,
 )
 
 @Immutable

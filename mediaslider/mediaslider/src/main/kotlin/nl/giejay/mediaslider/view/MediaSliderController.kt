@@ -18,7 +18,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.viewpager.widget.ViewPager
 import com.zeuskartik.mediaslider.R
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
-import nl.giejay.mediaslider.config.SliderTransition
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.plugin.ControllerButtonPlacement
@@ -52,8 +51,7 @@ class MediaSliderController(
     var slideShowPlaying: Boolean = false
         private set
 
-    /** Incremented on every page move so a superseded fade animation cannot switch pages. */
-    private var fadeGeneration = 0
+    private val transitionAnimator = PagerTransitionAnimator()
 
     private var _isControllerVisible = false
     val isControllerVisible: Boolean get() = _isControllerVisible
@@ -199,11 +197,8 @@ class MediaSliderController(
     // -------------------------------------------------------------------------
 
     fun goToNextAsset() {
-        if (pager.currentItem < pager.adapter!!.count - 1) {
-            moveToPage(pager.currentItem + 1)
-        } else {
-            moveToPage(0)
-        }
+        val next = if (pager.currentItem < pager.adapter!!.count - 1) pager.currentItem + 1 else 0
+        transitionAnimator.moveToPage(pager, next, config.transition, config.enableSlideAnimation)
         // Keep controller focus if the overlay is open (e.g. mid D-pad to pause during slideshow).
         if (!isControllerVisible) {
             restorePagerFocus()
@@ -211,35 +206,11 @@ class MediaSliderController(
     }
 
     fun goToPreviousAsset() {
-        moveToPage((if (0 == pager.currentItem) pager.adapter!!.count else pager.currentItem) - 1)
+        val prev = (if (0 == pager.currentItem) pager.adapter!!.count else pager.currentItem) - 1
+        transitionAnimator.moveToPage(pager, prev, config.transition, config.enableSlideAnimation)
         if (!isControllerVisible) {
             restorePagerFocus()
         }
-    }
-
-    /** Applies the configured page transition; cancels a running fade so pages never stay dimmed. */
-    private fun moveToPage(index: Int) {
-        fadeGeneration++
-        pager.animate().cancel()
-        pager.alpha = 1f
-        when (config.transition) {
-            SliderTransition.SLIDE -> pager.setCurrentItem(index, config.enableSlideAnimation)
-            SliderTransition.CUT -> pager.setCurrentItem(index, false)
-            SliderTransition.FADE -> fadeToPage(index)
-        }
-    }
-
-    private fun fadeToPage(index: Int) {
-        val generation = fadeGeneration
-        pager.animate()
-            .alpha(0f)
-            .setDuration(FADE_OUT_MS)
-            .withEndAction {
-                if (generation != fadeGeneration) return@withEndAction
-                pager.setCurrentItem(index, false)
-                pager.animate().alpha(1f).setDuration(FADE_IN_MS).start()
-            }
-            .start()
     }
 
     // -------------------------------------------------------------------------
@@ -505,6 +476,7 @@ class MediaSliderController(
     }
 
     fun onDestroy() {
+        transitionAnimator.cancel(pager)
         if(this::config.isInitialized){
             config.controllerPlugins.forEach { it.onDestroy(this) }
         }
@@ -797,7 +769,5 @@ class MediaSliderController(
 
     private companion object {
         const val PROGRESS_UPDATE_INTERVAL_MS = 500L
-        const val FADE_OUT_MS = 180L
-        const val FADE_IN_MS = 260L
     }
 }

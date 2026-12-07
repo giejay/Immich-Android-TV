@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,42 +27,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.ui.components.TvChip
+import nl.giejay.android.tv.immich.ui.components.handleVerticalReorderKey
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.OverlayField
 
-private const val FIELD_ROW_HEIGHT_DP = 38
-private const val FIELD_ROW_PADDING_DP = 12
-private const val GRIP_ICON_DP = 13
-private const val CARET_ICON_DP = 9
 private const val DASH_ON = 7f
 private const val DASH_OFF = 6f
-private const val CALM_ALPHA = 0.10f
 
 /**
  * Right-hand field list in the calm Bento style: a grip, the field name and a trailing size pill.
  * Long-press OK enters reorder mode (D-pad moves the field, OK/Back drops it); short OK reveals the
  * inline size/remove actions. No per-row arrow buttons and no loud destructive buttons.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OverlayFieldsPane(
     state: OverlayEditorUiState,
@@ -72,18 +64,34 @@ fun OverlayFieldsPane(
         ReusingSlideshowNotice(modifier = modifier)
         return
     }
+    ZoneFieldsEditor(state = state, onAction = onAction, modifier = modifier)
+}
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZoneFieldsEditor(
+    state: OverlayEditorUiState,
+    onAction: (OverlayEditorAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = ImmichTheme.spacing
     val fields = state.fieldsInSelectedZone
-    var reordering by remember { mutableStateOf<MetaDataType?>(null) }
-    var expanded by remember { mutableStateOf<MetaDataType?>(null) }
-    var showAvailable by remember { mutableStateOf(false) }
+    var reordering by remember(state.screen, state.selectedZone) { mutableStateOf<MetaDataType?>(null) }
+    var expanded by remember(state.screen, state.selectedZone) { mutableStateOf<MetaDataType?>(null) }
+    var showAvailable by remember(state.screen, state.selectedZone) { mutableStateOf(false) }
 
     BackHandler(enabled = reordering != null) { reordering = null }
 
     Column(
         modifier = modifier
-            .onKeyEvent { event -> handleReorderKey(reordering, onAction, event) }
+            .onKeyEvent { event ->
+                handleVerticalReorderKey(
+                    reordering = reordering,
+                    event = event,
+                    onMoveUp = { onAction(OverlayEditorAction.MoveField(it, -1)) },
+                    onMoveDown = { onAction(OverlayEditorAction.MoveField(it, 1)) },
+                )
+            }
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
@@ -92,19 +100,14 @@ fun OverlayFieldsPane(
             fieldCount = fields.size,
             isReordering = reordering != null,
         )
-        if (fields.isEmpty()) {
-            EmptyZoneNotice()
-        }
+        if (fields.isEmpty()) EmptyZoneNotice()
         ZoneFieldList(
             fields = fields,
             reordering = reordering,
             expanded = expanded,
+            onFocusLost = { reordering = null },
             onClickRow = { type ->
-                if (reordering != null) {
-                    reordering = null
-                } else {
-                    expanded = if (expanded == type) null else type
-                }
+                if (reordering != null) reordering = null else expanded = if (expanded == type) null else type
             },
             onLongClickRow = { type ->
                 expanded = null
@@ -125,27 +128,6 @@ fun OverlayFieldsPane(
             )
         }
         Spacer(modifier = Modifier.height(spacing.sm))
-    }
-}
-
-/** D-pad Up/Down move the field that is in reorder mode; everything else falls through. */
-private fun handleReorderKey(
-    reordering: MetaDataType?,
-    onAction: (OverlayEditorAction) -> Unit,
-    event: KeyEvent,
-): Boolean {
-    val target = reordering
-    if (target == null || event.type != KeyEventType.KeyDown) return false
-    return when (event.key) {
-        Key.DirectionUp -> {
-            onAction(OverlayEditorAction.MoveField(target, -1))
-            true
-        }
-        Key.DirectionDown -> {
-            onAction(OverlayEditorAction.MoveField(target, 1))
-            true
-        }
-        else -> false
     }
 }
 
@@ -189,21 +171,29 @@ private fun ZoneFieldList(
     fields: List<OverlayField>,
     reordering: MetaDataType?,
     expanded: MetaDataType?,
+    onFocusLost: () -> Unit,
     onClickRow: (MetaDataType) -> Unit,
     onLongClickRow: (MetaDataType) -> Unit,
     onCycleSize: (MetaDataType) -> Unit,
     onRemove: (MetaDataType) -> Unit,
 ) {
-    fields.forEach { field ->
-        ZoneFieldRow(
-            field = field,
-            isReordering = reordering == field.type,
-            isExpanded = expanded == field.type,
-            onClickRow = { onClickRow(field.type) },
-            onLongClickRow = { onLongClickRow(field.type) },
-            onCycleSize = { onCycleSize(field.type) },
-            onRemove = { onRemove(field.type) },
-        )
+    Column(
+        modifier = Modifier.onFocusChanged { if (!it.hasFocus) onFocusLost() },
+        verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs),
+    ) {
+        fields.forEach { field ->
+            key(field.type) {
+                ZoneFieldRow(
+                    field = field,
+                    isReordering = reordering == field.type,
+                    isExpanded = expanded == field.type,
+                    onClickRow = { onClickRow(field.type) },
+                    onLongClickRow = { onLongClickRow(field.type) },
+                    onCycleSize = { onCycleSize(field.type) },
+                    onRemove = { onRemove(field.type) },
+                )
+            }
+        }
     }
 }
 
@@ -278,116 +268,6 @@ private fun DashedAddRow(onClick: () -> Unit) {
             color = colors.muted,
         )
     }
-}
-
-@Composable
-private fun ZoneFieldRow(
-    field: OverlayField,
-    isReordering: Boolean,
-    isExpanded: Boolean,
-    onClickRow: () -> Unit,
-    onLongClickRow: () -> Unit,
-    onCycleSize: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    val context = LocalContext.current
-    val spacing = ImmichTheme.spacing
-    val colors = ImmichTheme.colors
-    val background = if (isReordering) colors.accent.copy(alpha = CALM_ALPHA) else colors.surface
-
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(FIELD_ROW_HEIGHT_DP.dp)
-                .tvSelectable(
-                    shape = ImmichTheme.shapes.row,
-                    selected = isReordering,
-                    bordered = false,
-                    onClick = onClickRow,
-                    onLongClick = onLongClickRow,
-                )
-                .background(background)
-                .padding(horizontal = FIELD_ROW_PADDING_DP.dp)
-                .testTag("overlay_field_${field.type.name}"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            ReorderGrip(isReordering = isReordering)
-            Text(
-                text = field.type.getTitle(context),
-                style = ImmichTheme.typography.body,
-                color = colors.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            SizePill(label = stringResource(field.size.labelRes()))
-        }
-        if (isExpanded) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = FIELD_ROW_PADDING_DP.dp, bottom = spacing.xxs)
-                    .testTag("overlay_field_actions_${field.type.name}"),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                TvChip(
-                    label = stringResource(R.string.overlay_field_size_label) +
-                        " · " + stringResource(field.size.labelRes()),
-                    selected = false,
-                    onClick = onCycleSize,
-                )
-                TvChip(
-                    label = stringResource(R.string.overlay_remove_field),
-                    selected = false,
-                    onClick = onRemove,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReorderGrip(isReordering: Boolean) {
-    val colors = ImmichTheme.colors
-    if (!isReordering) {
-        Icon(
-            painter = painterResource(R.drawable.ic_bento_grip),
-            contentDescription = stringResource(R.string.overlay_reorder_hint),
-            tint = colors.muted,
-            modifier = Modifier.size(GRIP_ICON_DP.dp),
-        )
-        return
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-        Icon(
-            painter = painterResource(R.drawable.ic_bento_caret_up),
-            contentDescription = null,
-            tint = colors.accent,
-            modifier = Modifier.size(CARET_ICON_DP.dp),
-        )
-        Icon(
-            painter = painterResource(R.drawable.ic_bento_caret_down),
-            contentDescription = null,
-            tint = colors.accent,
-            modifier = Modifier.size(CARET_ICON_DP.dp),
-        )
-    }
-}
-
-@Composable
-private fun SizePill(label: String) {
-    val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
-    Text(
-        text = label,
-        style = ImmichTheme.typography.caption,
-        color = colors.muted,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(ImmichTheme.shapes.pill)
-            .background(colors.surfaceVariant)
-            .padding(horizontal = spacing.xs, vertical = spacing.xxs),
-    )
 }
 
 @Composable

@@ -195,6 +195,7 @@ class SettingsHubViewModelTest {
 
         viewModel.onAction(SettingsHubAction.SetSlideshowTransition(SlideshowTransition.SLIDE))
         assertThat(prefs.get(SCREENSAVER_ANIMATE_ASSET_SLIDE)).isTrue()
+        assertThat(prefs.get(SLIDER_ZOOM_EFFECT)).isEqualTo(0)
         assertThat(state.slideshowTransition).isEqualTo(SlideshowTransition.SLIDE)
     }
 }

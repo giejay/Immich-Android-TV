@@ -40,8 +40,10 @@ fun buildViewerSliderConfig(
 ): MediaSliderConfiguration {
     val baseOverlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER)
     val overlay = if (hideMediaCount) baseOverlay.withoutField(MetaDataType.MEDIA_COUNT) else baseOverlay
-    val zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT)
-    val transition = slideshowTransition(zoomEffectPercent)
+    val (transition, zoomEffectPercent) = resolveTransitionAndZoom(
+        animateSlide = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
+        zoomPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
+    )
     return MediaSliderConfiguration(
         startPosition = startPosition,
         interval = PreferenceManager.get(SLIDER_INTERVAL),
@@ -75,7 +77,10 @@ fun buildScreensaverSliderConfig(
     favoriteService: FavoriteService,
 ): MediaSliderConfiguration {
     val enabledPlugins = PreferenceManager.createEnabledSliderPlugins(scope, favoriteService)
-    val zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT)
+    val (transition, zoomEffectPercent) = resolveTransitionAndZoom(
+        animateSlide = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
+        zoomPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
+    )
     return MediaSliderConfiguration(
         startPosition = 0,
         interval = PreferenceManager.get(SCREENSAVER_INTERVAL),
@@ -91,7 +96,7 @@ fun buildScreensaverSliderConfig(
         maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
         glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
         enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-        transition = slideshowTransition(zoomEffectPercent),
+        transition = transition,
         gradiantOverlay = true,
         overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.SCREENSAVER),
         sliderStyle = activeSliderStyle(),
@@ -112,10 +117,12 @@ private fun activeSliderStyle() = ThemeRegistry.resolve(
 ).toSliderStyle()
 
 /** Slide and fade are pager transitions; Ken Burns cuts and lets the zoom effect do the motion. */
-private fun slideshowTransition(zoomPercent: Int): SliderTransition = when (
-    SlideshowTransition.of(PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE), zoomPercent)
-) {
-    SlideshowTransition.FADE -> SliderTransition.FADE
-    SlideshowTransition.SLIDE -> SliderTransition.SLIDE
-    SlideshowTransition.KEN_BURNS -> SliderTransition.CUT
+internal fun resolveTransitionAndZoom(animateSlide: Boolean, zoomPercent: Int): Pair<SliderTransition, Int> {
+    val transition = when (SlideshowTransition.of(animateSlide, zoomPercent)) {
+        SlideshowTransition.FADE -> SliderTransition.FADE
+        SlideshowTransition.SLIDE -> SliderTransition.SLIDE
+        SlideshowTransition.KEN_BURNS -> SliderTransition.CUT
+    }
+    val effectiveZoom = if (transition == SliderTransition.SLIDE) 0 else zoomPercent
+    return transition to effectiveZoom
 }
