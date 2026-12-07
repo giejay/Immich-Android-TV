@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +26,8 @@ import javax.inject.Inject
 private const val STOP_TIMEOUT_MS = 5_000L
 private const val PREVIEW_DEBOUNCE_MS = 150L
 private const val THUMBNAIL_FORMAT = "thumbnail"
+private const val SUBTREE_CONCURRENCY = 6
+private const val PREVIEW_MAX_ASSETS = 200
 
 private data class FoldersNavState(
     val tree: FolderNode? = null,
@@ -213,16 +218,24 @@ class FoldersViewModel @Inject constructor(
     }
 
     /**
-     * Assets of [node] plus every descendant folder. A descendant that fails is skipped rather than
-     * failing the whole preview; only the selected folder itself has to load successfully.
+     * Assets of [node] plus descendant folders up to [PREVIEW_MAX_ASSETS]. A descendant that fails
+     * is skipped rather than failing the whole preview; only the selected folder itself has to load
+     * successfully.
      */
     private suspend fun loadSubtree(node: FolderNode): Either<String, List<Asset>> {
         val own = loadFolder(node.fullPath)
         val error = own.leftOrNull()
         if (error != null) return Either.Left(error)
         val assets = own.getOrNull().orEmpty().toMutableList()
-        node.descendantPaths().forEach { path ->
-            assets += loadFolder(path).getOrNull().orEmpty()
+        val descendants = node.descendantPaths()
+        if (descendants.isNotEmpty() && assets.size < PREVIEW_MAX_ASSETS) {
+            coroutineScope {
+                for (chunk in descendants.chunked(SUBTREE_CONCURRENCY)) {
+                    if (assets.size >= PREVIEW_MAX_ASSETS) break
+                    val chunkResults = chunk.map { path -> async { loadFolder(path).getOrNull().orEmpty() } }.awaitAll()
+                    chunkResults.forEach { assets += it }
+                }
+            }
         }
         return Either.Right(assets.distinctBy { it.id })
     }
@@ -285,7 +298,14 @@ private fun buildUiState(
         currentPath = nav.currentPath,
         parentName = parent?.name.orEmpty(),
         subfolders = node?.children
-            ?.map { child -> child.toRow(summaries[child.fullPath], hostName, loadEdited) }
+            ?.map { child ->
+                child.toRow(
+                    summaries = summaries,
+                    includeSubfolders = nav.includeSubfolders,
+                    hostName = hostName,
+                    loadEdited = loadEdited,
+                )
+            }
             .orEmpty(),
         focusedFolderPath = nav.focusedPath,
         previewFolderName = when {
@@ -305,23 +325,53 @@ private fun buildUiState(
 }
 
 private fun FolderNode.toRow(
-    summary: FolderSummary?,
+    summaries: Map<String, FolderSummary>,
+    includeSubfolders: Boolean,
     hostName: String,
     loadEdited: Boolean,
-) = FolderRow(
-    name = name,
-    fullPath = fullPath,
-    photoCount = summary?.photoCount ?: 0,
-    videoCount = summary?.videoCount ?: 0,
-    hasCounts = summary != null,
-    thumbnailUrl = summary?.coverAssetId?.let { assetId ->
-        ApiUtil.getThumbnailUrl(
-            hostName = hostName,
-            assetId = assetId,
-            format = THUMBNAIL_FORMAT,
-            loadEdited = loadEdited,
+): FolderRow {
+    val subfolderCount = children.size
+    val summaryData = if (includeSubfolders) {
+        val paths = listOf(fullPath) + descendantPaths()
+        val summariesList = paths.mapNotNull { summaries[it] }
+        val hasAny = summariesList.isNotEmpty()
+        val photosSum = summariesList.sumOf { it.photoCount }
+        val videosSum = summariesList.sumOf { it.videoCount }
+        val coverAsset = summariesList.firstNotNullOfOrNull { it.coverAssetId }
+        SummaryData(photosSum, videosSum, coverAsset, hasAny)
+    } else {
+        val summary = summaries[fullPath]
+        SummaryData(
+            photoCount = summary?.photoCount ?: 0,
+            videoCount = summary?.videoCount ?: 0,
+            coverAssetId = summary?.coverAssetId,
+            hasCounts = summary != null,
         )
-    },
+    }
+
+    return FolderRow(
+        name = name,
+        fullPath = fullPath,
+        photoCount = summaryData.photoCount,
+        videoCount = summaryData.videoCount,
+        subfolderCount = subfolderCount,
+        hasCounts = summaryData.hasCounts,
+        thumbnailUrl = summaryData.coverAssetId?.let { assetId ->
+            ApiUtil.getThumbnailUrl(
+                hostName = hostName,
+                assetId = assetId,
+                format = THUMBNAIL_FORMAT,
+                loadEdited = loadEdited,
+            )
+        },
+    )
+}
+
+private data class SummaryData(
+    val photoCount: Int,
+    val videoCount: Int,
+    val coverAssetId: String?,
+    val hasCounts: Boolean,
 )
 
 private fun FoldersNavState.subfolderPaths(): List<String> =

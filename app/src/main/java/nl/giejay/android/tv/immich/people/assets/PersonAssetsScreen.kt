@@ -63,7 +63,7 @@ fun PersonAssetsScreen(
             .testTag("person_assets_screen")
             .fillMaxSize()
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical),
+            .padding(horizontal = spacing.screenHorizontal),
     ) {
         when {
             state.isLoading && state.dayGroups.isEmpty() -> TvLoadingState()
@@ -79,6 +79,7 @@ fun PersonAssetsScreen(
                 onClickAsset = onOpenAsset,
                 focusedAssetId = focusedAssetId,
                 onFocusedAssetConsumed = onFocusedAssetConsumed,
+                firstItemRequester = playRequester,
                 headerContent = {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         PersonHeroHeader(

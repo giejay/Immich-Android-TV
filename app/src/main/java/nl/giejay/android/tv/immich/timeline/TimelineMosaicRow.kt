@@ -69,7 +69,12 @@ internal fun TimelineMemoriesRow(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("timeline_memories_row"),
-        contentPadding = PaddingValues(vertical = spacing.xs),
+        contentPadding = PaddingValues(
+            start = spacing.xs,
+            end = spacing.sm,
+            top = spacing.xs,
+            bottom = spacing.xs,
+        ),
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         itemsIndexed(memories, key = { _, memory -> memory.id }) { index, memory ->

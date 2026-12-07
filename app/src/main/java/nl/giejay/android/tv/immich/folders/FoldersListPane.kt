@@ -124,13 +124,19 @@ private fun SubfoldersHeading(subfolderCount: Int) {
     }
 }
 
-/** "24 photos · 2 videos", "11 photos" or "Empty · 0 photos"; `null` until the counts are known. */
+/** "24 photos · 2 videos", "11 photos", "15 subfolders" or "Empty · 0 photos"; `null` until the counts are known. */
 @Composable
 internal fun FolderRow.countsLabel(): String? {
     if (!hasCounts) return null
     val photos = pluralStringResource(R.plurals.folders_photo_count, photoCount, photoCount)
     val videos = pluralStringResource(R.plurals.folders_video_count, videoCount, videoCount)
+    val subfolders = if (subfolderCount > 0) {
+        pluralStringResource(R.plurals.folders_subfolder_count, subfolderCount, subfolderCount)
+    } else {
+        null
+    }
     return when {
+        photoCount == 0 && videoCount == 0 && subfolders != null -> subfolders
         photoCount == 0 && videoCount == 0 -> stringResource(R.string.folders_row_empty)
         videoCount == 0 -> photos
         photoCount == 0 -> videos

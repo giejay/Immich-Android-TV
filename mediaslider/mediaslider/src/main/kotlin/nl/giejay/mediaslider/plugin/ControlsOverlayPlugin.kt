@@ -56,9 +56,7 @@ class ControlsOverlayPlugin(
     private val videoPollRunnable = object : Runnable {
         override fun run() {
             updateVideoProgress()
-            if (views?.rootContainer?.visibility == View.VISIBLE &&
-                currentController?.currentPlayer?.isPlaying == true
-            ) {
+            if (views?.rootContainer?.visibility == View.VISIBLE) {
                 handler.postDelayed(this, VIDEO_PROGRESS_POLL_MS)
             }
         }
@@ -147,7 +145,12 @@ class ControlsOverlayPlugin(
     override fun onVideoStateChanged(isPlaying: Boolean, isMuted: Boolean) {
         syncPlayPauseIcon()
         views?.muteIcon?.setImageResource(if (isMuted) R.drawable.ic_slider_mute else R.drawable.ic_slider_unmute)
-        if (isVideoItem) rescheduleAutoHide()
+        if (isVideoItem) {
+            rescheduleAutoHide()
+            if (views?.rootContainer?.visibility == View.VISIBLE) {
+                startVideoPolling()
+            }
+        }
     }
 
     override fun onKeyDown(event: KeyEvent, state: SliderKeyEventState): SliderKeyEventResult {
@@ -293,6 +296,8 @@ class ControlsOverlayPlugin(
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
                 isSeeking = false
+                updateVideoProgress()
+                startVideoPolling()
                 rescheduleAutoHide()
             }
         }

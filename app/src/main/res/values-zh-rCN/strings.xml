@@ -142,6 +142,8 @@
     <string name="slide_animation_speed_desc">切换动画的速度，单位为毫秒</string>
     <string name="show_description_slideshow">显示描述</string>
     <string name="show_description_slideshow_desc">在幻灯片中显示媒体项的描述</string>
+    <string name="show_progress_bar_slideshow">显示进度条</string>
+    <string name="show_progress_bar_slideshow_desc">在幻灯片播放时底部显示进度条</string>
     <string name="show_media_count_slideshow">显示媒体数量</string>
     <string name="show_media_count_slideshow_desc">显示项目总数和当前选中的项目</string>
     <string name="show_date_slideshow">显示日期</string>

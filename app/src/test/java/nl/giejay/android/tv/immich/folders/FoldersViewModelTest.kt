@@ -234,4 +234,33 @@ class FoldersViewModelTest {
         assertThat(viewModel.uiState.value.currentPath).isEqualTo("/demo-library/2025/Longs Peak")
         assertThat(viewModel.uiState.value.previewAssets.map { it.id }).containsExactly("peak-1")
     }
+
+    @Test
+    fun folderWithSubfoldersCalculatesSubfolderCountsAndAggregatesWhenIncludeSubfoldersActive() = runTest {
+        val repository = FakeFoldersRepository(
+            paths = Either.Right(listOf("/usr/13/1e", "/usr/13/2f")),
+            assets = mapOf(
+                "/usr/13" to emptyList(),
+                "/usr/13/1e" to listOf(asset("e1"), asset("e2")),
+                "/usr/13/2f" to listOf(asset("f1")),
+            ),
+        )
+        val viewModel = FoldersViewModel(repository, preferences())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        viewModel.onAction(FoldersAction.OpenFolder("/usr"))
+        advanceUntilIdle()
+
+        val rowsBefore = viewModel.uiState.value.subfolders.associateBy { it.fullPath }
+        val folder13Before = rowsBefore.getValue("/usr/13")
+        assertThat(folder13Before.photoCount).isEqualTo(0)
+        assertThat(folder13Before.subfolderCount).isEqualTo(2)
+
+        viewModel.onAction(FoldersAction.ToggleIncludeSubfolders)
+        advanceUntilIdle()
+
+        val rowsAfter = viewModel.uiState.value.subfolders.associateBy { it.fullPath }
+        val folder13After = rowsAfter.getValue("/usr/13")
+        assertThat(folder13After.photoCount).isEqualTo(3)
+        assertThat(folder13After.subfolderCount).isEqualTo(2)
+    }
 }

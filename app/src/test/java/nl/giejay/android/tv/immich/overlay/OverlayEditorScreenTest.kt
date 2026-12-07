@@ -196,6 +196,22 @@ class OverlayEditorScreenTest {
     }
 
     @Test
+    fun selectingBottomCenterZoneDisplaysEditingLabel() {
+        val state = OverlayEditorUiState(
+            screen = MetaDataScreen.VIEWER,
+            selectedZone = OverlayZone.BOTTOM_CENTER,
+        )
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = state, onAction = {})
+            }
+        }
+
+        composeRule.onNodeWithTag("overlay_zone_BOTTOM_CENTER").assertIsDisplayed()
+        composeRule.onNodeWithText("Bottom center · editing").assertIsDisplayed()
+    }
+
+    @Test
     fun bentoBaseComponentsRenderAndMatchRoborazziBaseline() {
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {

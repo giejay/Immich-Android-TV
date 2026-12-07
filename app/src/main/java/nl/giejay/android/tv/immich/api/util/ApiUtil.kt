@@ -44,27 +44,29 @@ object ApiUtil {
         return PreferenceManager.hostName
     }
 
-    fun getFileUrl(assetId: String?, type: String, forceOriginal: Boolean = false, loadEdited: Boolean = false): String? {
-        if(forceOriginal){
-            return assetId?.let {
-                // api key is added here if the user wants to open a video in an external video player, since the external player will not have access to the api key otherwise
-                "${hostName().lowercase()}/api/assets/${it}/original?apiKey=${PreferenceManager.get(API_KEY)}"
-            }
-        }
-        return when (type) {
-            "VIDEO" ->
-                assetId?.let {
-                    // api key is added here if the user wants to open a video in an external video player, since the external player will not have access to the api key otherwise
-                    "${hostName().lowercase()}/api/assets/${it}/video/playback?apiKey=${PreferenceManager.get(API_KEY)}"
-                }
-
-            else ->
-                assetId?.let {
-                    "${hostName().lowercase()}/api/assets/${it}/original?edited=${loadEdited}"
-                }
-
+    fun getFileUrl(
+        hostName: String,
+        assetId: String?,
+        type: String,
+        forceOriginal: Boolean = false,
+        loadEdited: Boolean = false,
+    ): String? {
+        if (hostName.isBlank() || assetId.isNullOrBlank()) return null
+        val host = hostName.lowercase()
+        val apiKey = PreferenceManager.get(API_KEY)
+        return when {
+            forceOriginal -> "$host/api/assets/$assetId/original?apiKey=$apiKey"
+            type == "VIDEO" -> "$host/api/assets/$assetId/video/playback?apiKey=$apiKey"
+            else -> "$host/api/assets/$assetId/original?edited=$loadEdited"
         }
     }
+
+    fun getFileUrl(
+        assetId: String?,
+        type: String,
+        forceOriginal: Boolean = false,
+        loadEdited: Boolean = false,
+    ): String? = getFileUrl(hostName(), assetId, type, forceOriginal, loadEdited)
 
     fun getPersonThumbnail(personId: UUID): String =
         getPersonThumbnail(hostName(), personId.toString()).orEmpty()

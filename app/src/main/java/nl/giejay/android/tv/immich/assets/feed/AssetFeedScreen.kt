@@ -51,7 +51,7 @@ fun AssetFeedScreen(
             .fillMaxSize()
             .focusEntryTarget { playRequester }
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical),
+            .padding(horizontal = spacing.screenHorizontal),
     ) {
         when {
             state.isLoading && state.dayGroups.isEmpty() -> TvLoadingState()
@@ -67,6 +67,7 @@ fun AssetFeedScreen(
                 onClickAsset = onOpenAsset,
                 focusedAssetId = focusedAssetId,
                 onFocusedAssetConsumed = onFocusedAssetConsumed,
+                firstItemRequester = playRequester,
                 headerContent = {
                     AssetFeedHeader(
                         state = state,

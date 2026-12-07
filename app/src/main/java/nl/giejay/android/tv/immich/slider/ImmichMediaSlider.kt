@@ -31,6 +31,7 @@ import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_SHOW_PROGRESS_BAR
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
@@ -138,7 +139,7 @@ class ImmichMediaSlider : MediaSliderFragment() {
         val controlsPlugin = ControlsOverlayPlugin(
             ControlsOverlayCallbacks(
                 allowFavorite = bundle.allowFavorite,
-                showProgressBar = !bundle.timelineView,
+                showProgressBar = !bundle.timelineView && appPreferences.get(SLIDER_SHOW_PROGRESS_BAR),
                 onIntervalChanged = { seconds -> appPreferences.save(SLIDER_INTERVAL, seconds) },
                 onOpenDetails = { openDetailsSheet(slider) },
                 onOpenOverlay = { openOverlayEditor(slider) },

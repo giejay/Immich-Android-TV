@@ -9,6 +9,7 @@ data object ViewSlideshowDisplayPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                SLIDER_SHOW_PROGRESS_BAR,
                 SLIDER_ONLY_USE_THUMBNAILS,
                 SLIDER_FORCE_ORIGINAL_VIDEO,
                 SLIDER_DPAD_SEEK_IN_VIDEO,

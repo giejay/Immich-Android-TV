@@ -32,6 +32,7 @@ data class FolderRow(
     val fullPath: String,
     val photoCount: Int = 0,
     val videoCount: Int = 0,
+    val subfolderCount: Int = 0,
     /** False until the folder's assets have been counted; the row then shows no subtitle. */
     val hasCounts: Boolean = false,
     /** Cover photo of the folder, i.e. its first image; `null` for an empty folder. */

@@ -60,20 +60,25 @@ fun AlbumPosterCard(
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         AlbumCover(item = item, isPickerMode = isPickerMode)
-        Text(
-            text = item.card.title,
-            style = ImmichTheme.typography.title,
-            color = colors.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = albumSubtitle(item),
-            style = ImmichTheme.typography.caption,
-            color = colors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(
+            modifier = Modifier.padding(start = spacing.xs, end = spacing.xs, bottom = spacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+        ) {
+            Text(
+                text = item.card.title,
+                style = ImmichTheme.typography.title,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = albumSubtitle(item),
+                style = ImmichTheme.typography.caption,
+                color = colors.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

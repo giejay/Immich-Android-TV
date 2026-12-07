@@ -42,8 +42,18 @@ class ImmichPhotoDetailsRepositoryTest {
 
     @Test
     fun loadsAssetDetailsAndAlbumsInParallel() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("asset_detail.json")))
-        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("albums.json")))
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path.contains("/albums") ->
+                        MockResponse().setResponseCode(200).setBody(fixture("albums.json"))
+                    path.contains("/assets/") ->
+                        MockResponse().setResponseCode(200).setBody(fixture("asset_detail.json"))
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
 
         val result = repository.loadDetails("asset-101").getOrNull()!!
 

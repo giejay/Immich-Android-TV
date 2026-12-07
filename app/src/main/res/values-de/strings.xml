@@ -131,6 +131,8 @@
     <string name="slide_animation_speed_desc">Dauer des Bildwechsels in Millisekunden</string>
     <string name="show_description_slideshow">Beschreibung zeigen</string>
     <string name="show_description_slideshow_desc">Beschreibung des Bildes in der Diashow zeigen</string>
+    <string name="show_progress_bar_slideshow">Fortschrittsbalken anzeigen</string>
+    <string name="show_progress_bar_slideshow_desc">Schmalen Fortschrittsbalken unten während der Diashow anzeigen</string>
     <string name="show_media_count_slideshow">Anzahl zeigen</string>
     <string name="show_media_count_slideshow_desc">Gesamtzahl der Bilder und Nummer des aktuellen Bildes zeigen</string>
     <string name="show_date_slideshow">Datum zeigen</string>

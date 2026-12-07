@@ -66,6 +66,7 @@ fun TvChip(
                 selected = selected,
                 enabled = enabled,
                 bordered = false,
+                focusBorderColor = colors.accent,
                 onClick = onClick,
             )
             .background(bg)
@@ -117,6 +118,10 @@ fun TvPillButton(
         emphasized -> colors.onAccent
         else -> colors.onSurface
     }
+    val focusBorder = when {
+        emphasized || destructive -> colors.onSurface
+        else -> colors.accent
+    }
     Row(
         modifier = modifier
             .height(BUTTON_HEIGHT_DP.dp)
@@ -125,6 +130,7 @@ fun TvPillButton(
                 selected = emphasized,
                 enabled = enabled,
                 bordered = false,
+                focusBorderColor = focusBorder,
                 onClick = onClick,
             )
             .background(bg)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +37,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.ui.components.ScrollToTopBackHandler
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
+import nl.giejay.android.tv.immich.ui.components.onFirstItemFocusChanged
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val PEOPLE_GRID_COLUMNS = 6
@@ -55,7 +59,7 @@ fun PeopleScreen(
     val spacing = ImmichTheme.spacing
     val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val sortRequesters = rememberSortRequesters()
-    var lastFocusedPersonId by remember { mutableStateOf<String?>(null) }
+    var lastFocusedPersonId by rememberSaveable { mutableStateOf<String?>(null) }
     var gridPlaced by remember { mutableStateOf(false) }
 
     PickerInitialFocus(state = state, gridPlaced = gridPlaced, itemRequesters = itemRequesters)
@@ -97,6 +101,7 @@ fun PeopleScreen(
             else -> PeopleGrid(
                 state = state,
                 itemRequesters = itemRequesters,
+                lastFocusedPersonId = lastFocusedPersonId,
                 upTarget = sortRequesters.getValue(state.sortOrder),
                 onFocusItem = { lastFocusedPersonId = it },
                 onGridPlaced = { gridPlaced = true },
@@ -232,6 +237,7 @@ private fun SortChip(
 private fun PeopleGrid(
     state: PeopleUiState,
     itemRequesters: MutableMap<String, FocusRequester>,
+    lastFocusedPersonId: String?,
     upTarget: FocusRequester,
     onFocusItem: (String) -> Unit,
     onGridPlaced: () -> Unit,
@@ -239,8 +245,29 @@ private fun PeopleGrid(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
+    val gridState = rememberLazyGridState()
+    var isFirstItemFocused by remember { mutableStateOf(false) }
+
+    val firstRequester = itemRequesters[state.items.firstOrNull()?.person?.id]
+
+    ScrollToTopBackHandler(
+        gridState = gridState,
+        hasItems = state.items.isNotEmpty(),
+        isFirstItemFocused = isFirstItemFocused,
+        firstItemRequester = firstRequester,
+    )
+
+    LaunchedEffect(lastFocusedPersonId, state.items) {
+        val targetId = lastFocusedPersonId ?: return@LaunchedEffect
+        val index = state.items.indexOfFirst { it.person.id == targetId }
+        if (index >= 0) {
+            gridState.scrollToItem(index)
+        }
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(PEOPLE_GRID_COLUMNS),
+        state = gridState,
         modifier = modifier
             .testTag("people_grid")
             .onPlaced { onGridPlaced() },
@@ -258,7 +285,8 @@ private fun PeopleGrid(
                 modifier = Modifier
                     .upExitsTo(upTarget, firstRow = index < PEOPLE_GRID_COLUMNS)
                     .testTag("person_avatar_${item.person.id}")
-                    .focusRequester(requester),
+                    .focusRequester(requester)
+                    .then(if (index == 0) Modifier.onFirstItemFocusChanged { isFirstItemFocused = it } else Modifier),
             )
         }
         if (state.unnamedCount > 0 && state.selectionType == null) {

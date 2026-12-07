@@ -67,6 +67,7 @@ fun Modifier.tvSelectable(
     selected: Boolean = false,
     enabled: Boolean = true,
     bordered: Boolean = true,
+    focusBorderColor: Color? = null,
     onFocusChanged: (Boolean) -> Unit = {},
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
@@ -88,7 +89,7 @@ fun Modifier.tvSelectable(
     val base = this
         .scale(scale)
         .then(resolveGlowModifier(tokens, shape, isFocused))
-        .then(resolveBorderModifier(tokens, shape, isFocused, selected, enabled, bordered))
+        .then(resolveBorderModifier(tokens, shape, isFocused, selected, enabled, bordered, focusBorderColor))
         .clip(shape)
 
     if (onLongClick == null) {
@@ -206,8 +207,16 @@ private fun resolveBorderModifier(
     selected: Boolean,
     enabled: Boolean,
     bordered: Boolean,
+    focusBorderColor: Color?,
 ): Modifier {
-    val stroke = resolveBorderStroke(tokens, isFocused, selected, enabled, bordered) ?: return Modifier
+    val stroke = resolveBorderStroke(
+        tokens = tokens,
+        isFocused = isFocused,
+        selected = selected,
+        enabled = enabled,
+        bordered = bordered,
+        focusBorderColor = focusBorderColor,
+    ) ?: return Modifier
     return Modifier.border(stroke, shape)
 }
 
@@ -217,11 +226,15 @@ private fun resolveBorderStroke(
     selected: Boolean,
     enabled: Boolean,
     bordered: Boolean,
-): BorderStroke? = when {
-    isFocused && enabled -> BorderStroke(tokens.focus.borderWidth, tokens.colors.accent)
-    !bordered -> null
-    selected -> BorderStroke(SELECTED_BORDER_DP.dp, tokens.colors.accent.copy(alpha = SUBTLE_BORDER_ALPHA))
-    else -> BorderStroke(1.dp, tokens.colors.border)
+    focusBorderColor: Color?,
+): BorderStroke? {
+    val activeFocusColor = focusBorderColor ?: tokens.colors.accent
+    return when {
+        isFocused && enabled -> BorderStroke(tokens.focus.borderWidth, activeFocusColor)
+        !bordered -> null
+        selected -> BorderStroke(SELECTED_BORDER_DP.dp, tokens.colors.accent.copy(alpha = SUBTLE_BORDER_ALPHA))
+        else -> BorderStroke(1.dp, tokens.colors.border)
+    }
 }
 
 private fun resolveGlowModifier(

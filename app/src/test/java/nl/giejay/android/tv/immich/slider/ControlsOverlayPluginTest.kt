@@ -131,4 +131,32 @@ class ControlsOverlayPluginTest {
         shadowLooper.idleFor(5_000L, TimeUnit.MILLISECONDS)
         assertThat(bar.isShown).isFalse()
     }
+
+    @Test
+    fun videoControlsShowProgressRowAndStateChangesKeepPollingActive() {
+        val videoItem = SliderItemViewHolder(
+            SliderItem(
+                id = "video-1",
+                url = "https://example.com/1.mp4",
+                type = SliderItemType.VIDEO,
+                orientation = 0,
+                metaData = emptyMap(),
+                thumbnailUrl = null,
+                isPanorama = false,
+            ),
+        )
+        controller.configureController(videoItem, 0)
+        plugin.showControls()
+
+        val seekBar = root.findViewById<View>(R.id.slider_ctrl_seekbar)
+        assertThat(seekBar.isShown).isTrue()
+
+        plugin.onVideoStateChanged(isPlaying = false, isMuted = false)
+        val shadowLooper = Shadows.shadowOf(Looper.getMainLooper())
+        shadowLooper.idleFor(1_000L, TimeUnit.MILLISECONDS)
+
+        plugin.onVideoStateChanged(isPlaying = true, isMuted = false)
+        shadowLooper.idleFor(1_000L, TimeUnit.MILLISECONDS)
+        assertThat(root.findViewById<View>(R.id.slideshow_controls_bar).isShown).isTrue()
+    }
 }

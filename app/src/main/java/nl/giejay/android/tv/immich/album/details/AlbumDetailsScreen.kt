@@ -68,7 +68,7 @@ fun AlbumDetailsScreen(
             .testTag("album_details_screen")
             .fillMaxSize()
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical),
+            .padding(horizontal = spacing.screenHorizontal),
     ) {
         when {
             state.isLoading && state.dayGroups.isEmpty() -> TvLoadingState()
@@ -85,6 +85,7 @@ fun AlbumDetailsScreen(
                 focusedAssetId = focusedAssetId,
                 onFocusedAssetConsumed = onFocusedAssetConsumed,
                 columns = ALBUM_GRID_COLUMNS,
+                firstItemRequester = playRequester,
                 headerContent = {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AlbumHeroBanner(

@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,7 +50,7 @@ private const val PREVIEW_MIN_SP = 8f
 private const val PREVIEW_SHADOW_BLUR = 6f
 private const val SELECTED_ZONE_TINT_ALPHA = 0.08f
 private const val ZONE_MAX_WIDTH_DP = 190
-private const val CENTER_ZONE_MAX_WIDTH_DP = 130
+private const val CENTER_ZONE_MAX_WIDTH_DP = 170
 
 /**
  * Interactive 16:9 TV frame previewing all five [OverlayZone] slots with live selection.
@@ -193,27 +192,23 @@ private fun ZonePillTag(
     val spacing = ImmichTheme.spacing
     val bg = if (isSelected) colors.accent else colors.background
     val fg = if (isSelected) colors.onAccent else colors.muted
-    Row(
+    val label = stringResource(zone.labelRes())
+    val text = if (isSelected) {
+        "$label ${stringResource(R.string.overlay_editing_suffix)}"
+    } else {
+        label
+    }
+    Text(
+        text = text,
+        style = ImmichTheme.typography.caption,
+        color = fg,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .clip(ImmichTheme.shapes.pill)
             .background(bg)
             .padding(horizontal = spacing.xs, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(
-            text = stringResource(zone.labelRes()),
-            style = ImmichTheme.typography.caption,
-            color = fg,
-        )
-        if (isSelected) {
-            Text(
-                text = stringResource(R.string.overlay_editing_suffix),
-                style = ImmichTheme.typography.caption,
-                color = fg,
-            )
-        }
-    }
+    )
 }
 
 @Composable

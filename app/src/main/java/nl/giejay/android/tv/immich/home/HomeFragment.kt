@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
@@ -90,7 +91,9 @@ class HomeFragment : Fragment() {
         setContent {
             val navBackStack = findNavController().currentBackStackEntry
             LaunchedEffect(navBackStack) {
-                val handle = navBackStack?.savedStateHandle ?: return@LaunchedEffect
+                val entry = navBackStack ?: return@LaunchedEffect
+                if (entry.lifecycle.currentState == Lifecycle.State.DESTROYED) return@LaunchedEffect
+                val handle = runCatching { entry.savedStateHandle }.getOrNull() ?: return@LaunchedEffect
                 val pendingSection = handle.remove<String>(PENDING_HOME_SECTION_KEY)
                 val pendingFolder = handle.remove<String>(PENDING_FOLDER_PATH_KEY)
                 if (pendingSection != null) viewModel.selectDestination(pendingSection)

@@ -180,6 +180,8 @@
     <string name="zoom_effect_percent_desc">Adjust strength of zoom effect.</string>
     <string name="pan_effect_percent">Pan Effect Amount %</string>
     <string name="pan_effect_percent_desc">Adjust strength of panning effect.</string>
+    <string name="show_progress_bar_slideshow">Show progress bar</string>
+    <string name="show_progress_bar_slideshow_desc">Show a slim progress bar at the bottom during slideshow playback</string>
 
     <!-- Other preferences -->
     <string name="photos_in_albums">Photos in albums</string>
@@ -373,6 +375,10 @@
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
     </plurals>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d subfolder</item>
+        <item quantity="other">%d subfolders</item>
+    </plurals>
     <string name="screensaver_status_idle">Starts after idle · %1$ds interval</string>
     <string name="seasonal_subtitle">Photos from this time of year</string>
     <string name="appearance">Appearance</string>
@@ -421,7 +427,7 @@
     <string name="albums_error_title">Could not load albums</string>
     <string name="albums_picker_subtitle">Select albums · %1$d selected</string>
     <string name="album_play_slideshow">Play slideshow</string>
-    <string name="album_shuffle">Shuffle</string>
+    <string name="album_shuffle">Play shuffled</string>
     <string name="album_use_as_screensaver">Use as screensaver</string>
     <string name="album_screensaver_active">In screensaver</string>
     <string name="album_favorites_chip">Favorites</string>

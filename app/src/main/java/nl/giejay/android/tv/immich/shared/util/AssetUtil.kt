@@ -14,49 +14,18 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-fun List<Asset>.toSliderItems(keepOrder: Boolean, mergePortrait: Boolean): List<SliderItemViewHolder> {
+fun List<Asset>.toSliderItems(
+    keepOrder: Boolean,
+    mergePortrait: Boolean,
+    forceOriginalVideo: Boolean = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
+    loadEditedPhoto: Boolean = PreferenceManager.get(SLIDER_LOAD_EDITED_PHOTO),
+    hostName: String = PreferenceManager.hostName,
+): List<SliderItemViewHolder> {
     if (!mergePortrait) {
-        return this.map { SliderItemViewHolder(it.toSliderItem()) }
+        return this.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName)) }
     }
     if (!keepOrder) {
-        val portraits = this.filter { it.isPortraitImage() }
-        val queue = portraits.toMutableList()
-        val portraitSliders = mutableListOf<SliderItemViewHolder>()
-
-        while (queue.isNotEmpty()) {
-            val first = queue.removeAt(0)
-            val firstDate = first.fileModifiedAt?.time
-
-            // pick the second portrait image that is most furthest away in time to the first one
-            val second = if (first.people?.isNotEmpty() == true && firstDate != null) {
-                // Try strict match: same people size and city
-                queue.filter { candidate ->
-                    candidate.people?.size == first.people.size &&
-                            candidate.people.firstOrNull()?.id == first.people.first().id &&
-                            candidate.exifInfo?.city != null && first.exifInfo?.city != null &&
-                            candidate.exifInfo.city == first.exifInfo.city &&
-                            candidate.exifInfo.dateTimeOriginal != null
-                }.maxByOrNull { candidate ->
-                    kotlin.math.abs(candidate.exifInfo!!.dateTimeOriginal!!.time - firstDate)
-                } ?: // Fallback: only same people id
-                queue.filter { candidate ->
-                    candidate.people?.firstOrNull()?.id == first.people.first().id &&
-                            candidate.exifInfo?.dateTimeOriginal != null
-                }.maxByOrNull { candidate ->
-                    kotlin.math.abs(candidate.exifInfo!!.dateTimeOriginal!!.time - firstDate)
-                }
-            } else null // no people or date info, or simply no match with the first, just add a random one next to it
-
-            if (second != null) {
-                portraitSliders.add(SliderItemViewHolder(first.toSliderItem(), second.toSliderItem()))
-                queue.remove(second)
-            } else {
-                portraitSliders.add(SliderItemViewHolder(first.toSliderItem(), queue.removeFirstOrNull()?.toSliderItem()))
-            }
-        }
-
-        val landscapeItems = this - portraits.toSet()
-        return (landscapeItems.map { SliderItemViewHolder(it.toSliderItem()) } + portraitSliders).shuffled()
+        return mergeUnorderedPortraits(forceOriginalVideo, loadEditedPhoto, hostName)
     }
 
     val queue = this.toMutableList()
@@ -67,31 +36,94 @@ fun List<Asset>.toSliderItems(keepOrder: Boolean, mergePortrait: Boolean): List<
         val second = queue.firstOrNull()
 
         if (first.isPortraitImage() && second?.isPortraitImage() == true) {
-            items.add(SliderItemViewHolder(first.toSliderItem(), second.toSliderItem()))
+            items.add(
+                SliderItemViewHolder(
+                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                ),
+            )
             queue.remove(second)
         } else {
-            items.add(SliderItemViewHolder(first.toSliderItem()))
+            items.add(SliderItemViewHolder(first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName)))
         }
     }
     return items
 }
 
-fun Asset.toSliderItem(): SliderItem {
+private fun List<Asset>.mergeUnorderedPortraits(
+    forceOriginalVideo: Boolean,
+    loadEditedPhoto: Boolean,
+    hostName: String,
+): List<SliderItemViewHolder> {
+    val portraits = this.filter { it.isPortraitImage() }
+    val queue = portraits.toMutableList()
+    val portraitSliders = mutableListOf<SliderItemViewHolder>()
+
+    while (queue.isNotEmpty()) {
+        val first = queue.removeAt(0)
+        val firstDate = first.fileModifiedAt?.time
+
+        val second = if (first.people?.isNotEmpty() == true && firstDate != null) {
+            queue.filter { candidate ->
+                candidate.people?.size == first.people.size &&
+                    candidate.people.firstOrNull()?.id == first.people.first().id &&
+                    candidate.exifInfo?.city != null && first.exifInfo?.city != null &&
+                    candidate.exifInfo.city == first.exifInfo.city &&
+                    candidate.exifInfo.dateTimeOriginal != null
+            }.maxByOrNull { candidate ->
+                kotlin.math.abs(candidate.exifInfo!!.dateTimeOriginal!!.time - firstDate)
+            } ?: queue.filter { candidate ->
+                candidate.people?.firstOrNull()?.id == first.people.first().id &&
+                    candidate.exifInfo?.dateTimeOriginal != null
+            }.maxByOrNull { candidate ->
+                kotlin.math.abs(candidate.exifInfo!!.dateTimeOriginal!!.time - firstDate)
+            }
+        } else null
+
+        if (second != null) {
+            portraitSliders.add(
+                SliderItemViewHolder(
+                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                ),
+            )
+            queue.remove(second)
+        } else {
+            portraitSliders.add(
+                SliderItemViewHolder(
+                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                    queue.removeFirstOrNull()?.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                ),
+            )
+        }
+    }
+
+    val landscapeItems = this - portraits.toSet()
+    return (landscapeItems.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName)) } +
+        portraitSliders).shuffled()
+}
+
+fun Asset.toSliderItem(
+    forceOriginalVideo: Boolean = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
+    loadEditedPhoto: Boolean = PreferenceManager.get(SLIDER_LOAD_EDITED_PHOTO),
+    hostName: String = PreferenceManager.hostName,
+): SliderItem {
     val itemType = SliderItemType.valueOf(this.type.uppercase())
     return SliderItem(
         this.id,
         ApiUtil.getFileUrl(
+            hostName,
             this.id,
             this.type,
-            PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
-            PreferenceManager.get(SLIDER_LOAD_EDITED_PHOTO)
+            forceOriginalVideo,
+            loadEditedPhoto,
         ),
         itemType,
         this.exifInfo?.orientation ?: if (itemType == SliderItemType.IMAGE) 1 else 6,
         AssetMetaDataMapping.providersFor(this),
-        ApiUtil.getThumbnailUrl(this.id, "preview", PreferenceManager.get(SLIDER_LOAD_EDITED_PHOTO)),
+        ApiUtil.getThumbnailUrl(hostName, this.id, "preview", loadEditedPhoto),
         isPanorama = this.isPanoramaImage(),
-        isFavorite = this.isFavorite
+        isFavorite = this.isFavorite,
     )
 }
 
