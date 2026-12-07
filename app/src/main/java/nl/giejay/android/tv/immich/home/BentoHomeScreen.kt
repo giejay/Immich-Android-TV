@@ -89,8 +89,8 @@ private fun BentoHomeHeader(clockLabel: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = spacing.screenHorizontal,
-                end = spacing.screenHorizontal,
+                start = spacing.contentStart,
+                end = spacing.contentEnd,
                 top = spacing.screenVertical,
                 bottom = spacing.xs,
             ),

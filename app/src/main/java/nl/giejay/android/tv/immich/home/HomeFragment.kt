@@ -233,6 +233,7 @@ class HomeFragment : Fragment() {
                 settingsViewModel.onAction(SettingsHubAction.SelectCategory(SettingsCategory.SCREENSAVER))
                 viewModel.selectDestination(HomeSection.SETTINGS.name)
             }
+            HomeAction.ToggleScreensaver -> viewModel.toggleScreensaver()
         }
     }
 
