@@ -15,6 +15,7 @@ plugins {
 
 android {
     compileSdk = 37
+    ndkVersion = "29.0.14206865"
     defaultConfig {
         applicationId "nl.giejay.android.tv.immich"
         minSdkVersion 24
@@ -158,6 +159,10 @@ dependencies {
     ksp libs.glide.ksp
     ksp libs.hilt.compiler
 
+    androidTestImplementation libs.androidx.junit
+    androidTestImplementation libs.androidx.runner
+    androidTestImplementation libs.mockwebserver
+
     // Testing libraries
     testImplementation libs.junit
     testImplementation libs.core.testing
@@ -187,3 +192,5 @@ dependencies {
     testImplementation libs.google.api.client
 
 }
+
+apply from: 'jxl.gradle'

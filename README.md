@@ -36,6 +36,7 @@ include:
 | Add generic sorting of albums and photos                                       | Done         |
 | Add sorting for specific album (select last item in row and press right again) | Done         |
 | Showing the 4K thumbnail instead of the full image to speed up loading         | Done         |
+| Viewing JPEG XL originals and server-generated JPEG XL previews               | Done         |
 | Showing the EXIF data and improving the slideshow view                         | Done         |
 | Configure whether to play sound with videos                                    | Done         |
 | Smarter merging of portrait photos (same people, same date, same city)         | Todo         |
@@ -83,7 +84,9 @@ When setting up your API key in Immich, make sure to grant the following permiss
    `cp app/google-services.example app/google-services.json`
 3. copy app/strings_other.xml.example to app/src/main/res/values/strings_other.xml and modify
    the address and API keys for your demo server.
-4. Build apk with `./gradlew assembleRelease`
+4. Install [rustup](https://rustup.rs/) and make its Cargo executable available on your PATH.
+   Gradle builds the JPEG XL decoder with the pinned Rust toolchain and Android NDK.
+5. Build apk with `./gradlew assembleRelease`
 
 ## Contributing & Pull Requests
 

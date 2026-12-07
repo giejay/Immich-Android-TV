@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.shared
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.bumptech.glide.Glide
 import com.bumptech.glide.GlideBuilder
 import com.bumptech.glide.Registry
@@ -9,12 +10,14 @@ import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.module.AppGlideModule
 import nl.giejay.android.tv.immich.api.ApiClientFactory
+import nl.giejay.android.tv.immich.shared.jxl.JxlBitmapDecoder
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.DEBUG_MODE
 import nl.giejay.android.tv.immich.shared.prefs.DISABLE_SSL_VERIFICATION
 import nl.giejay.android.tv.immich.shared.prefs.LiveSharedPreferences
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import java.io.InputStream
+import java.nio.ByteBuffer
 
 
 @GlideModule
@@ -59,6 +62,9 @@ class CustomGlideModule : AppGlideModule() {
     override fun registerComponents(
         context: Context, glide: Glide, registry: Registry
     ) {
+        val jxl = JxlBitmapDecoder(glide.bitmapPool)
+        registry.prepend(ByteBuffer::class.java, Bitmap::class.java, jxl)
+        registry.prepend(InputStream::class.java, Bitmap::class.java, JxlBitmapDecoder.Stream(jxl))
         this.registry = registry
         // override default loader with one that attaches headers
         registry.replace(

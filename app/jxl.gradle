@@ -1,0 +1,52 @@
+// Build Immich's image decoder for the same four ABIs as the existing media libraries.
+abstract class BuildJxlDecoder extends DefaultTask {
+    @InputDirectory abstract DirectoryProperty getCrate()
+    @Internal abstract DirectoryProperty getNdk()
+    @Input abstract Property<String> getNdkVersion()
+    @Input abstract Property<Integer> getMinSdk()
+    @LocalState abstract DirectoryProperty getCargoTarget()
+    @OutputDirectory abstract DirectoryProperty getJniLibs()
+    @javax.inject.Inject abstract ExecOperations getExecOperations()
+
+    @TaskAction
+    void buildLibraries() {
+        def llvm = new File(ndk.get().asFile, 'toolchains/llvm/prebuilt').listFiles().find { it.isDirectory() }
+        def clang = new File(llvm, 'bin/clang')
+        if (!clang.exists()) clang = new File(llvm, 'bin/clang.exe')
+        def targets = [
+            'arm64-v8a': 'aarch64-linux-android',
+            'armeabi-v7a': 'armv7-linux-androideabi',
+            'x86': 'i686-linux-android',
+            'x86_64': 'x86_64-linux-android',
+        ]
+
+        targets.each { abi, target ->
+            def cargoKey = target.toUpperCase(Locale.ROOT).replace('-', '_')
+            def clangTarget = target.replace('armv7-', 'armv7a-')
+            execOperations.exec {
+                workingDir crate.get()
+                environment 'CARGO_TARGET_DIR', cargoTarget.get().asFile
+                environment "CARGO_TARGET_${cargoKey}_LINKER", clang.absolutePath
+                environment "CARGO_TARGET_${cargoKey}_RUSTFLAGS",
+                    "-C link-arg=--target=${clangTarget}${minSdk.get()} -C link-arg=-Wl,-z,max-page-size=16384"
+                commandLine 'cargo', 'build', '--locked', '--release', '--target', target
+            }
+            def built = cargoTarget.file("${target}/release/libimmich_tv_jxl.so").get().asFile
+            def dest = jniLibs.file("${abi}/${built.name}").get().asFile
+            dest.parentFile.mkdirs()
+            java.nio.file.Files.copy(built.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+def buildJxlDecoder = tasks.register('buildJxlDecoder', BuildJxlDecoder) {
+    crate.set(layout.projectDirectory.dir('src/main/rust'))
+    ndk.set(androidComponents.sdkComponents.ndkDirectory)
+    ndkVersion.set(android.ndkVersion)
+    minSdk.set(android.defaultConfig.minSdk)
+    cargoTarget.set(layout.buildDirectory.dir('intermediates/jxl/cargo'))
+    jniLibs.set(layout.buildDirectory.dir('generated/jxl/jniLibs'))
+}
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    variant.sources.jniLibs.addGeneratedSourceDirectory(buildJxlDecoder) { it.jniLibs }
+}
