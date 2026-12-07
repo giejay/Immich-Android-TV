@@ -31,6 +31,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -63,12 +66,13 @@ internal fun TimelineVideoPreviewTile(
     modifier: Modifier = Modifier,
 ) {
     val totalSeconds = remember(asset.duration) { TimelineVideoDuration.parseSeconds(asset.duration) ?: 0L }
+    val isStarted = rememberIsLifecycleStarted()
     var remainingSeconds by remember(asset.id, totalSeconds) { mutableLongStateOf(totalSeconds) }
     var previewActive by remember(asset.id) { mutableStateOf(false) }
     var firstFrameRendered by remember(asset.id) { mutableStateOf(false) }
 
-    LaunchedEffect(isFocused, asset.id) {
-        if (!isFocused) {
+    LaunchedEffect(isFocused, isStarted, asset.id) {
+        if (!isFocused || !isStarted) {
             previewActive = false
             firstFrameRendered = false
             remainingSeconds = totalSeconds
@@ -84,9 +88,9 @@ internal fun TimelineVideoPreviewTile(
 
     Box(modifier = modifier) {
         if (previewActive && !LocalInspectionMode.current && hostName.isNotBlank()) {
-            val videoUrl = remember(hostName, apiKey, asset.id, forceOriginalVideo) {
+            val videoUrl = remember(hostName, asset.id, forceOriginalVideo) {
                 val path = if (forceOriginalVideo) "original" else "video/playback"
-                "${hostName.lowercase().trimEnd('/')}/api/assets/${asset.id}/$path?apiKey=$apiKey"
+                "${hostName.lowercase().trimEnd('/')}/api/assets/${asset.id}/$path"
             }
             InlineMutedVideoPlayer(
                 assetId = asset.id,
@@ -119,6 +123,26 @@ internal fun TimelineVideoPreviewTile(
     }
 }
 
+@Composable
+private fun rememberIsLifecycleStarted(): Boolean {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isStarted by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> isStarted = true
+                Lifecycle.Event.ON_STOP -> isStarted = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return isStarted
+}
+
 @SuppressLint("UnsafeOptInUsageError")
 @Composable
 private fun InlineMutedVideoPlayer(
@@ -131,8 +155,10 @@ private fun InlineMutedVideoPlayer(
     onFailed: () -> Unit,
 ) {
     val context = LocalContext.current
-    val player = remember(videoUrl, apiKey) {
-        runCatching {
+    var player by remember { mutableStateOf<ExoPlayer?>(null) }
+
+    DisposableEffect(videoUrl, apiKey) {
+        val created = runCatching {
             val dataSourceFactory = DefaultHttpDataSource.Factory()
                 .setDefaultRequestProperties(mapOf("x-api-key" to apiKey))
             val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
@@ -145,32 +171,32 @@ private fun InlineMutedVideoPlayer(
                 playWhenReady = true
             }
         }.getOrNull()
-    }
-
-    if (player == null) {
-        LaunchedEffect(videoUrl) { onFailed() }
-        return
-    }
-
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() = onFirstFrame()
-            override fun onPlayerError(error: PlaybackException) {
-                Timber.w(error, "Timeline focus video preview failed for %s", assetId)
-                onFailed()
+        if (created == null) {
+            onFailed()
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onRenderedFirstFrame() = onFirstFrame()
+                override fun onPlayerError(error: PlaybackException) {
+                    Timber.w(error, "Timeline focus video preview failed for %s", assetId)
+                    onFailed()
+                }
+            }
+            created.addListener(listener)
+            player = created
+            onDispose {
+                created.removeListener(listener)
+                created.release()
+                player = null
             }
         }
-        player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-            player.release()
-        }
     }
 
-    LaunchedEffect(player, totalSeconds) {
+    val activePlayer = player ?: return
+    LaunchedEffect(activePlayer, totalSeconds) {
         while (true) {
-            if (player.isPlaying) {
-                val remaining = totalSeconds - player.currentPosition / MILLIS_PER_SECOND
+            if (activePlayer.isPlaying) {
+                val remaining = totalSeconds - activePlayer.currentPosition / MILLIS_PER_SECOND
                 onRemainingSeconds(remaining.coerceAtLeast(0L))
             }
             delay(COUNTDOWN_INTERVAL_MS)
@@ -188,10 +214,10 @@ private fun InlineMutedVideoPlayer(
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 setShutterBackgroundColor(Color.TRANSPARENT)
                 setBackgroundColor(Color.TRANSPARENT)
-                this.player = player
+                this.player = activePlayer
             }
         },
-        update = { view -> view.player = player },
+        update = { view -> view.player = activePlayer },
         modifier = Modifier.fillMaxSize(),
     )
 }

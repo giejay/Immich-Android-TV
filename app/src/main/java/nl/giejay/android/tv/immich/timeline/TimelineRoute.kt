@@ -47,11 +47,11 @@ internal fun launchTimelineMemorySlider(
 ) {
     val memory = viewModel.memoryById(memoryId) ?: return
     if (memory.assets.isEmpty()) return
-    viewModel.onReturnFromSlider(memoryId = memoryId)
     sliderLauncher.launch(
         assets = memory.assets,
         timelineView = true,
         hideMediaCount = true,
+        onAssetSelected = { viewModel.onReturnFromSlider(memoryId = memoryId) },
         navigate = navigate,
     )
 }

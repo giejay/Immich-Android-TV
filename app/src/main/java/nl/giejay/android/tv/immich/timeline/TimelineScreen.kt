@@ -14,16 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,6 +40,22 @@ import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 private val MOSAIC_ROW_HEIGHT_DP = 145.dp
 private val MOSAIC_GAP_DP = 6.dp
 
+private class TimelineFocusRefs(
+    val listState: LazyListState,
+    val cellRequesters: MutableMap<String, FocusRequester> = mutableMapOf(),
+    val memoryRequesters: MutableMap<String, FocusRequester> = mutableMapOf(),
+    val scrubberRequester: FocusRequester = FocusRequester(),
+)
+
+private class TimelineCallbacks(
+    val onAction: (TimelineAction) -> Unit,
+    val onOpenAsset: (String) -> Unit,
+    val onOpenMemory: (String) -> Unit,
+    val onMoveToAsset: (String) -> Unit,
+    val onMoveToMemory: (String) -> Unit,
+    val onReturnToMosaic: () -> Unit,
+)
+
 @Composable
 fun TimelineScreen(
     state: TimelineUiState,
@@ -52,67 +66,36 @@ fun TimelineScreen(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val cellRequesters = remember { mutableMapOf<String, FocusRequester>() }
-    val memoryRequesters = remember { mutableMapOf<String, FocusRequester>() }
-    val scrubberRequester = remember { FocusRequester() }
-    var lastAssetId by remember { mutableStateOf<String?>(null) }
-    var lastMemoryId by remember { mutableStateOf<String?>(null) }
+    val refs = remember(listState) { TimelineFocusRefs(listState = listState) }
+    val callbacks = remember(state, refs, onAction, onOpenAsset, onOpenMemory) {
+        TimelineCallbacks(
+            onAction = onAction,
+            onOpenAsset = onOpenAsset,
+            onOpenMemory = onOpenMemory,
+            onMoveToAsset = { id ->
+                scope.launch { focusMosaicAsset(id, state.items, refs.listState, refs.cellRequesters) }
+            },
+            onMoveToMemory = { id -> scope.launch { focusMemoryCard(id, refs.listState, refs.memoryRequesters) } },
+            onReturnToMosaic = {
+                val targetId = state.lastFocusedAssetId?.takeIf { it in refs.cellRequesters }
+                    ?: firstVisibleAssetId(state.items, refs.listState)
+                    ?: firstMosaicAssetId(state.items)
+                if (targetId != null) {
+                    scope.launch { focusMosaicAsset(targetId, state.items, refs.listState, refs.cellRequesters) }
+                }
+            },
+        )
+    }
 
-    TimelineFocusEffects(
-        state = state,
-        listState = listState,
-        cellRequesters = cellRequesters,
-        memoryRequesters = memoryRequesters,
-        onAction = onAction,
-    )
-
-    TimelineScreenContainer(
-        state = state,
-        listState = listState,
-        cellRequesters = cellRequesters,
-        memoryRequesters = memoryRequesters,
-        scrubberRequester = scrubberRequester,
-        lastAssetId = lastAssetId,
-        lastMemoryId = lastMemoryId,
-        onFocusAsset = { assetId, dayKey ->
-            lastAssetId = assetId
-            lastMemoryId = null
-            onAction(TimelineAction.FocusAsset(assetId, dayKey))
-        },
-        onFocusMemory = { memoryId ->
-            lastMemoryId = memoryId
-            onAction(TimelineAction.FocusMemory(memoryId))
-        },
-        onAction = onAction,
-        onOpenAsset = onOpenAsset,
-        onOpenMemory = onOpenMemory,
-        onReturnToMosaic = {
-            focusReturnAsset(state, listState, lastAssetId, cellRequesters, scope)
-        },
-        onMoveToAsset = { targetId ->
-            scope.launch { focusMosaicAsset(targetId, state.items, listState, cellRequesters) }
-        },
-        modifier = modifier,
-    )
+    TimelineFocusEffects(state, refs.listState, refs.cellRequesters, refs.memoryRequesters, onAction)
+    TimelineScreenContainer(state = state, refs = refs, callbacks = callbacks, modifier = modifier)
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TimelineScreenContainer(
     state: TimelineUiState,
-    listState: LazyListState,
-    cellRequesters: MutableMap<String, FocusRequester>,
-    memoryRequesters: MutableMap<String, FocusRequester>,
-    scrubberRequester: FocusRequester,
-    lastAssetId: String?,
-    lastMemoryId: String?,
-    onFocusAsset: (String, String) -> Unit,
-    onFocusMemory: (String) -> Unit,
-    onAction: (TimelineAction) -> Unit,
-    onOpenAsset: (String) -> Unit,
-    onOpenMemory: (String) -> Unit,
-    onReturnToMosaic: () -> Unit,
-    onMoveToAsset: (String) -> Unit,
+    refs: TimelineFocusRefs,
+    callbacks: TimelineCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
@@ -128,13 +111,7 @@ private fun TimelineScreenContainer(
                 bottom = spacing.screenVertical,
             )
             .focusEntryTarget {
-                resolveTimelineEntryRequester(
-                    items = state.items,
-                    lastMemoryId = lastMemoryId,
-                    lastAssetId = lastAssetId,
-                    memoryRequesters = memoryRequesters,
-                    cellRequesters = cellRequesters,
-                )
+                resolveTimelineEntryRequester(state, refs.listState, refs.memoryRequesters, refs.cellRequesters)
             },
     ) {
         if (state.partnerName != null) {
@@ -143,34 +120,10 @@ private fun TimelineScreenContainer(
         }
         TimelineBody(
             state = state,
-            listState = listState,
-            cellRequesters = cellRequesters,
-            memoryRequesters = memoryRequesters,
-            scrubberRequester = scrubberRequester,
-            onAction = onAction,
-            onFocusAsset = onFocusAsset,
-            onFocusMemory = onFocusMemory,
-            onOpenAsset = onOpenAsset,
-            onOpenMemory = onOpenMemory,
-            onReturnToMosaic = onReturnToMosaic,
-            onMoveToAsset = onMoveToAsset,
+            refs = refs,
+            callbacks = callbacks,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
-    }
-}
-
-private fun focusReturnAsset(
-    state: TimelineUiState,
-    listState: LazyListState,
-    lastAssetId: String?,
-    cellRequesters: Map<String, FocusRequester>,
-    scope: kotlinx.coroutines.CoroutineScope,
-) {
-    val targetId = lastAssetId?.takeIf { it in cellRequesters }
-        ?: firstVisibleAssetId(state.items, listState)
-        ?: firstMosaicAssetId(state.items)
-    if (targetId != null) {
-        scope.launch { focusMosaicAsset(targetId, state.items, listState, cellRequesters) }
     }
 }
 
@@ -192,17 +145,8 @@ private fun PartnerHeader(partnerName: String) {
 @Composable
 private fun TimelineBody(
     state: TimelineUiState,
-    listState: LazyListState,
-    cellRequesters: MutableMap<String, FocusRequester>,
-    memoryRequesters: MutableMap<String, FocusRequester>,
-    scrubberRequester: FocusRequester,
-    onAction: (TimelineAction) -> Unit,
-    onFocusAsset: (assetId: String, dayKey: String) -> Unit,
-    onFocusMemory: (memoryId: String) -> Unit,
-    onOpenAsset: (assetId: String) -> Unit,
-    onOpenMemory: (memoryId: String) -> Unit,
-    onReturnToMosaic: () -> Unit,
-    onMoveToAsset: (assetId: String) -> Unit,
+    refs: TimelineFocusRefs,
+    callbacks: TimelineCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
@@ -216,14 +160,14 @@ private fun TimelineBody(
         val rowHeightPx = with(density) { MOSAIC_ROW_HEIGHT_DP.roundToPx() }
         val gapPx = with(density) { MOSAIC_GAP_DP.roundToPx() }
         LaunchedEffect(widthPx, rowHeightPx, gapPx, todayLabel, yesterdayLabel) {
-            onAction(TimelineAction.SetViewport(widthPx, rowHeightPx, gapPx, todayLabel, yesterdayLabel))
+            callbacks.onAction(TimelineAction.SetViewport(widthPx, rowHeightPx, gapPx, todayLabel, yesterdayLabel))
         }
 
         when {
             state.isLoading && state.items.isEmpty() -> TvLoadingState()
             state.errorMessage != null && state.items.isEmpty() -> TvErrorState(
                 message = state.errorMessage.ifBlank { stringResource(R.string.timeline_error_title) },
-                onRetry = { onAction(TimelineAction.Refresh) },
+                onRetry = { callbacks.onAction(TimelineAction.Refresh) },
             )
             state.isEmpty -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -238,108 +182,63 @@ private fun TimelineBody(
             ) {
                 MosaicLazyColumn(
                     state = state,
-                    listState = listState,
-                    cellRequesters = cellRequesters,
-                    memoryRequesters = memoryRequesters,
-                    scrubberRequester = scrubberRequester,
-                    onFocusAsset = onFocusAsset,
-                    onFocusMemory = onFocusMemory,
-                    onOpenAsset = onOpenAsset,
-                    onOpenMemory = onOpenMemory,
-                    onMoveToAsset = onMoveToAsset,
-                    onAction = onAction,
+                    refs = refs,
+                    callbacks = callbacks,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 TimelineScrubber(
                     buckets = state.buckets,
                     activeMonthKey = state.activeMonthKey,
-                    scrubberRequester = scrubberRequester,
+                    scrubberRequester = refs.scrubberRequester,
                     onCommit = { monthKey, exit ->
-                        onAction(TimelineAction.JumpToMonth(monthKey, focusMosaic = exit))
+                        callbacks.onAction(TimelineAction.JumpToMonth(monthKey, focusMosaic = exit))
                     },
-                    onExitToMosaic = onReturnToMosaic,
+                    onExitToMosaic = callbacks.onReturnToMosaic,
                 )
             }
         }
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MosaicLazyColumn(
     state: TimelineUiState,
-    listState: LazyListState,
-    cellRequesters: MutableMap<String, FocusRequester>,
-    memoryRequesters: MutableMap<String, FocusRequester>,
-    scrubberRequester: FocusRequester,
-    onFocusAsset: (String, String) -> Unit,
-    onFocusMemory: (String) -> Unit,
-    onOpenAsset: (String) -> Unit,
-    onOpenMemory: (String) -> Unit,
-    onMoveToAsset: (String) -> Unit,
-    onAction: (TimelineAction) -> Unit,
+    refs: TimelineFocusRefs,
+    callbacks: TimelineCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = ImmichTheme.spacing
-    val cellClick = remember(onOpenAsset) { onOpenAsset }
     val handleCellKey: (String, String, TimelineFocusAction) -> Boolean = { assetId, dayKey, action ->
         dispatchCellKeyAction(
             assetId = assetId,
             dayKey = dayKey,
             action = action,
             state = state,
-            memoryRequesters = memoryRequesters,
-            scrubberRequester = scrubberRequester,
-            onMoveToAsset = onMoveToAsset,
-            onAction = onAction,
+            scrubberRequester = refs.scrubberRequester,
+            onMoveToAsset = callbacks.onMoveToAsset,
+            onMoveToMemory = callbacks.onMoveToMemory,
+            onAction = callbacks.onAction,
         )
     }
     LazyColumn(
-        state = listState,
+        state = refs.listState,
         modifier = modifier.testTag("timeline_mosaic_list"),
-        contentPadding = PaddingValues(bottom = spacing.xl),
+        contentPadding = PaddingValues(bottom = ImmichTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(MOSAIC_GAP_DP),
     ) {
-        timelineMosaicItems(
-            state = state,
-            cellRequesters = cellRequesters,
-            memoryRequesters = memoryRequesters,
-            scrubberRequester = scrubberRequester,
-            onFocusAsset = onFocusAsset,
-            onFocusMemory = onFocusMemory,
-            cellClick = cellClick,
-            onOpenMemory = onOpenMemory,
-            onMoveToAsset = onMoveToAsset,
-            handleCellKey = handleCellKey,
-        )
+        timelineMosaicItems(state, refs, callbacks, handleCellKey)
     }
 }
 
-@Suppress("LongParameterList")
-private fun androidx.compose.foundation.lazy.LazyListScope.timelineMosaicItems(
+private fun LazyListScope.timelineMosaicItems(
     state: TimelineUiState,
-    cellRequesters: MutableMap<String, FocusRequester>,
-    memoryRequesters: MutableMap<String, FocusRequester>,
-    scrubberRequester: FocusRequester,
-    onFocusAsset: (String, String) -> Unit,
-    onFocusMemory: (String) -> Unit,
-    cellClick: (String) -> Unit,
-    onOpenMemory: (String) -> Unit,
-    onMoveToAsset: (String) -> Unit,
+    refs: TimelineFocusRefs,
+    callbacks: TimelineCallbacks,
     handleCellKey: (String, String, TimelineFocusAction) -> Boolean,
 ) {
     state.items.forEach { item ->
         when (item) {
             is TimelineMosaicItem.MemoriesRow -> item(key = "memories_row") {
-                MemoriesListItem(
-                    item = item,
-                    state = state,
-                    memoryRequesters = memoryRequesters,
-                    scrubberRequester = scrubberRequester,
-                    onFocusMemory = onFocusMemory,
-                    onOpenMemory = onOpenMemory,
-                    onMoveToAsset = onMoveToAsset,
-                )
+                MemoriesListItem(item, state, refs, callbacks)
             }
             is TimelineMosaicItem.Header -> item(key = "header_${item.dayKey}") {
                 Text(
@@ -358,9 +257,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.timelineMosaicItems(
                     forceOriginalVideo = state.forceOriginalVideo,
                     gapDp = MOSAIC_GAP_DP,
                     neighbors = state.neighbors,
-                    cellRequesters = cellRequesters,
-                    onCellFocus = onFocusAsset,
-                    onCellClick = cellClick,
+                    cellRequesters = refs.cellRequesters,
+                    onCellFocus = { id, dayKey -> callbacks.onAction(TimelineAction.FocusAsset(id, dayKey)) },
+                    onCellClick = callbacks.onOpenAsset,
                     onCellKeyAction = handleCellKey,
                 )
             }
@@ -372,27 +271,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.timelineMosaicItems(
 private fun MemoriesListItem(
     item: TimelineMosaicItem.MemoriesRow,
     state: TimelineUiState,
-    memoryRequesters: MutableMap<String, FocusRequester>,
-    scrubberRequester: FocusRequester,
-    onFocusMemory: (String) -> Unit,
-    onOpenMemory: (String) -> Unit,
-    onMoveToAsset: (String) -> Unit,
+    refs: TimelineFocusRefs,
+    callbacks: TimelineCallbacks,
 ) {
     TimelineMemoriesRow(
         memories = item.memories,
         hostName = state.hostName,
         loadEdited = state.loadEdited,
-        memoryRequesters = memoryRequesters,
-        onMemoryFocused = onFocusMemory,
-        onMemoryClicked = onOpenMemory,
+        memoryRequesters = refs.memoryRequesters,
+        onMemoryFocused = { memoryId -> callbacks.onAction(TimelineAction.FocusMemory(memoryId)) },
+        onMemoryClicked = callbacks.onOpenMemory,
         onExitDown = {
             val firstId = firstMosaicAssetId(state.items) ?: return@TimelineMemoriesRow false
-            onMoveToAsset(firstId)
+            callbacks.onMoveToAsset(firstId)
             true
         },
         onExitRight = {
             if (state.buckets.isEmpty()) false else {
-                runCatching { scrubberRequester.requestFocus() }
+                runCatching { refs.scrubberRequester.requestFocus() }
                 true
             }
         },

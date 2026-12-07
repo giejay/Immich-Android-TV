@@ -205,4 +205,32 @@ class TimelineScreenTest {
             TimelineAction.JumpToMonth("2025-12-01", focusMosaic = true),
         ).inOrder()
     }
+
+    @Test
+    fun scrubberLeftWithoutMovingReturnsFocusDirectlyToMosaic() {
+        val actions = mutableListOf<TimelineAction>()
+        val state = fixtureState()
+        lateinit var inputModeManager: InputModeManager
+
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                TimelineScreen(
+                    state = state,
+                    onAction = { actions += it },
+                    onOpenAsset = {},
+                    onOpenMemory = {},
+                )
+            }
+        }
+
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("timeline_scrubber").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag("timeline_scrubber").assertIsFocused()
+
+        composeRule.onNodeWithTag("timeline_scrubber").performKeyInput { pressKey(Key.DirectionLeft) }
+
+        composeRule.onNodeWithTag("timeline_cell_a1").assertIsFocused()
+        assertThat(actions.filterIsInstance<TimelineAction.JumpToMonth>()).isEmpty()
+    }
 }

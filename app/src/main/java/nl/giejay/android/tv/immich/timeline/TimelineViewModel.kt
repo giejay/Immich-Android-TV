@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,9 +69,12 @@ class TimelineViewModel @Inject constructor(
     private var partnerId: String? = null
     private var showPartnerPhotos: Boolean = true
     private var initialized = false
+
+    @Volatile
+    private var loadGeneration = 0L
     private var focusRequestSeq = 0
-    private var lastSelectedAssetId: String? = null
-    private var lastSelectedMemoryId: String? = null
+    private var initialLoadJob: Job? = null
+    private var jumpJob: Job? = null
     private var prefetchJob: Job? = null
     private var bridgeOlderJob: Job? = null
     private var bridgeNewerJob: Job? = null
@@ -102,7 +106,8 @@ class TimelineViewModel @Inject constructor(
                 }
             },
         )
-        viewModelScope.launch { loadInitial() }
+        val gen = loadGeneration
+        initialLoadJob = viewModelScope.launch { loadInitial(gen) }
     }
 
     fun onAction(action: TimelineAction) {
@@ -117,48 +122,56 @@ class TimelineViewModel @Inject constructor(
                 )
                 if (updated != viewport) {
                     viewport = updated
-                    viewModelScope.launch { recomputeLayout() }
+                    val gen = loadGeneration
+                    viewModelScope.launch { recomputeLayout(gen) }
                 }
             }
             is TimelineAction.FocusAsset -> {
-                lastSelectedAssetId = action.assetId
-                lastSelectedMemoryId = null
+                _uiState.update { it.copy(lastFocusedAssetId = action.assetId, lastFocusedMemoryId = null) }
+                val gen = loadGeneration
                 prefetchJob?.cancel()
                 prefetchJob = viewModelScope.launch {
                     delay(prefetchDebounceMs)
-                    val keys = store.neighborKeysFor(action.dayKey)
-                    coroutineScope { keys.map { key -> async { loadBucket(key) } }.awaitAll() }
+                    val keys = storeMutex.withLock { store.neighborKeysFor(action.dayKey) }
+                    coroutineScope { keys.map { key -> async { loadBucket(key, gen) } }.awaitAll() }
                 }
             }
-            is TimelineAction.FocusMemory -> lastSelectedMemoryId = action.memoryId
+            is TimelineAction.FocusMemory -> _uiState.update {
+                it.copy(lastFocusedMemoryId = action.memoryId, lastFocusedAssetId = null)
+            }
             is TimelineAction.LoadOlderFromFocus -> bridgeBucket {
                 store.nextOlderUnloadedBucket(action.dayKey)?.timeBucket
             }
             is TimelineAction.LoadNewerFromFocus -> bridgeBucket(newer = true) {
                 store.nextNewerUnloadedBucket(action.dayKey)?.timeBucket
             }
-            TimelineAction.LoadMoreNearEnd -> bridgeBucket {
-                store.nextOlderUnloadedBucket()?.timeBucket
-            }
-            is TimelineAction.JumpToMonth -> viewModelScope.launch {
-                val resolved = store.resolveBucketKey(action.monthKey) ?: action.monthKey
-                val keys = store.neighborKeysFor(resolved)
-                coroutineScope { keys.map { key -> async { loadBucket(key) } }.awaitAll() }
-                val dayKey = store.newestDayKeyForBucket(resolved)
-                _uiState.update {
-                    it.copy(
-                        activeMonthKey = resolved,
-                        focusRequest = TimelineFocusRequest(
-                            TimelineFocusTarget.Month(resolved, dayKey, action.focusMosaic),
-                            ++focusRequestSeq,
-                        ),
-                    )
-                }
-            }
+            TimelineAction.LoadMoreNearEnd -> bridgeBucket { store.nextOlderUnloadedBucket()?.timeBucket }
+            is TimelineAction.JumpToMonth -> launchJumpToMonth(action.monthKey, action.focusMosaic)
             is TimelineAction.VisibleMonthChanged -> _uiState.update { it.copy(activeMonthKey = action.monthKey) }
             TimelineAction.ConsumeFocusRequest -> _uiState.update { it.copy(focusRequest = null) }
             TimelineAction.Refresh -> refreshFromScratch()
-            TimelineAction.ClearError -> _uiState.update { it.copy(errorMessage = null) }
+        }
+    }
+
+    private fun launchJumpToMonth(monthKey: String, focusMosaic: Boolean) {
+        val gen = loadGeneration
+        jumpJob?.cancel()
+        _uiState.update { it.copy(lastFocusedAssetId = null, lastFocusedMemoryId = null) }
+        jumpJob = viewModelScope.launch {
+            val resolved = storeMutex.withLock { store.resolveBucketKey(monthKey) ?: monthKey }
+            val keys = storeMutex.withLock { store.neighborKeysFor(resolved) }
+            coroutineScope { keys.map { key -> async { loadBucket(key, gen) } }.awaitAll() }
+            if (gen != loadGeneration) return@launch
+            val dayKey = storeMutex.withLock { store.newestDayKeyForBucket(resolved) }
+            _uiState.update {
+                it.copy(
+                    activeMonthKey = resolved,
+                    focusRequest = TimelineFocusRequest(
+                        TimelineFocusTarget.Month(resolved, dayKey, focusMosaic),
+                        ++focusRequestSeq,
+                    ),
+                )
+            }
         }
     }
 
@@ -167,24 +180,28 @@ class TimelineViewModel @Inject constructor(
         val bucketKey = snapshot.bucketKeyForAsset(assetId)
         val initialAssets = bucketKey?.let { snapshot.assetsAroundBucket(it) }.orEmpty()
         if (initialAssets.isEmpty()) return null
-        lastSelectedAssetId = assetId
-        lastSelectedMemoryId = null
+        _uiState.update { it.copy(lastFocusedAssetId = assetId, lastFocusedMemoryId = null) }
 
+        val gen = loadGeneration
         val seenIds = initialAssets.map { it.id }.toMutableSet()
         var lastBucketKey: String? = initialAssets.lastOrNull()?.let { snapshot.bucketKeyForAsset(it.id) }
         val loadMore: suspend () -> Pair<List<Asset>, Boolean> = {
             pageLoadMutex.withLock {
-                val nextBucket = lastBucketKey?.let { store.nextBucketAfter(it) }
+                val nextBucket = if (gen == loadGeneration) lastBucketKey?.let { store.nextBucketAfter(it) } else null
                 if (nextBucket == null) {
                     emptyList<Asset>() to false
                 } else {
-                    loadBucket(nextBucket.timeBucket)
-                    lastBucketKey = nextBucket.timeBucket
-                    val loaded = store.loadedAssets[nextBucket.timeBucket].orEmpty()
-                        .filter { seenIds.add(it.id) }
-                        .map { it.toPartialAsset() }
-                    val hasMore = loaded.isNotEmpty() && store.nextBucketAfter(nextBucket.timeBucket) != null
-                    loaded to hasMore
+                    loadBucket(nextBucket.timeBucket, gen)
+                    if (gen != loadGeneration) {
+                        emptyList<Asset>() to false
+                    } else {
+                        lastBucketKey = nextBucket.timeBucket
+                        val loaded = storeMutex.withLock { store.loadedAssets[nextBucket.timeBucket].orEmpty() }
+                            .filter { seenIds.add(it.id) }
+                            .map { it.toPartialAsset() }
+                        val hasMore = loaded.isNotEmpty() && store.nextBucketAfter(nextBucket.timeBucket) != null
+                        loaded to hasMore
+                    }
                 }
             }
         }
@@ -197,20 +214,21 @@ class TimelineViewModel @Inject constructor(
 
     fun onReturnFromSlider(assetId: String? = null, memoryId: String? = null) {
         if (assetId != null) {
-            lastSelectedAssetId = assetId
-            lastSelectedMemoryId = null
             _uiState.update {
                 it.copy(
+                    lastFocusedAssetId = assetId,
+                    lastFocusedMemoryId = null,
                     focusRequest = TimelineFocusRequest(
-                        TimelineFocusTarget.Asset(assetId, scrollToPosition = false),
+                        TimelineFocusTarget.Asset(assetId),
                         ++focusRequestSeq,
                     ),
                 )
             }
         } else if (memoryId != null) {
-            lastSelectedMemoryId = memoryId
             _uiState.update {
                 it.copy(
+                    lastFocusedMemoryId = memoryId,
+                    lastFocusedAssetId = null,
                     focusRequest = TimelineFocusRequest(
                         TimelineFocusTarget.Memory(memoryId),
                         ++focusRequestSeq,
@@ -223,14 +241,14 @@ class TimelineViewModel @Inject constructor(
     fun memoryById(memoryId: String): Memory? = memories.firstOrNull { it.id == memoryId }
 
     private fun refreshFromScratch() {
+        val gen = ++loadGeneration
+        initialLoadJob?.cancel()
+        jumpJob?.cancel()
         prefetchJob?.cancel()
         bridgeOlderJob?.cancel()
         bridgeNewerJob?.cancel()
+        inFlight.values.forEach { it.cancel() }
         inFlight.clear()
-        store = TimelineBucketStore()
-        memories = emptyList()
-        lastSelectedAssetId = null
-        lastSelectedMemoryId = null
         _uiState.update {
             it.copy(
                 buckets = emptyList(),
@@ -238,15 +256,24 @@ class TimelineViewModel @Inject constructor(
                 neighbors = emptyMap(),
                 days = emptyList(),
                 activeMonthKey = null,
+                lastFocusedAssetId = null,
+                lastFocusedMemoryId = null,
                 focusRequest = null,
                 isLoading = true,
                 errorMessage = null,
             )
         }
-        viewModelScope.launch { loadInitial() }
+        initialLoadJob = viewModelScope.launch {
+            storeMutex.withLock {
+                if (gen != loadGeneration) return@withLock
+                store = TimelineBucketStore()
+                memories = emptyList()
+            }
+            loadInitial(gen)
+        }
     }
 
-    private suspend fun loadInitial(eagerMonths: Int = DEFAULT_EAGER_MONTHS) {
+    private suspend fun loadInitial(generation: Long, eagerMonths: Int = DEFAULT_EAGER_MONTHS) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         coroutineScope {
             val bucketsJob = async {
@@ -261,74 +288,102 @@ class TimelineViewModel @Inject constructor(
             }
             memoriesJob.await().fold(
                 { Timber.w("Failed to load memories: %s", it) },
-                { loadedMemories -> memories = loadedMemories },
+                { loadedMemories ->
+                    storeMutex.withLock {
+                        if (generation == loadGeneration) memories = loadedMemories
+                    }
+                },
             )
             bucketsJob.await().fold(
-                { message -> _uiState.update { it.copy(isLoading = false, errorMessage = message) } },
+                { message ->
+                    if (generation == loadGeneration) {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = message) }
+                    }
+                },
                 { buckets ->
-                    store = TimelineBucketStore(buckets = buckets)
+                    if (generation != loadGeneration) return@fold
+                    storeMutex.withLock {
+                        if (generation != loadGeneration) return@fold
+                        store = TimelineBucketStore(buckets = buckets)
+                    }
                     _uiState.update {
                         it.copy(
                             buckets = buckets,
                             activeMonthKey = buckets.firstOrNull()?.timeBucket,
                         )
                     }
-                    buckets.take(eagerMonths).map { b -> async { loadBucket(b.timeBucket) } }.awaitAll()
-                    recomputeLayout()
-                    _uiState.update { it.copy(isLoading = false) }
+                    buckets.take(eagerMonths).map { b -> async { loadBucket(b.timeBucket, generation) } }.awaitAll()
+                    recomputeLayout(generation)
+                    if (generation == loadGeneration) _uiState.update { it.copy(isLoading = false) }
                 },
             )
         }
     }
 
-    private suspend fun loadBucket(timeBucket: String): Either<String, List<TimelineAsset>> {
-        store.loadedAssets[timeBucket]?.let { return Either.Right(it) }
-        val deferred = inFlight.computeIfAbsent(timeBucket) {
-            viewModelScope.async(ioDispatcher) {
-                try {
-                    repository.loadBucketAssets(timeBucket, partnerId, showPartnerPhotos).also { result ->
-                        result.fold(
-                            { message -> _uiState.update { it.copy(errorMessage = message) } },
-                            { assets ->
-                                storeMutex.withLock {
-                                    store = store.copy(loadedAssets = store.loadedAssets + (timeBucket to assets))
-                                }
-                                recomputeLayout()
-                            },
-                        )
+    private suspend fun loadBucket(timeBucket: String, generation: Long): Either<String, List<TimelineAsset>> {
+        val cached = storeMutex.withLock { store.loadedAssets[timeBucket] }
+        return when {
+            generation != loadGeneration -> Either.Right(emptyList())
+            cached != null -> Either.Right(cached)
+            else -> {
+                val candidate = viewModelScope.async(ioDispatcher, start = CoroutineStart.LAZY) {
+                    if (generation != loadGeneration) {
+                        Either.Right(emptyList())
+                    } else {
+                        repository.loadBucketAssets(timeBucket, partnerId, showPartnerPhotos).also { result ->
+                            if (generation == loadGeneration) {
+                                result.fold(
+                                    { message -> _uiState.update { it.copy(errorMessage = message) } },
+                                    { assets ->
+                                        storeMutex.withLock {
+                                            if (generation == loadGeneration) {
+                                                store = store.copy(
+                                                    loadedAssets = store.loadedAssets + (timeBucket to assets),
+                                                )
+                                            }
+                                        }
+                                        recomputeLayout(generation)
+                                    },
+                                )
+                            }
+                        }
                     }
+                }
+                val existing = inFlight.putIfAbsent(timeBucket, candidate)
+                val active = if (existing == null) candidate else existing.also { candidate.cancel() }
+                try {
+                    active.await()
                 } finally {
-                    inFlight.remove(timeBucket)
+                    if (existing == null) inFlight.remove(timeBucket, candidate)
                 }
             }
         }
-        return deferred.await()
     }
 
-    private suspend fun recomputeLayout() {
+    private suspend fun recomputeLayout(generation: Long) {
         val currentViewport = viewport
-        if (currentViewport.widthPx <= 0 || currentViewport.rowHeightPx <= 0) return
+        if (currentViewport.widthPx <= 0 || currentViewport.rowHeightPx <= 0 || generation != loadGeneration) return
+        val (storeSnapshot, memoriesSnapshot) = storeMutex.withLock { store to memories }
         val computed = withContext(computeDispatcher) {
-            computeTimelineLayout(store, memories, currentViewport)
+            computeTimelineLayout(storeSnapshot, memoriesSnapshot, currentViewport)
         }
-        _uiState.update {
-            it.copy(
-                items = computed.first,
-                neighbors = computed.second,
-                days = computed.third,
-            )
+        if (generation == loadGeneration) {
+            _uiState.update {
+                it.copy(
+                    items = computed.first,
+                    neighbors = computed.second,
+                    days = computed.third,
+                )
+            }
         }
     }
 
     private fun bridgeBucket(newer: Boolean = false, pickBucket: () -> String?) {
         val existing = if (newer) bridgeNewerJob else bridgeOlderJob
         if (existing?.isActive == true) return
+        val gen = loadGeneration
         val targetBucket = pickBucket() ?: return
-        val job = viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            loadBucket(targetBucket)
-            _uiState.update { it.copy(isLoadingMore = false) }
-        }
+        val job = viewModelScope.launch { loadBucket(targetBucket, gen) }
         if (newer) bridgeNewerJob = job else bridgeOlderJob = job
     }
 }

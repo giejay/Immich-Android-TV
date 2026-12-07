@@ -97,7 +97,6 @@
     <ID>ReturnCount:ApiUtil.kt:ApiUtil$suspend fun &lt;T&gt; executeAPICall: Either&lt;String, T&gt;</ID>
     <ID>ReturnCount:AssetUtil.kt:fun List&lt;Asset&gt;.toSliderItems: List&lt;SliderItemViewHolder&gt;</ID>
     <ID>ReturnCount:TimelineFocusActions.kt:TimelineFocusActions$fun resolve: TimelineFocusAction</ID>
-    <ID>ReturnCount:TimelineLeaveOff.kt:TimelineLeaveOff$fun resolveRestore: Target</ID>
     <ID>ReturnCount:TimelineMosaicIndex.kt:TimelineMosaicIndex$fun positionForScrubberMonth: Int</ID>
     <ID>ReturnCount:TimelineMosaicLayoutEngine.kt:TimelineMosaicLayoutEngine$fun isVerticalNeighborAllowed: Boolean</ID>
     <ID>ReturnCount:TimelineMosaicLayoutEngine.kt:TimelineMosaicLayoutEngine$private fun pickVerticalNeighbor: String?</ID>

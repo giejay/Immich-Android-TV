@@ -3,6 +3,12 @@ package nl.giejay.android.tv.immich.timeline
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
@@ -19,19 +25,31 @@ internal fun TimelineFocusEffects(
     memoryRequesters: Map<String, FocusRequester>,
     onAction: (TimelineAction) -> Unit,
 ) {
-    LaunchedEffect(listState, state.items) {
+    val currentItems by rememberUpdatedState(state.items)
+    val currentOnAction by rememberUpdatedState(onAction)
+    var suppressNextMonthSync by remember { mutableStateOf(false) }
+    var suppressedFirstIdx by remember { mutableIntStateOf(-1) }
+
+    LaunchedEffect(listState) {
         snapshotFlow {
             val info = listState.layoutInfo
             val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
             val firstVisibleIdx = info.visibleItemsInfo.firstOrNull()?.index ?: 0
             lastVisible to firstVisibleIdx
         }.distinctUntilChanged().collect { (lastVisible, firstIdx) ->
-            if (state.items.isNotEmpty() && lastVisible >= state.items.lastIndex - PREFETCH_ITEM_THRESHOLD) {
-                onAction(TimelineAction.LoadMoreNearEnd)
+            val items = currentItems
+            if (items.isNotEmpty() && lastVisible >= items.lastIndex - PREFETCH_ITEM_THRESHOLD) {
+                currentOnAction(TimelineAction.LoadMoreNearEnd)
             }
-            val visibleDay = firstVisibleDayKey(state.items, firstIdx)
-            if (visibleDay != null && visibleDay.length >= MONTH_PREFIX_LEN) {
-                onAction(TimelineAction.VisibleMonthChanged("${visibleDay.take(MONTH_PREFIX_LEN)}-01"))
+            if (suppressNextMonthSync) {
+                suppressNextMonthSync = false
+                suppressedFirstIdx = firstIdx
+            } else if (firstIdx != suppressedFirstIdx) {
+                suppressedFirstIdx = -1
+                val visibleDay = firstVisibleDayKey(items, firstIdx)
+                if (visibleDay != null && visibleDay.length >= MONTH_PREFIX_LEN) {
+                    currentOnAction(TimelineAction.VisibleMonthChanged("${visibleDay.take(MONTH_PREFIX_LEN)}-01"))
+                }
             }
         }
     }
@@ -42,9 +60,14 @@ internal fun TimelineFocusEffects(
         when (val target = request.target) {
             is TimelineFocusTarget.Asset -> focusMosaicAsset(target.assetId, state.items, listState, cellRequesters)
             is TimelineFocusTarget.Memory -> focusMemoryCard(target.memoryId, listState, memoryRequesters)
-            is TimelineFocusTarget.Month -> focusScrubberMonth(target, state.items, listState, cellRequesters)
+            is TimelineFocusTarget.Month -> {
+                suppressNextMonthSync = true
+                suppressedFirstIdx = focusScrubberMonth(target, state.items, listState, cellRequesters)
+                withFrameNanos { }
+                suppressNextMonthSync = false
+            }
         }
-        onAction(TimelineAction.ConsumeFocusRequest)
+        currentOnAction(TimelineAction.ConsumeFocusRequest)
     }
 }
 
@@ -57,7 +80,7 @@ private fun firstVisibleDayKey(items: List<TimelineMosaicItem>, firstIdx: Int): 
         }
     }
 
-private suspend fun focusMemoryCard(
+internal suspend fun focusMemoryCard(
     memoryId: String,
     listState: LazyListState,
     memoryRequesters: Map<String, FocusRequester>,
@@ -72,24 +95,30 @@ private suspend fun focusScrubberMonth(
     items: List<TimelineMosaicItem>,
     listState: LazyListState,
     cellRequesters: Map<String, FocusRequester>,
-) {
+): Int {
     val pos = TimelineMosaicIndex.positionForScrubberMonth(items, target.monthKey, target.dayKey)
-    if (pos != TimelineMosaicIndex.NO_POSITION) listState.scrollToItem(pos)
+    if (pos == TimelineMosaicIndex.NO_POSITION) return -1
+    listState.scrollToItem(pos)
+    val clampedFirstIdx = listState.firstVisibleItemIndex
     if (target.focusMosaic) {
-        val assetId = firstAssetIdForMonth(items, target.monthKey, target.dayKey) ?: return
-        withFrameNanos { }
-        runCatching { cellRequesters[assetId]?.requestFocus() }
+        val assetId = firstAssetIdForMonth(items, target.monthKey, target.dayKey)
+        if (assetId != null) {
+            withFrameNanos { }
+            runCatching { cellRequesters[assetId]?.requestFocus() }
+        }
     }
+    return clampedFirstIdx
 }
 
+@Suppress("LongParameterList")
 internal fun dispatchCellKeyAction(
     assetId: String,
     dayKey: String,
     action: TimelineFocusAction,
     state: TimelineUiState,
-    memoryRequesters: Map<String, FocusRequester>,
     scrubberRequester: FocusRequester,
     onMoveToAsset: (String) -> Unit,
+    onMoveToMemory: (String) -> Unit,
     onAction: (TimelineAction) -> Unit,
 ): Boolean = when (action) {
     is TimelineFocusAction.Move -> {
@@ -110,7 +139,7 @@ internal fun dispatchCellKeyAction(
         val memoryId = (state.items.firstOrNull() as? TimelineMosaicItem.MemoriesRow)
             ?.memories?.firstOrNull()?.id
         if (memoryId != null && TimelineMosaicIndex.isInFirstMosaicRow(state.items, assetId)) {
-            runCatching { memoryRequesters[memoryId]?.requestFocus() }
+            onMoveToMemory(memoryId)
         } else {
             onAction(TimelineAction.LoadNewerFromFocus(dayKey))
         }
@@ -136,18 +165,18 @@ internal suspend fun focusMosaicAsset(
 }
 
 internal fun resolveTimelineEntryRequester(
-    items: List<TimelineMosaicItem>,
-    lastMemoryId: String?,
-    lastAssetId: String?,
+    state: TimelineUiState,
+    listState: LazyListState,
     memoryRequesters: Map<String, FocusRequester>,
     cellRequesters: Map<String, FocusRequester>,
 ): FocusRequester? {
-    val rememberedMemory = lastMemoryId?.let { memoryRequesters[it] }
-    val rememberedAsset = lastAssetId?.let { cellRequesters[it] }
-    val firstMemory = (items.firstOrNull() as? TimelineMosaicItem.MemoriesRow)
+    val rememberedMemory = state.lastFocusedMemoryId?.let { memoryRequesters[it] }
+    val rememberedAsset = state.lastFocusedAssetId?.let { cellRequesters[it] }
+    val firstMemory = (state.items.firstOrNull() as? TimelineMosaicItem.MemoriesRow)
         ?.memories?.firstOrNull()?.id?.let { memoryRequesters[it] }
-    val firstAsset = firstMosaicAssetId(items)?.let { cellRequesters[it] }
-    return rememberedMemory ?: rememberedAsset ?: firstMemory ?: firstAsset
+    val firstVisible = firstVisibleAssetId(state.items, listState)?.let { cellRequesters[it] }
+    val firstAsset = firstMosaicAssetId(state.items)?.let { cellRequesters[it] }
+    return rememberedMemory ?: rememberedAsset ?: firstMemory ?: firstVisible ?: firstAsset
 }
 
 internal fun firstMosaicAssetId(items: List<TimelineMosaicItem>): String? =

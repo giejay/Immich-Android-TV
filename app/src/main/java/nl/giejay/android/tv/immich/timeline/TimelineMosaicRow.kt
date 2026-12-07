@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +73,15 @@ internal fun TimelineMemoriesRow(
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         itemsIndexed(memories, key = { _, memory -> memory.id }) { index, memory ->
-            val requester = memoryRequesters.getOrPut(memory.id) { FocusRequester() }
+            val requester = remember(memory.id) { FocusRequester() }
+            DisposableEffect(memory.id, requester) {
+                memoryRequesters[memory.id] = requester
+                onDispose {
+                    if (memoryRequesters[memory.id] === requester) {
+                        memoryRequesters.remove(memory.id)
+                    }
+                }
+            }
             MemoryCard(
                 memory = memory,
                 hostName = hostName,
@@ -163,6 +172,15 @@ internal fun TimelineMosaicRow(
         horizontalArrangement = Arrangement.spacedBy(gapDp),
     ) {
         row.cells.forEach { cell ->
+            val requester = remember(cell.asset.id) { FocusRequester() }
+            DisposableEffect(cell.asset.id, requester) {
+                cellRequesters[cell.asset.id] = requester
+                onDispose {
+                    if (cellRequesters[cell.asset.id] === requester) {
+                        cellRequesters.remove(cell.asset.id)
+                    }
+                }
+            }
             MosaicCell(
                 cell = cell,
                 hostName = hostName,
@@ -170,7 +188,7 @@ internal fun TimelineMosaicRow(
                 loadEdited = loadEdited,
                 forceOriginalVideo = forceOriginalVideo,
                 neighbor = neighbors[cell.asset.id],
-                requester = cellRequesters.getOrPut(cell.asset.id) { FocusRequester() },
+                requester = requester,
                 onFocus = { onCellFocus(cell.asset.id, cell.dayKey) },
                 onClick = { onCellClick(cell.asset.id) },
                 onKeyAction = { action -> onCellKeyAction(cell.asset.id, cell.dayKey, action) },

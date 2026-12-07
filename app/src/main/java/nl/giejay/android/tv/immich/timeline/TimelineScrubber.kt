@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -57,6 +58,23 @@ private class ScrubberPreviewState {
     var previewMoved by mutableStateOf(false)
 }
 
+private class ScrubberStyle(
+    val badgeStyle: TextStyle,
+    val measurer: TextMeasurer,
+    val yearLayouts: Map<Int, TextLayoutResult>,
+    val mutedColor: Color,
+    val onSurfaceColor: Color,
+    val surfaceRaisedColor: Color,
+    val accentColor: Color,
+)
+
+private class ScrubberCallbacks(
+    val onHeightChanged: (Int) -> Unit,
+    val onFocusChanged: (Boolean) -> Unit,
+    val onCommit: (String, Boolean) -> Unit,
+    val onExitToMosaic: () -> Unit,
+)
+
 @Composable
 internal fun TimelineScrubber(
     buckets: List<TimeBucketSummary>,
@@ -72,9 +90,7 @@ internal fun TimelineScrubber(
     var isFocused by remember { mutableStateOf(false) }
     val previewState = remember { ScrubberPreviewState() }
 
-    val stops = remember(buckets, heightPx) {
-        computeScrubberStops(buckets, heightPx, paddingVPx)
-    }
+    val stops = remember(buckets, heightPx) { computeScrubberStops(buckets, heightPx, paddingVPx) }
     val indicatorIndex = remember(stops, activeMonthKey) {
         if (stops.isEmpty() || activeMonthKey == null) 0
         else TimelineScrubberModel.indexForMonth(stops, activeMonthKey).coerceAtLeast(0)
@@ -86,12 +102,22 @@ internal fun TimelineScrubber(
         }
     }
 
-    BackHandler(enabled = isFocused && previewState.previewMoved) {
+    BackHandler(enabled = isFocused) {
         previewState.previewMoved = false
         previewState.selectedIndex = indicatorIndex.coerceIn(0, stops.lastIndex.coerceAtLeast(0))
         onExitToMosaic()
     }
 
+    val callbacks = ScrubberCallbacks(
+        onHeightChanged = { heightPx = it },
+        onFocusChanged = { focused ->
+            isFocused = focused
+            if (stops.isNotEmpty()) previewState.selectedIndex = indicatorIndex.coerceIn(0, stops.lastIndex)
+            if (!focused) previewState.previewMoved = false
+        },
+        onCommit = onCommit,
+        onExitToMosaic = onExitToMosaic,
+    )
     TimelineScrubberCanvas(
         stops = stops,
         isFocused = isFocused,
@@ -99,16 +125,7 @@ internal fun TimelineScrubber(
         indicatorIndex = indicatorIndex,
         paddingVPx = paddingVPx,
         scrubberRequester = scrubberRequester,
-        onHeightChanged = { heightPx = it },
-        onFocusChanged = { focused ->
-            isFocused = focused
-            if (stops.isNotEmpty()) {
-                previewState.selectedIndex = indicatorIndex.coerceIn(0, stops.lastIndex)
-            }
-            if (!focused) previewState.previewMoved = false
-        },
-        onCommit = onCommit,
-        onExitToMosaic = onExitToMosaic,
+        callbacks = callbacks,
         modifier = modifier,
     )
 }
@@ -127,7 +144,6 @@ private fun computeScrubberStops(
         ).toInt(),
 )
 
-@Suppress("LongParameterList")
 @Composable
 private fun TimelineScrubberCanvas(
     stops: List<TimelineScrubberStop>,
@@ -136,16 +152,27 @@ private fun TimelineScrubberCanvas(
     indicatorIndex: Int,
     paddingVPx: Float,
     scrubberRequester: FocusRequester,
-    onHeightChanged: (Int) -> Unit,
-    onFocusChanged: (Boolean) -> Unit,
-    onCommit: (String, Boolean) -> Unit,
-    onExitToMosaic: () -> Unit,
+    callbacks: ScrubberCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val colors = ImmichTheme.colors
     val labelStyle = ImmichTheme.typography.caption
-    val badgeStyle = ImmichTheme.typography.label
     val measurer = rememberTextMeasurer()
+    val yearLayouts = remember(stops, labelStyle, measurer) {
+        stops.asSequence()
+            .filter { it.isYearLabel }
+            .distinctBy { it.year }
+            .associate { it.year to measurer.measure(it.year.toString(), style = labelStyle) }
+    }
+    val style = ScrubberStyle(
+        badgeStyle = ImmichTheme.typography.label,
+        measurer = measurer,
+        yearLayouts = yearLayouts,
+        mutedColor = colors.muted,
+        onSurfaceColor = colors.onSurface,
+        surfaceRaisedColor = colors.surfaceRaised,
+        accentColor = colors.accent,
+    )
     val activeStop = stops.getOrNull(if (isFocused) previewState.selectedIndex else indicatorIndex)
     val accessibleLabel = activeStop?.let { TimelineScrubberModel.formatMonthYear(it.monthKey) }.orEmpty()
 
@@ -154,9 +181,9 @@ private fun TimelineScrubberCanvas(
             .testTag("timeline_scrubber")
             .width(SCRUBBER_WIDTH_DP)
             .fillMaxHeight()
-            .onSizeChanged { onHeightChanged(it.height) }
+            .onSizeChanged { callbacks.onHeightChanged(it.height) }
             .focusRequester(scrubberRequester)
-            .onFocusChanged { onFocusChanged(it.isFocused) }
+            .onFocusChanged { callbacks.onFocusChanged(it.isFocused) }
             .onPreviewKeyEvent { event ->
                 handleScrubberKey(
                     event = event,
@@ -164,11 +191,11 @@ private fun TimelineScrubberCanvas(
                     previewState = previewState,
                     onCommit = { key, exit ->
                         previewState.previewMoved = false
-                        onCommit(key, exit)
+                        callbacks.onCommit(key, exit)
                     },
                     onExit = {
                         previewState.previewMoved = false
-                        onExitToMosaic()
+                        callbacks.onExitToMosaic()
                     },
                 )
             }
@@ -177,35 +204,22 @@ private fun TimelineScrubberCanvas(
     ) {
         drawScrubberTrack(
             stops = stops,
-            isFocused = isFocused,
             selectedIndex = previewState.selectedIndex,
             indicatorIndex = indicatorIndex,
+            isFocused = isFocused,
             paddingVPx = paddingVPx,
-            measurer = measurer,
-            labelStyle = labelStyle,
-            badgeStyle = badgeStyle,
-            mutedColor = colors.muted,
-            onSurfaceColor = colors.onSurface,
-            surfaceRaisedColor = colors.surfaceRaised,
-            accentColor = colors.accent,
+            style = style,
         )
     }
 }
 
-@Suppress("LongParameterList")
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawScrubberTrack(
     stops: List<TimelineScrubberStop>,
-    isFocused: Boolean,
     selectedIndex: Int,
     indicatorIndex: Int,
+    isFocused: Boolean,
     paddingVPx: Float,
-    measurer: TextMeasurer,
-    labelStyle: TextStyle,
-    badgeStyle: TextStyle,
-    mutedColor: Color,
-    onSurfaceColor: Color,
-    surfaceRaisedColor: Color,
-    accentColor: Color,
+    style: ScrubberStyle,
 ) {
     if (stops.isEmpty()) return
     val contentH = (size.height - 2f * paddingVPx).coerceAtLeast(1f)
@@ -215,38 +229,31 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawScrubberTrack(
     stops.forEachIndexed { index, stop ->
         val y = paddingVPx + stop.fractionBottom * contentH
         if (stop.isYearLabel) {
-            val color = if (isFocused && index == selectedIndex) onSurfaceColor else mutedColor
-            val measured = measurer.measure(stop.year.toString(), style = labelStyle)
-            drawText(
-                textLayoutResult = measured,
-                color = color,
-                topLeft = Offset(
-                    x = (labelEndX - measured.size.width).coerceAtLeast(0f),
-                    y = y - measured.size.height * (1f - LABEL_BASELINE_RATIO),
-                ),
-            )
+            style.yearLayouts[stop.year]?.let { measured ->
+                val color = if (isFocused && index == selectedIndex) style.onSurfaceColor else style.mutedColor
+                drawText(
+                    textLayoutResult = measured,
+                    color = color,
+                    topLeft = Offset(
+                        x = (labelEndX - measured.size.width).coerceAtLeast(0f),
+                        y = y - measured.size.height * (1f - LABEL_BASELINE_RATIO),
+                    ),
+                )
+            }
         }
         if (stop.hasDot) {
-            drawCircle(color = mutedColor, radius = DOT_RADIUS_DP.dp.toPx(), center = Offset(dotCenterX, y))
+            drawCircle(color = style.mutedColor, radius = DOT_RADIUS_DP.dp.toPx(), center = Offset(dotCenterX, y))
         }
     }
 
     val currentStop = stops.getOrNull(if (isFocused) selectedIndex else indicatorIndex) ?: return
     val accentY = paddingVPx + currentStop.fraction * contentH
     if (isFocused) {
-        drawFocusBadge(
-            measurer = measurer,
-            monthKey = currentStop.monthKey,
-            style = badgeStyle,
-            accentY = accentY,
-            badgeColor = surfaceRaisedColor,
-            textColor = onSurfaceColor,
-            accentColor = accentColor,
-        )
+        drawFocusBadge(monthKey = currentStop.monthKey, accentY = accentY, style = style)
     } else {
         val lineLeft = (size.width - PASSIVE_LINE_WIDTH_DP.dp.toPx()).coerceAtLeast(0f)
         drawLine(
-            color = accentColor,
+            color = style.accentColor,
             start = Offset(lineLeft, accentY),
             end = Offset(size.width, accentY),
             strokeWidth = ACCENT_STROKE_DP.dp.toPx(),
@@ -255,16 +262,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawScrubberTrack(
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFocusBadge(
-    measurer: TextMeasurer,
     monthKey: String,
-    style: TextStyle,
     accentY: Float,
-    badgeColor: Color,
-    textColor: Color,
-    accentColor: Color,
+    style: ScrubberStyle,
 ) {
     val label = TimelineScrubberModel.formatMonthYear(monthKey)
-    val layout = measurer.measure(label, style = style)
+    val layout = style.measurer.measure(label, style = style.badgeStyle)
     val padH = BADGE_PAD_H_DP.dp.toPx()
     val padV = BADGE_PAD_V_DP.dp.toPx()
     val strokePx = ACCENT_STROKE_DP.dp.toPx()
@@ -272,23 +275,23 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFocusBadge(
     val badgeW = layout.size.width + 2f * padH
     val badgeH = layout.size.height + 2f * padV
     val left = (size.width - badgeW).coerceAtLeast(0f)
-    val bottom = accentY + strokePx
-    val top = (bottom - badgeH).coerceAtLeast(0f)
+    val top = (accentY + strokePx - badgeH).coerceAtLeast(0f)
+    val badgeBottom = top + badgeH
     drawRoundRect(
-        color = badgeColor,
+        color = style.surfaceRaisedColor,
         topLeft = Offset(left, top),
         size = Size(badgeW, badgeH),
         cornerRadius = CornerRadius(radius, radius),
     )
     drawLine(
-        color = accentColor,
-        start = Offset(left, bottom),
-        end = Offset(size.width, bottom),
+        color = style.accentColor,
+        start = Offset(left, badgeBottom),
+        end = Offset(size.width, badgeBottom),
         strokeWidth = strokePx,
     )
     drawText(
         textLayoutResult = layout,
-        color = textColor,
+        color = style.onSurfaceColor,
         topLeft = Offset(left + padH, top + padV),
     )
 }

@@ -178,6 +178,7 @@ class TimelineViewModelTest {
         vm.onAction(TimelineAction.SetViewport(1000, 200, 10, "Today", "Yesterday"))
         advanceUntilIdle()
 
+        vm.onAction(TimelineAction.FocusAsset("2026-07-01-1", "2026-07-08"))
         vm.onAction(TimelineAction.JumpToMonth("2024-02-01", focusMosaic = true))
         advanceUntilIdle()
 
@@ -186,6 +187,41 @@ class TimelineViewModelTest {
         assertThat(focusTarget?.monthKey).isEqualTo("2024-02-01")
         assertThat(focusTarget?.dayKey).isEqualTo("2024-02-08")
         assertThat(focusTarget?.focusMosaic).isTrue()
+        assertThat(vm.uiState.value.lastFocusedAssetId).isNull()
+        assertThat(vm.uiState.value.lastFocusedMemoryId).isNull()
+    }
+
+    @Test
+    fun refreshCancelsStaleInFlightBucketAndIgnoresLateResponse() = runTest {
+        var generation = 0
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val repo = FakeTimelineRepository(
+            buckets = { _, _ ->
+                generation++
+                val tag = if (generation == 1) "old" else "new"
+                Either.Right(listOf(TimeBucketSummary("$tag-bucket", 1)))
+            },
+            bucketAssets = { bucket, _, _ ->
+                if (bucket == "old-bucket") {
+                    gate.await()
+                    Either.Right(listOf(asset("stale-asset", "2025-01-01T10:00:00Z")))
+                } else {
+                    Either.Right(listOf(asset("fresh-asset", "2026-07-01T10:00:00Z")))
+                }
+            },
+        )
+        val vm = viewModel(repo)
+        vm.initialize()
+        vm.onAction(TimelineAction.SetViewport(1000, 200, 10, "Today", "Yesterday"))
+        advanceUntilIdle()
+
+        vm.onAction(TimelineAction.Refresh)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.days.flatMap { it.assets }.map { it.id })
+            .containsExactly("fresh-asset")
     }
 
     @Test
@@ -224,8 +260,9 @@ class TimelineViewModelTest {
         assertThat(secondHasMore).isFalse()
 
         vm.onReturnFromSlider(assetId = "apr-asset")
+        assertThat(vm.uiState.value.lastFocusedAssetId).isEqualTo("apr-asset")
         assertThat(vm.uiState.value.focusRequest?.target).isEqualTo(
-            TimelineFocusTarget.Asset("apr-asset", scrollToPosition = false),
+            TimelineFocusTarget.Asset("apr-asset"),
         )
     }
 

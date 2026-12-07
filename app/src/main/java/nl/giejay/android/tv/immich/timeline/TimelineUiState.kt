@@ -16,12 +16,12 @@ data class TimelineUiState(
     val neighbors: Map<String, TimelineFocusNeighbors> = emptyMap(),
     val days: List<TimelineDay> = emptyList(),
     val activeMonthKey: String? = null,
+    val lastFocusedAssetId: String? = null,
+    val lastFocusedMemoryId: String? = null,
     val focusRequest: TimelineFocusRequest? = null,
     val isLoading: Boolean = true,
-    val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
 ) {
-    val isPartnerMode: Boolean get() = partnerName != null
     val isEmpty: Boolean get() = !isLoading && errorMessage == null && items.isEmpty()
 }
 
@@ -32,7 +32,7 @@ data class TimelineFocusRequest(
 )
 
 sealed interface TimelineFocusTarget {
-    data class Asset(val assetId: String, val scrollToPosition: Boolean) : TimelineFocusTarget
+    data class Asset(val assetId: String) : TimelineFocusTarget
     data class Month(val monthKey: String, val dayKey: String?, val focusMosaic: Boolean) : TimelineFocusTarget
     data class Memory(val memoryId: String) : TimelineFocusTarget
 }
@@ -55,7 +55,6 @@ sealed interface TimelineAction {
     data class VisibleMonthChanged(val monthKey: String) : TimelineAction
     data object ConsumeFocusRequest : TimelineAction
     data object Refresh : TimelineAction
-    data object ClearError : TimelineAction
 }
 
 data class TimelineSliderSeed(
