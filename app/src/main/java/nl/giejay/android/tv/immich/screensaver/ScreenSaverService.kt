@@ -13,6 +13,7 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.ApiClient
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ENABLED
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.util.MediaSliderListener
 import nl.giejay.mediaslider.view.MediaSliderView
@@ -28,6 +29,10 @@ class ScreenSaverService : DreamService(), MediaSliderListener, ScreenSaverAsset
         Timber.i("Starting screensaver")
         if (!PreferenceManager.isLoggedId()) {
             showScreenSaverMessage(R.string.screensaver_not_possible)
+            finish()
+            return
+        }
+        if (!PreferenceManager.get(SCREENSAVER_ENABLED)) {
             finish()
             return
         }

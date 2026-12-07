@@ -9,11 +9,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
@@ -29,7 +39,10 @@ import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
 import nl.giejay.mediaslider.model.MetaDataType
+import nl.giejay.mediaslider.overlay.OverlayField
+import nl.giejay.mediaslider.overlay.OverlayLayout
 import nl.giejay.mediaslider.overlay.OverlayZone
+import nl.giejay.mediaslider.overlay.TextScale
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,8 +81,9 @@ class OverlayEditorScreenTest {
         composeRule.onNodeWithText("Slideshow").assertIsDisplayed()
         composeRule.onNodeWithText("Screensaver").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Top left").performClick()
-        composeRule.onNodeWithText("+ Camera Model").performClick()
+        composeRule.onNodeWithTag("overlay_zone_TOP_LEFT").performClick()
+        composeRule.onNodeWithTag("overlay_add_field_row").performClick()
+        composeRule.onNodeWithText("Camera Model").performClick()
 
         assertThat(recordedActions).containsExactly(
             OverlayEditorAction.SelectZone(OverlayZone.TOP_LEFT),
@@ -77,6 +91,89 @@ class OverlayEditorScreenTest {
         ).inOrder()
 
         composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_overlay_editor.png"))
+    }
+
+    @Test
+    fun theHeaderOffersTheScreensaverReuseToggleWhileEditingTheSlideshowLayout() {
+        val recordedActions = mutableListOf<OverlayEditorAction>()
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(
+                    state = OverlayEditorUiState(screen = MetaDataScreen.VIEWER),
+                    onAction = { recordedActions.add(it) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("overlay_screensaver_reuse").assertIsDisplayed().performClick()
+
+        assertThat(recordedActions)
+            .containsExactly(OverlayEditorAction.SetScreensaverUsesSliderOverlay(true))
+    }
+
+    private fun mutableLayoutState(): OverlayEditorUiState = OverlayEditorUiState(
+        screen = MetaDataScreen.VIEWER,
+        layout = OverlayLayout(
+            zones = mapOf(
+                OverlayZone.BOTTOM_LEFT to listOf(
+                    OverlayField(MetaDataType.DATE),
+                    OverlayField(MetaDataType.CITY),
+                ),
+            ),
+        ),
+        selectedZone = OverlayZone.BOTTOM_LEFT,
+    )
+
+    @Test
+    fun longPressEntersReorderModeAndDirectionDownMovesTheField() {
+        val actions = mutableListOf<OverlayEditorAction>()
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = mutableLayoutState(), onAction = { actions.add(it) })
+            }
+        }
+
+        val dateRow = composeRule.onNodeWithTag("overlay_field_DATE")
+        dateRow.performSemanticsAction(SemanticsActions.RequestFocus)
+        dateRow.assertIsFocused()
+        composeRule.onNodeWithText("Hold OK to reorder").assertIsNotDisplayed()
+
+        dateRow.performTouchInput { longClick() }
+        composeRule.onNodeWithText("Hold OK to reorder").assertIsDisplayed()
+
+        dateRow.performKeyInput { pressKey(Key.DirectionDown) }
+
+        assertThat(actions).containsExactly(OverlayEditorAction.MoveField(MetaDataType.DATE, 1))
+    }
+
+    @Test
+    fun shortPressRevealsCalmInlineFieldActions() {
+        val actions = mutableListOf<OverlayEditorAction>()
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = mutableLayoutState(), onAction = { actions.add(it) })
+            }
+        }
+
+        composeRule.onNodeWithTag("overlay_field_DATE").performClick()
+        composeRule.onNodeWithTag("overlay_field_actions_DATE").assertIsDisplayed()
+        composeRule.onNodeWithText("Size · Medium").performClick()
+
+        assertThat(actions).containsExactly(OverlayEditorAction.CycleFieldSize(MetaDataType.DATE))
+    }
+
+    @Test
+    fun textSizeSegmentsOfferExtraLargeAndDispatchTheScale() {
+        val actions = mutableListOf<OverlayEditorAction>()
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = mutableLayoutState(), onAction = { actions.add(it) })
+            }
+        }
+
+        composeRule.onNodeWithText("XL").performClick()
+
+        assertThat(actions).containsExactly(OverlayEditorAction.SetTextScale(TextScale.XL))
     }
 
     @Test

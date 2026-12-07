@@ -64,6 +64,13 @@ fun TextScale.labelRes(): Int = when (this) {
     TextScale.S -> R.string.overlay_scale_small
     TextScale.M -> R.string.overlay_scale_medium
     TextScale.L -> R.string.overlay_scale_large
+    TextScale.XL -> R.string.overlay_scale_xlarge
+}
+
+@StringRes
+fun MetaDataScreen.labelRes(): Int = when (this) {
+    MetaDataScreen.VIEWER -> R.string.overlay_target_slideshow
+    MetaDataScreen.SCREENSAVER -> R.string.overlay_target_screensaver
 }
 
 @StringRes

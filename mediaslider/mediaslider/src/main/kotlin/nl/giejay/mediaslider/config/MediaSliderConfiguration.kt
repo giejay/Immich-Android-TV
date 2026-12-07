@@ -23,6 +23,8 @@ class MediaSliderConfiguration(
     val glideTransformation: GlideTransformations,
     val gradiantOverlay: Boolean,
     val enableSlideAnimation: Boolean,
+    /** Page transition style. Defaults to [SliderTransition.SLIDE] for existing callers. */
+    val transition: SliderTransition = SliderTransition.SLIDE,
     val overlay: OverlayLayout = OverlayLayout(),
     val zoomAndScrollPanorama: Boolean,
     val zoomEffectPercent: Int,

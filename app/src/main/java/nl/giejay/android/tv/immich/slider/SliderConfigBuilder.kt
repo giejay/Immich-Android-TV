@@ -21,9 +21,11 @@ import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ONLY_USE_THUMBNAILS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_PAN_EFFECT
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_SCROLL_PANORAMAS
+import nl.giejay.android.tv.immich.shared.prefs.SlideshowTransition
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.mediaslider.config.SliderTransition
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.util.LoadMore
@@ -38,6 +40,8 @@ fun buildViewerSliderConfig(
 ): MediaSliderConfiguration {
     val baseOverlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER)
     val overlay = if (hideMediaCount) baseOverlay.withoutField(MetaDataType.MEDIA_COUNT) else baseOverlay
+    val zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT)
+    val transition = slideshowTransition(zoomEffectPercent)
     return MediaSliderConfiguration(
         startPosition = startPosition,
         interval = PreferenceManager.get(SLIDER_INTERVAL),
@@ -51,11 +55,12 @@ fun buildViewerSliderConfig(
         maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
         glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
         enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
+        transition = transition,
         gradiantOverlay = false,
         overlay = overlay,
         sliderStyle = activeSliderStyle(),
         zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-        zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
+        zoomEffectPercent = zoomEffectPercent,
         panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
         useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
         dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
@@ -70,6 +75,7 @@ fun buildScreensaverSliderConfig(
     favoriteService: FavoriteService,
 ): MediaSliderConfiguration {
     val enabledPlugins = PreferenceManager.createEnabledSliderPlugins(scope, favoriteService)
+    val zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT)
     return MediaSliderConfiguration(
         startPosition = 0,
         interval = PreferenceManager.get(SCREENSAVER_INTERVAL),
@@ -85,11 +91,12 @@ fun buildScreensaverSliderConfig(
         maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
         glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
         enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
+        transition = slideshowTransition(zoomEffectPercent),
         gradiantOverlay = true,
         overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.SCREENSAVER),
         sliderStyle = activeSliderStyle(),
         zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-        zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
+        zoomEffectPercent = zoomEffectPercent,
         panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
         useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
         dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
@@ -103,3 +110,12 @@ private fun activeSliderStyle() = ThemeRegistry.resolve(
     themeId = PreferenceManager.get(APP_THEME),
     accent = PreferenceManager.get(ACCENT_COLOR),
 ).toSliderStyle()
+
+/** Slide and fade are pager transitions; Ken Burns cuts and lets the zoom effect do the motion. */
+private fun slideshowTransition(zoomPercent: Int): SliderTransition = when (
+    SlideshowTransition.of(PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE), zoomPercent)
+) {
+    SlideshowTransition.FADE -> SliderTransition.FADE
+    SlideshowTransition.SLIDE -> SliderTransition.SLIDE
+    SlideshowTransition.KEN_BURNS -> SliderTransition.CUT
+}
