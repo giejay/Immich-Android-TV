@@ -12,5 +12,6 @@ registerAndroidHooks<ImmichWorld>({
     world.seededAlbums = []
     world.seededPeople = []
     world.seededPhotos = []
+    world.seededLibraries = []
   },
 })

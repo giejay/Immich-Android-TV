@@ -12,9 +12,9 @@ Feature: Compose asset feeds
     When I press the "right" key
     Then "asset_feed_sort_chip" has focus
     When I press the "center" key
-    Then "asset_feed_sort_chip" shows "Oldest - Newest"
+    Then "asset_feed_sort_chip" shows "Oldest first"
     When I press the "center" key
-    Then "asset_feed_sort_chip" shows "Newest - Oldest"
+    Then "asset_feed_sort_chip" shows "Newest first"
     When I focus the first asset in the feed
     And I remember the focused element
     And I open the first asset in the feed

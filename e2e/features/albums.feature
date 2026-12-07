@@ -11,7 +11,7 @@ Feature: Compose Albums screen
     And I press the "right" key
     And I press the "down" key 3 times
     And I press the "right" key
-    And I press the "down" key 4 times
+    And I press the "down" key 5 times
     And I press the "center" key
     Then "albums_screen" is visible
     When I select the first album in the picker

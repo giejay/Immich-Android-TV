@@ -40,6 +40,9 @@ services:
       - "${E2E_IMMICH_PORT:-22830}:2283"
     volumes:
       - upload:/data
+      # Read-only demo tree scanned as an external library, so Folders shows real nested folders.
+      # `npm run stack:up` generates the PNGs before the stack starts.
+      - ./demo-library:/demo-library:ro
     depends_on:
       database:
         condition: service_healthy

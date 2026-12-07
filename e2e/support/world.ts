@@ -7,6 +7,7 @@ export class ImmichWorld extends World {
   seededAlbums: SeededAlbum[] = []
   seededPeople: SeededPerson[] = []
   seededPhotos: string[] = []
+  seededLibraries: Array<{ id: string; assetCount: number }> = []
 
   requireApiKey(): string {
     if (!this.apiKey) throw new Error('Immich API key is not initialized in ImmichWorld')

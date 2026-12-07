@@ -45,8 +45,14 @@ let nextSeed = 0
  */
 export function syntheticPhoto(): ArrayBuffer {
   nextSeed += 1
-  const seed = nextSeed
+  return toArrayBuffer(syntheticPhotoBuffer(nextSeed))
+}
 
+/**
+ * The same fixture for a fixed seed, for files written to disk (the external demo library) where
+ * the caller needs a stable, repeatable colour per file.
+ */
+export function syntheticPhotoBuffer(seed: number): Buffer {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(SIZE, 0)
   header.writeUInt32BE(SIZE, 4)
@@ -65,12 +71,15 @@ export function syntheticPhoto(): ArrayBuffer {
     }
   }
 
-  const png = Buffer.concat([
+  return Buffer.concat([
     PNG_SIGNATURE,
     chunk('IHDR', header),
     chunk('IDAT', deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0)),
   ])
+}
+
+function toArrayBuffer(png: Buffer): ArrayBuffer {
   // Hand out a plain ArrayBuffer: Buffer views into a shared pool, which is not a valid BlobPart.
   return png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer
 }

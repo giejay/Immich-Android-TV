@@ -6,7 +6,7 @@ Feature: D-pad navigation in the settings hub
     And I press the "right" key
     Then "settings_category_APPEARANCE" has focus
 
-  Scenario: View settings open in place and Back returns to the link that opened them
+  Scenario: Slideshow settings open flat with a live preview and Back returns to the link
     Given the app is signed in to the Immich server
     When I open Settings from the navigation rail
     And I press the "right" key
@@ -16,7 +16,8 @@ Feature: D-pad navigation in the settings hub
     Then "pref_row_view_general" has focus
     When I press the "down" key 2 times
     And I press the "center" key
-    Then "pref_row_view_slideshow_display" has focus
+    Then "slideshow_transition" is visible
+    And "slideshow_live_preview" is visible
     When I press the "back" key
     Then "pref_row_view_slideshow" has focus
     When I press the "back" key
@@ -33,7 +34,7 @@ Feature: D-pad navigation in the settings hub
     And I press the "down" key 3 times
     Then "settings_category_SCREENSAVER" has focus
     When I press the "right" key
-    And I press the "down" key 3 times
+    And I press the "down" key 4 times
     Then "pref_row_screensaver_type" has focus
     When I press the "center" key
     Then "pref_option_screensaver_type=RECENT" has focus
@@ -50,7 +51,7 @@ Feature: D-pad navigation in the settings hub
     And I press the "down" key 3 times
     Then "settings_category_SCREENSAVER" has focus
     When I press the "right" key
-    And I press the "down" key 4 times
+    And I press the "down" key 5 times
     Then "pref_row_screensaver_albums" has focus
     When I press the "center" key
     And I wait for "Screensaver Pick" to be visible

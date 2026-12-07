@@ -86,6 +86,10 @@ export async function ensureAdminAndApiKey(baseUrl = immichUrl()): Promise<strin
 
 export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string): Promise<void> {
   const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const libraries = await api<Array<{ id: string }>>(baseUrl, 'GET', '/libraries', undefined, key)
+  for (const library of libraries) {
+    await api(baseUrl, 'DELETE', `/libraries/${library.id}`, undefined, key)
+  }
   const people = await api<{ people?: Array<{ id: string }> }>(baseUrl, 'GET', '/people?withHidden=true', undefined, key)
   const personIds = people.people?.map((person) => person.id) ?? []
   if (personIds.length > 0) {
@@ -154,6 +158,8 @@ export interface SeededPerson {
   id: string
   name: string
   assetIds: string[]
+  /** True when `GET /people/{id}/thumbnail` served a real crop, not a monogram. */
+  thumbnailReady: boolean
 }
 
 export async function seedPersonWithPhotos(
@@ -191,8 +197,149 @@ export async function seedPersonWithPhotos(
     )
   }
 
-  log(`seeded person "${personName}" (${assetIds.length} photos)`)
-  return { id: person.id, name: person.name, assetIds }
+  // Without a featured face Immich keeps serving a monogram; the People cards must show a real
+  // portrait for the design audit.
+  let thumbnailReady = false
+  if (assetIds.length > 0) {
+    await api(baseUrl, 'PUT', `/people/${person.id}`, { featureFaceAssetId: assetIds[0] }, key)
+    thumbnailReady = await waitForPersonThumbnail(person.id, baseUrl, key)
+  }
+
+  log(`seeded person "${personName}" (${assetIds.length} photos, thumbnail ready: ${thumbnailReady})`)
+  return { id: person.id, name: person.name, assetIds, thumbnailReady }
+}
+
+/** Polls until Immich serves a real face crop for the person card. */
+async function waitForPersonThumbnail(
+  personId: string,
+  baseUrl: string,
+  key: string,
+  timeoutMs = 20_000,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const res = await fetch(`${baseUrl}/api/people/${personId}/thumbnail`, { headers: { 'x-api-key': key } })
+    if (res.ok) return true
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  log(`person ${personId} thumbnail was not ready after ${timeoutMs} ms; the card will show a monogram`)
+  return false
+}
+
+/**
+ * Creates an `on_this_day` memory for today's month/day so the Home hero shows a real photo and
+ * "MEMORY · N YEARS AGO TODAY" instead of the empty fallback.
+ */
+export async function seedOnThisDayMemory(
+  assetIds: string[],
+  baseUrl = immichUrl(),
+  apiKey?: string,
+  yearsAgo = 3,
+): Promise<{ id: string }> {
+  const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const memoryAt = new Date()
+  memoryAt.setFullYear(memoryAt.getFullYear() - yearsAgo)
+  const memory = await api<{ id: string }>(
+    baseUrl,
+    'POST',
+    '/memories',
+    {
+      type: 'on_this_day',
+      data: { year: memoryAt.getFullYear() },
+      memoryAt: memoryAt.toISOString(),
+      assetIds,
+    },
+    key,
+  )
+  log(`seeded an on-this-day memory (${assetIds.length} photos, ${yearsAgo} years ago)`)
+  return { id: memory.id }
+}
+
+/**
+ * Scans the mounted `/demo-library` folder as an external Immich library. Gives the Folders screen
+ * real names, real cover thumbnails and real photo counts.
+ */
+export async function seedExternalLibrary(
+  baseUrl = immichUrl(),
+  apiKey?: string,
+  importPath = '/demo-library',
+  timeoutMs = 60_000,
+): Promise<{ id: string; assetCount: number }> {
+  const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const me = await api<{ id: string }>(baseUrl, 'GET', '/users/me', undefined, key)
+  const library = await api<{ id: string }>(baseUrl, 'POST', '/libraries', { ownerId: me.id, importPaths: [importPath] }, key)
+  await api(baseUrl, 'POST', `/libraries/${library.id}/scan`, undefined, key)
+
+  // Immich 2.x no longer maintains `assetCount` on the library object (it stays 0 after a scan),
+  // so count the imported assets through search instead.
+  const deadline = Date.now() + timeoutMs
+  let assetCount = 0
+  while (Date.now() < deadline) {
+    const found = await api<{ assets: { total: number } }>(
+      baseUrl,
+      'POST',
+      '/search/metadata',
+      { libraryId: library.id, size: 1 },
+      key,
+    )
+    assetCount = found.assets.total
+    if (assetCount > 0) break
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+  if (assetCount === 0) {
+    throw new Error(`External library ${importPath} reported no assets after ${timeoutMs} ms`)
+  }
+  log(`scanned external library ${importPath} (${assetCount} assets)`)
+  return { id: library.id, assetCount }
+}
+
+const E2E_VIEWER_EMAIL = 'e2e-viewer@immich.local'
+const E2E_VIEWER_PASSWORD = 'immich-e2e-viewer-123'
+
+/** A second, non-admin account so an album can be shared and show its shared badge. */
+async function ensureViewer(baseUrl: string, key: string): Promise<{ id: string }> {
+  const users = await listAdminUsers(baseUrl, key)
+  const existing = users.find((user) => user.email === E2E_VIEWER_EMAIL)
+  if (existing) return existing
+
+  const res = await fetch(`${baseUrl}/api/admin/users`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key },
+    body: JSON.stringify({ email: E2E_VIEWER_EMAIL, password: E2E_VIEWER_PASSWORD, name: 'E2E Viewer' }),
+  })
+  if (res.ok) {
+    return (await res.json()) as { id: string }
+  }
+  if (res.status !== 409) {
+    throw new Error(`Creating the e2e viewer failed: HTTP ${res.status}: ${await res.text()}`)
+  }
+  const created = (await listAdminUsers(baseUrl, key)).find((user) => user.email === E2E_VIEWER_EMAIL)
+  if (!created) throw new Error('The e2e viewer exists but could not be found')
+  return created
+}
+
+/** Immich has returned both a bare array and a `{ users }` page for this endpoint. */
+async function listAdminUsers(baseUrl: string, key: string): Promise<Array<{ id: string; email: string }>> {
+  const users = await api<Array<{ id: string; email: string }> | { users?: Array<{ id: string; email: string }> }>(
+    baseUrl,
+    'GET',
+    '/admin/users',
+    undefined,
+    key,
+  )
+  return Array.isArray(users) ? users : (users.users ?? [])
+}
+
+/** Adds a read-only second user, which is what makes Immich report the album as shared. */
+export async function shareAlbumWithViewer(
+  albumId: string,
+  baseUrl = immichUrl(),
+  apiKey?: string,
+): Promise<void> {
+  const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const viewer = await ensureViewer(baseUrl, key)
+  await api(baseUrl, 'PUT', `/albums/${albumId}/users`, { albumUsers: [{ userId: viewer.id, role: 'viewer' }] }, key)
+  log(`shared album ${albumId} with ${E2E_VIEWER_EMAIL}`)
 }
 export interface SeededPhotos {
   assetIds: string[]

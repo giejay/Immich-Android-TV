@@ -18,7 +18,7 @@ Feature: Compose People screen
     And I press the "down" key 3 times
     Then "settings_category_SCREENSAVER" has focus
     When I press the "right" key
-    And I press the "down" key 5 times
+    And I press the "down" key 6 times
     Then "pref_row_screensaver_people" has focus
     When I press the "center" key
     Then "people_screen" is visible
