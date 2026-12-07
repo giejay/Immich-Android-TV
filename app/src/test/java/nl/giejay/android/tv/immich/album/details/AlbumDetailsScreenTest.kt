@@ -62,6 +62,7 @@ class AlbumDetailsScreenTest {
                     AssetGridItem(id = "a4", thumbnailUrl = null),
                     AssetGridItem(id = "a5", thumbnailUrl = null),
                     AssetGridItem(id = "a6", thumbnailUrl = null),
+                    AssetGridItem(id = "a7", thumbnailUrl = null),
                 ),
             ),
             AssetDayGroup(
@@ -99,7 +100,7 @@ class AlbumDetailsScreenTest {
         composeRule.onNodeWithTag("album_details_screen").assertIsDisplayed()
         composeRule.onNodeWithText("Hiking 2023").assertIsDisplayed()
         composeRule.onNodeWithText("Saturday 17 June").assertIsDisplayed()
-        composeRule.onNodeWithText("Longs Peak · 6 items").assertIsDisplayed()
+        composeRule.onNodeWithText("Longs Peak · 7 items").assertIsDisplayed()
 
         composeRule.onNodeWithTag("album_play_slideshow").performClick()
         composeRule.onNodeWithTag("album_shuffle").performClick()

@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,21 +26,27 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
-import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.TvPillButton
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val HERO_HEIGHT_DP = 216
-private const val SCRIM_START_ALPHA = 0.92f
-private const val SCRIM_MID_ALPHA = 0.58f
+private const val SCRIM_START_ALPHA = 0.82f
+private const val SCRIM_MID_ALPHA = 0.42f
 private const val SCRIM_MID_STOP = 0.55f
+private const val ALBUM_GRID_COLUMNS = 7
+private const val ALBUM_TITLE_SP = 38
+private const val ALBUM_TITLE_LINE_HEIGHT_SP = 42
+private const val BREADCRUMB_ICON_DP = 13
 
 @Composable
 fun AlbumDetailsScreen(
@@ -79,6 +88,7 @@ fun AlbumDetailsScreen(
                 onClickAsset = onOpenAsset,
                 focusedAssetId = focusedAssetId,
                 onFocusedAssetConsumed = onFocusedAssetConsumed,
+                columns = ALBUM_GRID_COLUMNS,
                 headerContent = {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AlbumHeroBanner(
@@ -130,7 +140,9 @@ private fun AlbumHeroBanner(
         ImmichAsyncImage(
             url = state.heroThumbnailUrl,
             contentDescription = state.albumName,
-            fallbackLabel = state.albumName,
+            // A hero is a photo backdrop, never a monogram: an empty album gets the calm flat
+            // surface + scrim instead of two stray letters floating in the middle of the card.
+            fallbackLabel = null,
             modifier = Modifier.fillMaxSize(),
         )
         Box(
@@ -150,28 +162,66 @@ private fun AlbumHeroBanner(
                 .padding(spacing.lg),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = "‹ " + stringResource(R.string.albums),
-                style = ImmichTheme.typography.label,
-                color = colors.muted,
+            AlbumBackCrumb()
+            AlbumHeroFooter(
+                state = state,
+                playRequester = playRequester,
+                onAction = onAction,
+                onPlaySlideshow = onPlaySlideshow,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(
-                    text = state.albumName,
-                    style = ImmichTheme.typography.display,
-                    color = colors.onBackground,
-                    maxLines = 1,
-                )
-                AlbumMetadataLine(state = state)
-                Spacer(modifier = Modifier.height(spacing.xs))
-                AlbumActionBar(
-                    state = state,
-                    playRequester = playRequester,
-                    onAction = onAction,
-                    onPlaySlideshow = onPlaySlideshow,
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun AlbumBackCrumb() {
+    val spacing = ImmichTheme.spacing
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_bento_chevron_left),
+            contentDescription = null,
+            tint = ImmichTheme.colors.muted,
+            modifier = Modifier.size(BREADCRUMB_ICON_DP.dp),
+        )
+        Text(
+            text = stringResource(R.string.albums),
+            style = ImmichTheme.typography.label,
+            color = ImmichTheme.colors.muted,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AlbumHeroFooter(
+    state: AlbumDetailsUiState,
+    playRequester: FocusRequester,
+    onAction: (AlbumDetailsAction) -> Unit,
+    onPlaySlideshow: (shuffle: Boolean) -> Unit,
+) {
+    val spacing = ImmichTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Text(
+            text = state.albumName,
+            style = ImmichTheme.typography.hero.copy(
+                fontSize = ALBUM_TITLE_SP.sp,
+                lineHeight = ALBUM_TITLE_LINE_HEIGHT_SP.sp,
+                letterSpacing = (-0.5).sp,
+            ),
+            color = ImmichTheme.colors.onBackground,
+            maxLines = 1,
+        )
+        AlbumMetadataLine(state = state)
+        Spacer(modifier = Modifier.height(spacing.xs))
+        AlbumActionBar(
+            state = state,
+            playRequester = playRequester,
+            onAction = onAction,
+            onPlaySlideshow = onPlaySlideshow,
+        )
     }
 }
 
@@ -189,38 +239,40 @@ private fun AlbumActionBar(
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         TvPillButton(
-            label = "▶ " + stringResource(R.string.album_play_slideshow),
+            label = stringResource(R.string.album_play_slideshow),
             onClick = { onPlaySlideshow(false) },
             emphasized = true,
+            leadingIcon = R.drawable.ic_bento_play,
             modifier = Modifier
                 .focusRequester(playRequester)
                 .testTag("album_play_slideshow"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(R.string.album_shuffle),
-            selected = false,
             onClick = { onPlaySlideshow(true) },
+            leadingIcon = R.drawable.ic_bento_shuffle,
             modifier = Modifier.testTag("album_shuffle"),
         )
-        TvChip(
-            label = stringResource(state.sortOrder.titleRes),
-            selected = false,
+        TvPillButton(
+            label = albumSortLabel(state.sortOrder),
             onClick = { onAction(AlbumDetailsAction.CycleSort) },
+            leadingIcon = R.drawable.ic_bento_sort,
             modifier = Modifier.testTag("album_sort_chip"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(state.contentType.titleRes),
-            selected = false,
             onClick = { onAction(AlbumDetailsAction.CycleContentType) },
+            leadingIcon = R.drawable.ic_bento_photos,
             modifier = Modifier.testTag("album_filter_chip"),
         )
-        TvChip(
-            label = "★ " + stringResource(R.string.album_favorites_chip),
-            selected = state.favoritesOnly,
+        TvPillButton(
+            label = stringResource(R.string.album_favorites_chip),
             onClick = { onAction(AlbumDetailsAction.ToggleFavoritesOnly) },
+            emphasized = state.favoritesOnly,
+            leadingIcon = R.drawable.ic_bento_star,
             modifier = Modifier.testTag("album_favorites_chip"),
         )
-        TvChip(
+        TvPillButton(
             label = stringResource(
                 if (state.isScreensaverAlbum) {
                     R.string.album_screensaver_active
@@ -228,11 +280,19 @@ private fun AlbumActionBar(
                     R.string.album_use_as_screensaver
                 },
             ),
-            selected = state.isScreensaverAlbum,
             onClick = { onAction(AlbumDetailsAction.ToggleUseAsScreensaver) },
+            emphasized = state.isScreensaverAlbum,
+            leadingIcon = R.drawable.ic_bento_moon,
             modifier = Modifier.testTag("album_screensaver_chip"),
         )
     }
+}
+
+@Composable
+private fun albumSortLabel(order: PhotosOrder): String = when (order) {
+    PhotosOrder.NEWEST_OLDEST -> stringResource(R.string.sort_newest_first)
+    PhotosOrder.OLDEST_NEWEST -> stringResource(R.string.sort_oldest_first)
+    PhotosOrder.RANDOM -> stringResource(R.string.random)
 }
 
 @Composable

@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.BentoSwitch
-import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvPillButton
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
@@ -66,6 +65,7 @@ internal fun FoldersHeader(
             label = stringResource(R.string.folders_play),
             emphasized = true,
             enabled = state.canPlay,
+            leadingIcon = R.drawable.ic_bento_play,
             onClick = onPlayFolder,
             modifier = Modifier
                 .focusRequester(playRequester)
@@ -91,9 +91,9 @@ private fun Breadcrumbs(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                TvChip(
+                CrumbPill(
                     label = crumb.name,
-                    selected = crumb.path == state.currentPath,
+                    current = crumb.path == state.currentPath,
                     onClick = { onAction(FoldersAction.NavigateTo(crumb.path)) },
                     modifier = Modifier.testTag("folder_crumb_${crumb.path}"),
                 )
@@ -109,6 +109,31 @@ private fun Breadcrumbs(
             }
         }
     }
+}
+
+/**
+ * One breadcrumb segment. Deliberately not a [TvChip]: a selected chip turns bright white, which
+ * reads as an active filter. The design keeps every segment calm and marks the current one with a
+ * slightly raised fill instead.
+ */
+@Composable
+private fun CrumbPill(
+    label: String,
+    current: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = ImmichTheme.spacing
+    val colors = ImmichTheme.colors
+    Text(
+        text = label,
+        style = ImmichTheme.typography.label,
+        color = if (current) colors.onSurface else colors.muted,
+        modifier = modifier
+            .tvSelectable(shape = ImmichTheme.shapes.pill, selected = current, onClick = onClick)
+            .background(if (current) colors.surfaceVariant else colors.surface)
+            .padding(horizontal = spacing.md, vertical = spacing.xs),
+    )
 }
 
 @Composable

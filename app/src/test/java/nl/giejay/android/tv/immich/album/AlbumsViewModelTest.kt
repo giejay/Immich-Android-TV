@@ -124,6 +124,29 @@ class AlbumsViewModelTest {
     }
 
     @Test
+    fun searchFiltersCaseInsensitivelyAndTheDensityToggleSwitchesTheColumnCount() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakeAlbumRepository(Either.Right(sampleAlbums()))
+        val viewModel = AlbumsViewModel(repo, prefs)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.gridColumns).isEqualTo(DEFAULT_ALBUM_GRID_COLUMNS)
+
+        viewModel.onAction(AlbumsAction.SetSearchQuery("ALP"))
+        assertThat(viewModel.uiState.value.items.map { it.card.title }).containsExactly("Alps Trip")
+
+        viewModel.onAction(AlbumsAction.SetSearchQuery(""))
+        assertThat(viewModel.uiState.value.items).hasSize(3)
+
+        viewModel.onAction(AlbumsAction.ToggleGridDensity)
+        assertThat(viewModel.uiState.value.gridColumns).isEqualTo(DENSE_ALBUM_GRID_COLUMNS)
+
+        viewModel.onAction(AlbumsAction.ToggleGridDensity)
+        assertThat(viewModel.uiState.value.gridColumns).isEqualTo(DEFAULT_ALBUM_GRID_COLUMNS)
+    }
+
+    @Test
     fun pickerModeSortsSelectedAlbumsFirstAndPersistsToggle() = runTest {
         val prefs = FakeAppPreferences(mapOf(SCREENSAVER_ALBUMS.key() to setOf("a1")))
         val repo = FakeAlbumRepository(Either.Right(sampleAlbums()))

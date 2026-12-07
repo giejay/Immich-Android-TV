@@ -29,11 +29,11 @@ import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
+import nl.giejay.android.tv.immich.ui.components.TvIconPill
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
+import nl.giejay.android.tv.immich.ui.components.TvSearchField
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
-
-private const val ALBUM_GRID_COLUMNS = 4
 
 @Composable
 fun AlbumsScreen(
@@ -51,15 +51,23 @@ fun AlbumsScreen(
             .testTag("albums_screen")
             .fillMaxSize()
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical)
+            .padding(
+                start = spacing.contentStart,
+                end = spacing.contentEnd,
+                top = spacing.screenVertical,
+                bottom = spacing.screenVertical,
+            )
             .focusEntryTarget {
                 val targetId = lastFocusedAlbumId?.takeIf { id -> state.items.any { it.card.id == id } }
                     ?: state.items.firstOrNull()?.card?.id
                 targetId?.let { itemRequesters[it] }
             },
     ) {
-        AlbumsHeader(state = state)
-        Spacer(modifier = Modifier.height(spacing.sm))
+        AlbumsHeader(
+            state = state,
+            onAction = onAction,
+        )
+        Spacer(modifier = Modifier.height(spacing.md))
         AlbumsToolbar(state = state, onAction = onAction)
         Spacer(modifier = Modifier.height(spacing.md))
 
@@ -69,19 +77,9 @@ fun AlbumsScreen(
                 message = state.errorMessage.ifBlank { stringResource(R.string.albums_error_title) },
                 onRetry = { onAction(AlbumsAction.Refresh) },
             )
-            state.items.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.albums_empty),
-                    style = ImmichTheme.typography.subtitle,
-                    color = ImmichTheme.colors.muted,
-                )
-            }
+            state.items.isEmpty() -> AlbumsEmptyState(query = state.searchQuery)
             else -> AlbumsGrid(
-                items = state.items,
-                isPickerMode = state.selectionType != null,
+                state = state,
                 itemRequesters = itemRequesters,
                 onFocusItem = { lastFocusedAlbumId = it },
                 onClickItem = { item ->
@@ -98,27 +96,55 @@ fun AlbumsScreen(
 }
 
 @Composable
-private fun AlbumsHeader(state: AlbumsUiState) {
+private fun AlbumsHeader(
+    state: AlbumsUiState,
+    onAction: (AlbumsAction) -> Unit,
+) {
     val colors = ImmichTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            text = stringResource(R.string.albums),
-            style = ImmichTheme.typography.display,
-            color = colors.onBackground,
-        )
-        val countText = if (state.selectionType != null) {
-            stringResource(R.string.albums_picker_subtitle, state.selectedCount)
-        } else {
-            state.totalCount.toString()
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.md),
+        ) {
+            Text(
+                text = stringResource(R.string.albums),
+                style = ImmichTheme.typography.display,
+                color = colors.onBackground,
+            )
+            Text(
+                text = if (state.selectionType != null) {
+                    stringResource(R.string.albums_picker_subtitle, state.selectedCount)
+                } else {
+                    state.totalCount.toString()
+                },
+                style = ImmichTheme.typography.subtitle,
+                color = colors.muted,
+            )
         }
+        TvSearchField(
+            query = state.searchQuery,
+            onQueryChange = { onAction(AlbumsAction.SetSearchQuery(it)) },
+            placeholder = stringResource(R.string.albums_search_hint),
+            testTag = "albums_search_field",
+        )
+    }
+}
+
+@Composable
+private fun AlbumsEmptyState(query: String) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
-            text = countText,
+            text = if (query.isBlank()) {
+                stringResource(R.string.albums_empty)
+            } else {
+                stringResource(R.string.albums_search_empty, query)
+            },
             style = ImmichTheme.typography.subtitle,
-            color = colors.muted,
+            color = ImmichTheme.colors.muted,
         )
     }
 }
@@ -165,50 +191,49 @@ private fun AlbumsToolbar(
                 )
             }
         }
-        TvChip(
-            label = stringResource(state.sortOrder.titleRes),
-            selected = false,
-            onClick = { onAction(AlbumsAction.CycleSort) },
-            modifier = Modifier.testTag("albums_sort_chip"),
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TvChip(
+                label = stringResource(state.sortOrder.titleRes),
+                selected = false,
+                leadingIcon = R.drawable.ic_bento_sort,
+                onClick = { onAction(AlbumsAction.CycleSort) },
+                modifier = Modifier.testTag("albums_sort_chip"),
+            )
+            TvIconPill(
+                icon = R.drawable.ic_bento_grid,
+                contentDescription = stringResource(R.string.albums_grid_density),
+                selected = state.gridColumns != DEFAULT_ALBUM_GRID_COLUMNS,
+                onClick = { onAction(AlbumsAction.ToggleGridDensity) },
+                modifier = Modifier.testTag("albums_density_toggle"),
+            )
+        }
     }
 }
 
 @Composable
 private fun AlbumsGrid(
-    items: List<AlbumGridItem>,
-    isPickerMode: Boolean,
+    state: AlbumsUiState,
     itemRequesters: MutableMap<String, FocusRequester>,
     onFocusItem: (String) -> Unit,
     onClickItem: (AlbumGridItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
-    val components = ImmichTheme.components
-    val sharedBadge = stringResource(R.string.albums_shared_badge)
-
     LazyVerticalGrid(
-        columns = GridCells.Fixed(ALBUM_GRID_COLUMNS),
+        columns = GridCells.Fixed(state.gridColumns),
         modifier = modifier.testTag("albums_grid"),
         contentPadding = PaddingValues(vertical = spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(spacing.gridGap),
-        verticalArrangement = Arrangement.spacedBy(spacing.gridGap),
+        verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
-        itemsIndexed(items, key = { _, item -> item.card.id }) { _, item ->
-            val subtitle = if (item.shared && !item.ownerName.isNullOrBlank()) {
-                stringResource(R.string.albums_shared_by, item.ownerName, item.assetCount)
-            } else {
-                stringResource(R.string.album_item_count, item.assetCount)
-            }
-            val badge = when {
-                isPickerMode && item.card.selected -> null
-                item.shared -> sharedBadge
-                else -> null
-            }
-            val cardModel = item.card.copy(subtitle = subtitle, badge = badge)
+        itemsIndexed(state.items, key = { _, item -> item.card.id }) { _, item ->
             val requester = itemRequesters.getOrPut(item.card.id) { FocusRequester() }
-            components.MediaCard(
-                model = cardModel,
+            AlbumPosterCard(
+                item = item,
+                isPickerMode = state.selectionType != null,
                 onClick = { onClickItem(item) },
                 onFocus = { onFocusItem(item.card.id) },
                 modifier = Modifier

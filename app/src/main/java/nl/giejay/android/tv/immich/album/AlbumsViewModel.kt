@@ -31,6 +31,8 @@ private const val THUMBNAIL_FORMAT = "thumbnail"
 private data class AlbumsLoadState(
     val albums: List<Album> = emptyList(),
     val filter: AlbumFilter = AlbumFilter.ALL,
+    val searchQuery: String = "",
+    val gridColumns: Int = DEFAULT_ALBUM_GRID_COLUMNS,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
 )
@@ -77,6 +79,14 @@ class AlbumsViewModel @Inject constructor(
             is AlbumsAction.SelectFilter -> loadState.value = loadState.value.copy(filter = action.filter)
             AlbumsAction.CycleSort -> cycleSortOrder()
             is AlbumsAction.SelectSort -> preferences.save(ALBUMS_SORTING, action.order)
+            is AlbumsAction.SetSearchQuery -> loadState.value = loadState.value.copy(searchQuery = action.query)
+            AlbumsAction.ToggleGridDensity -> loadState.value = loadState.value.copy(
+                gridColumns = if (loadState.value.gridColumns == DEFAULT_ALBUM_GRID_COLUMNS) {
+                    DENSE_ALBUM_GRID_COLUMNS
+                } else {
+                    DEFAULT_ALBUM_GRID_COLUMNS
+                },
+            )
             is AlbumsAction.ToggleSelection -> toggleSelection(action.albumId)
             AlbumsAction.Refresh -> refresh()
         }
@@ -134,10 +144,16 @@ private fun buildUiState(
     val all = state.albums
     val sharedCount = all.count { it.shared }
     val ownedCount = all.size - sharedCount
-    val filtered = when (state.filter) {
+    val byFilter = when (state.filter) {
         AlbumFilter.ALL -> all
         AlbumFilter.OWNED -> all.filterNot { it.shared }
         AlbumFilter.SHARED -> all.filter { it.shared }
+    }
+    val query = state.searchQuery.trim()
+    val filtered = if (query.isEmpty()) {
+        byFilter
+    } else {
+        byFilter.filter { it.albumName.contains(query, ignoreCase = true) }
     }
     val sorted = sortAlbums(filtered, sortOrder, selectionType != null, selectedIds)
     val items = sorted.map { album ->
@@ -156,6 +172,8 @@ private fun buildUiState(
             assetCount = album.assetCount,
             shared = album.shared,
             ownerName = album.owner?.name?.takeIf { it.isNotBlank() },
+            updatedAt = album.updatedAt,
+            startDate = album.startDate,
         )
     }
     return AlbumsUiState(
@@ -167,6 +185,8 @@ private fun buildUiState(
         sortOrder = sortOrder,
         selectionType = selectionType,
         selectedCount = selectedIds.size,
+        searchQuery = state.searchQuery,
+        gridColumns = state.gridColumns,
         isLoading = state.isLoading,
         errorMessage = state.errorMessage,
     )

@@ -155,8 +155,9 @@ private fun FolderListRow(
         modifier = modifier
             .fillMaxWidth()
             .tvSelectable(
-                shape = ImmichTheme.shapes.chip,
+                shape = ImmichTheme.shapes.row,
                 selected = selected,
+                bordered = false,
                 onFocusChanged = { if (it) onFocus() },
                 onClick = onClick,
             )
@@ -205,7 +206,7 @@ private fun FolderCover(thumbnailUrl: String?, glyphRes: Int) {
     Box(
         modifier = Modifier
             .size(COVER_DP.dp)
-            .clip(ImmichTheme.shapes.chip)
+            .clip(ImmichTheme.shapes.thumbnail)
             .background(ImmichTheme.colors.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {

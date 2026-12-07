@@ -156,9 +156,10 @@ private fun FeedActionBar(
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         TvPillButton(
-            label = "▶ " + stringResource(R.string.album_play_slideshow),
+            label = stringResource(R.string.album_play_slideshow),
             onClick = { onPlaySlideshow(false) },
             emphasized = true,
+            leadingIcon = R.drawable.ic_bento_play,
             modifier = Modifier
                 .focusRequester(playRequester)
                 .testTag("asset_feed_play"),
@@ -168,12 +169,14 @@ private fun FeedActionBar(
                 label = stringResource(R.string.album_shuffle),
                 selected = false,
                 onClick = { onPlaySlideshow(true) },
+                leadingIcon = R.drawable.ic_bento_shuffle,
                 modifier = Modifier.testTag("asset_feed_shuffle"),
             )
             TvChip(
                 label = stringResource(state.sortOrder.titleRes),
                 selected = false,
                 onClick = { onAction(AssetFeedAction.CycleSort) },
+                leadingIcon = R.drawable.ic_bento_sort,
                 modifier = Modifier.testTag("asset_feed_sort_chip"),
             )
         } else {
@@ -191,9 +194,10 @@ private fun FeedActionBar(
             modifier = Modifier.testTag("asset_feed_filter_chip"),
         )
         TvChip(
-            label = "★ " + stringResource(R.string.album_favorites_chip),
+            label = stringResource(R.string.album_favorites_chip),
             selected = state.favoritesOnly,
             onClick = { onAction(AssetFeedAction.ToggleFavoritesOnly) },
+            leadingIcon = R.drawable.ic_bento_star,
             modifier = Modifier.testTag("asset_feed_favorites_chip"),
         )
     }
