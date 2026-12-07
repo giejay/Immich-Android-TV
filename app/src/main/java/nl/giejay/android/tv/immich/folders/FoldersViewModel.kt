@@ -66,6 +66,7 @@ class FoldersViewModel @Inject constructor(
 
     /** Guards against a slow folder landing after the user already previews another one. */
     private var previewGeneration = 0
+    private var pendingOpenPath: String? = null
 
     val uiState: StateFlow<FoldersUiState> = combine(
         navState,
@@ -118,6 +119,15 @@ class FoldersViewModel @Inject constructor(
     /** The assets of the current preview, in slider order; [FoldersUiState.canPlay] gates the button. */
     fun assetsForSlider(): List<Asset> = previewState.value.assets
 
+    fun openPathWhenReady(rawPath: String) {
+        val tree = navState.value.tree
+        if (tree == null) {
+            pendingOpenPath = rawPath
+            return
+        }
+        resolveClosestFolderPath(tree, rawPath)?.let(::openFolder)
+    }
+
     private fun openFolder(fullPath: String) {
         navState.value = navState.value.copy(
             currentPath = fullPath,
@@ -158,12 +168,15 @@ class FoldersViewModel @Inject constructor(
     private fun onTreeLoaded(paths: List<String>) {
         val tree = buildFolderTree(paths)
         val state = navState.value
+        val requested = pendingOpenPath?.also { pendingOpenPath = null }?.let { resolveClosestFolderPath(tree, it) }
         // Keep the open folder across a refresh, but never point at a folder that disappeared.
-        val currentPath = state.currentPath.takeIf { it.isEmpty() || tree.find(it) != null }.orEmpty()
+        val currentPath = requested
+            ?: state.currentPath.takeIf { it.isEmpty() || tree.find(it) != null }.orEmpty()
         navState.value = state.copy(
             tree = tree,
             currentPath = currentPath,
             focusedPath = null,
+            focusRequest = if (requested != null) FolderFocusRequest(FolderFocusTarget.Up) else state.focusRequest,
             isLoadingTree = false,
             errorMessage = null,
         )
@@ -173,28 +186,21 @@ class FoldersViewModel @Inject constructor(
         val generation = ++previewGeneration
         val path = target.folderPath
         if (path.isEmpty()) {
-            publishPreview(generation, FolderPreviewState())
+            previewState.value = FolderPreviewState()
             return
         }
-        publishPreview(generation, FolderPreviewState(folderPath = path, isLoading = true))
+        previewState.value = FolderPreviewState(folderPath = path, isLoading = true)
         val node = navState.value.tree?.find(path)
         val result = if (target.includeSubfolders && node != null) {
             loadSubtree(node)
         } else {
             loadFolder(path)
         }
-        result.fold(
-            ifLeft = { error ->
-                publishPreview(generation, FolderPreviewState(folderPath = path, errorMessage = error))
-            },
-            ifRight = { assets ->
-                publishPreview(generation, FolderPreviewState(folderPath = path, assets = assets))
-            },
+        if (generation != previewGeneration) return
+        previewState.value = result.fold(
+            ifLeft = { error -> FolderPreviewState(folderPath = path, errorMessage = error) },
+            ifRight = { assets -> FolderPreviewState(folderPath = path, assets = assets) },
         )
-    }
-
-    private fun publishPreview(generation: Int, state: FolderPreviewState) {
-        if (generation == previewGeneration) previewState.value = state
     }
 
     private suspend fun loadFolder(path: String): Either<String, List<Asset>> {
@@ -225,6 +231,31 @@ class FoldersViewModel @Inject constructor(
 private fun parentPathOf(path: String): String {
     val index = path.lastIndexOf('/')
     return if (index <= 0) "" else path.substring(0, index)
+}
+
+private fun resolveClosestFolderPath(tree: FolderNode, rawPath: String): String? {
+    val normalized = rawPath.trim().trim('/')
+    if (normalized.isEmpty()) return null
+    val allPaths = collectFolderPaths(tree)
+    val exact = allPaths.firstOrNull { it.trim('/') == normalized }
+    val suffixMatch = allPaths
+        .filter { candidate ->
+            val trimmed = candidate.trim('/')
+            normalized == trimmed || normalized.endsWith("/$trimmed") || trimmed.endsWith("/$normalized")
+        }
+        .maxByOrNull { it.length }
+    var probe = normalized
+    var ancestor: String? = null
+    while (probe.isNotEmpty() && ancestor == null) {
+        ancestor = allPaths.firstOrNull { it.trim('/') == probe }
+        probe = parentPathOf(probe)
+    }
+    return exact ?: suffixMatch ?: ancestor
+}
+
+private fun collectFolderPaths(node: FolderNode): List<String> = buildList {
+    if (node.fullPath.isNotEmpty()) add(node.fullPath)
+    node.children.forEach { addAll(collectFolderPaths(it)) }
 }
 
 private fun breadcrumbsFor(tree: FolderNode?, currentPath: String): List<FoldersBreadcrumb> {

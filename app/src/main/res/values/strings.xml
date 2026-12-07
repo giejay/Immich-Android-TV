@@ -537,4 +537,18 @@
     <string name="transition_ken_burns">Ken Burns</string>
     <string name="timeline_empty">No photos on your timeline yet</string>
     <string name="timeline_error_title">Could not load timeline</string>
+    <string name="details_title">Details</string>
+    <string name="details_paused">Paused</string>
+    <string name="details_when">When</string>
+    <string name="details_where">Where</string>
+    <string name="details_camera">Camera</string>
+    <string name="details_people">People</string>
+    <string name="details_description">Description</string>
+    <string name="details_in_albums">In albums</string>
+    <string name="details_resume">Resume</string>
+    <string name="details_open_album">Open album</string>
+    <string name="details_show_folder">Show folder</string>
+    <string name="details_more_of_person">More of %1$s</string>
+    <string name="details_loading">Loading photo details…</string>
+    <string name="details_error">Could not load photo details</string>
 </resources>

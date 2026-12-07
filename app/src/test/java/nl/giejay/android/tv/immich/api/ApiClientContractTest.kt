@@ -235,6 +235,10 @@ class ApiClientContractTest {
         assertThat(memories.single().data.year).isEqualTo(2023)
         assertThat(folderPaths).containsExactly("2026/07/Italy", "2026/08/Weekend", "2025/12/Holidays").inOrder()
         assertThat(asset.albumName).isEqualTo("Summer in Italy")
+        assertThat(asset.exifInfo?.state).isEqualTo("Campania")
+        assertThat(asset.exifInfo?.latitude).isEqualTo(40.6281)
+        assertThat(asset.exifInfo?.fNumber).isEqualTo(1.8)
+        assertThat(asset.exifInfo?.iso).isEqualTo(100)
         assertThat(updated.isFavorite).isTrue()
 
         // Drain 4 successful requests, inspect the PUT and the 400 error.

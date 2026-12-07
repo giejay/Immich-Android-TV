@@ -106,8 +106,8 @@ class ScreenSlidePagerAdapter(private val context: Context,
             progressBars[position] = progressBar
         }
         var glideLoader = Glide.with(context)
-            .load(if (config.isOnlyUseThumbnails) model.thumbnailUrl else model.url)
-            .transform(config.glideTransformation.transform(context, config))
+            .load(if (config.image.isOnlyUseThumbnails) model.thumbnailUrl else model.url)
+            .transform(config.image.glideTransformation.transform(context, config))
             .listener(object : RequestListener<Drawable> {
                 override fun onLoadFailed(e: GlideException?,
                                           model: Any?,
@@ -128,7 +128,7 @@ class ScreenSlidePagerAdapter(private val context: Context,
                 }
 
             })
-        if (!config.isOnlyUseThumbnails) {
+        if (!config.image.isOnlyUseThumbnails) {
             glideLoader = glideLoader.thumbnail(Glide.with(context)
                 .load(model.thumbnailUrl))
         }

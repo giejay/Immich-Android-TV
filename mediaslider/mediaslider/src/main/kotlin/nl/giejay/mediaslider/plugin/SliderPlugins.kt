@@ -3,32 +3,13 @@ package nl.giejay.mediaslider.plugin
 import android.content.Context
 import android.os.Handler
 import android.view.KeyEvent
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageButton
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.constraintlayout.widget.ConstraintLayout
-import com.zeuskartik.mediaslider.R
 import kotlinx.coroutines.CoroutineScope
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.view.MediaSliderController
-
-enum class ControllerButtonPlacement {
-    START,
-    END,
-    LEFT_OF,
-    RIGHT_OF,
-}
-
-data class ControllerButtonSpec(
-    val button: ImageButton,
-    val placement: ControllerButtonPlacement,
-    val anchorViewId: Int? = null,
-)
 
 enum class SliderKeyEventResult {
     UNHANDLED,
@@ -94,24 +75,6 @@ data class ControllerPluginContext(
 )
 
 interface SliderControllerPlugin {
-    fun provideControllerButton(context: ControllerPluginContext): ControllerButtonSpec? = null
-
-    fun createDefaultControllerButton(
-        context: ControllerPluginContext,
-        @StringRes contentDescriptionRes: Int,
-        @DrawableRes iconRes: Int,
-    ): ImageButton {
-        val row = context.rootView.findViewById<ViewGroup>(R.id.media_controller_button_row)
-        val button = LayoutInflater.from(context.context)
-            .inflate(R.layout.controller_plugin_button, row, false) as ImageButton
-        return button.apply {
-            id = View.generateViewId()
-            tag = "controller_plugin_button"
-            contentDescription = context.context.getString(contentDescriptionRes)
-            setImageResource(iconRes)
-        }
-    }
-
     fun onConfigureController(context: ControllerPluginContext) {}
     fun onControllerVisibilityChanged(
         isVisible: Boolean,
@@ -120,6 +83,8 @@ interface SliderControllerPlugin {
         config: MediaSliderConfiguration,
     ) {
     }
+
+    fun onVideoStateChanged(isPlaying: Boolean, isMuted: Boolean) {}
 
     fun onAssetTimerStarted(
         intervalMs: Long,

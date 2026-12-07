@@ -218,4 +218,20 @@ class FoldersViewModelTest {
         // One request per row, and no repetition while stepping around the same level.
         assertThat(repository.loadedPaths.size).isEqualTo(repository.loadedPaths.distinct().size)
     }
+
+    @Test
+    fun openPathWhenReadyResolvesClosestFolderAcrossTreePrefixes() = runTest {
+        val repository = FakeFoldersRepository(
+            paths = Either.Right(listOf("/demo-library/2025/Longs Peak")),
+            assets = mapOf("/demo-library/2025/Longs Peak" to listOf(asset("peak-1"))),
+        )
+        val viewModel = FoldersViewModel(repository, preferences())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        viewModel.openPathWhenReady("/2025/Longs Peak")
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.currentPath).isEqualTo("/demo-library/2025/Longs Peak")
+        assertThat(viewModel.uiState.value.previewAssets.map { it.id }).containsExactly("peak-1")
+    }
 }

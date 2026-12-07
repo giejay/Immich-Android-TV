@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.mediaslider.config.PlaybackConfig
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItem
 import nl.giejay.mediaslider.model.SliderItemType
@@ -23,7 +24,6 @@ import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.plugin.OverlayViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPluginContext
-import nl.giejay.mediaslider.transformations.GlideTransformations
 import nl.giejay.mediaslider.view.MediaSliderController
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,22 +49,9 @@ class OverlayViewPluginTest {
     )
 
     private fun testConfig(layout: OverlayLayout): MediaSliderConfiguration = MediaSliderConfiguration(
-        startPosition = 0,
-        interval = 5,
-        isOnlyUseThumbnails = true,
-        isVideoSoundEnable = false,
+        playback = PlaybackConfig(interval = 5, isVideoSoundEnable = false),
         items = listOf(testHolder()),
-        loadMore = null,
-        animationSpeedMillis = 0,
-        maxCutOffHeight = 20,
-        maxCutOffWidth = 20,
-        glideTransformation = GlideTransformations.CENTER_INSIDE,
-        gradiantOverlay = false,
-        enableSlideAnimation = false,
         overlay = layout,
-        zoomAndScrollPanorama = false,
-        zoomEffectPercent = 50,
-        panEffectPercent = 50,
     )
 
     @Test

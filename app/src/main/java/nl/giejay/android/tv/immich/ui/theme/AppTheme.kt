@@ -123,7 +123,9 @@ data class AppTheme(
         primaryTextColor = tokens.colors.onSurface.toArgb(),
         secondaryTextColor = tokens.colors.muted.toArgb(),
         accentColor = tokens.colors.accent.toArgb(),
+        onAccentColor = tokens.colors.onAccent.toArgb(),
         surfaceColor = tokens.colors.scrim.toArgb(),
+        borderColor = tokens.colors.border.toArgb(),
     )
 }
 

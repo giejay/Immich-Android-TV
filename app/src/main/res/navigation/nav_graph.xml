@@ -147,6 +147,9 @@
         <action
             android:id="@+id/photo_slider_to_album_details_fragment"
             app:destination="@id/albumDetailsFragment" />
+        <action
+            android:id="@+id/photo_slider_to_person_assets_fragment"
+            app:destination="@id/personAssetsFragment" />
     </fragment>
 
 

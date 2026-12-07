@@ -54,6 +54,9 @@ private val ASSET_FEED_SECTION_IDS = mapOf(
     HomeSection.SEASONAL.name to AssetFeedSource.SEASONAL,
 )
 
+internal const val PENDING_HOME_SECTION_KEY = "pending_home_section"
+internal const val PENDING_FOLDER_PATH_KEY = "pending_folder_path"
+
 @AndroidEntryPoint
 class HomeFragment : Fragment() {
 
@@ -85,6 +88,14 @@ class HomeFragment : Fragment() {
     ): View = ComposeView(requireContext()).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
+            val navBackStack = findNavController().currentBackStackEntry
+            LaunchedEffect(navBackStack) {
+                val handle = navBackStack?.savedStateHandle ?: return@LaunchedEffect
+                val pendingSection = handle.remove<String>(PENDING_HOME_SECTION_KEY)
+                val pendingFolder = handle.remove<String>(PENDING_FOLDER_PATH_KEY)
+                if (pendingSection != null) viewModel.selectDestination(pendingSection)
+                if (pendingFolder != null) foldersViewModel.openPathWhenReady(pendingFolder)
+            }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
                 BentoHomeScreen(

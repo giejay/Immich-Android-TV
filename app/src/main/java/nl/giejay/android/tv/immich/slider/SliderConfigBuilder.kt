@@ -24,7 +24,10 @@ import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_SCROLL_PANORAMAS
 import nl.giejay.android.tv.immich.shared.prefs.SlideshowTransition
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
+import nl.giejay.mediaslider.config.EffectsConfig
+import nl.giejay.mediaslider.config.ImageConfig
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.mediaslider.config.PlaybackConfig
 import nl.giejay.mediaslider.config.SliderTransition
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
@@ -40,32 +43,22 @@ fun buildViewerSliderConfig(
 ): MediaSliderConfiguration {
     val baseOverlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER)
     val overlay = if (hideMediaCount) baseOverlay.withoutField(MetaDataType.MEDIA_COUNT) else baseOverlay
-    val (transition, zoomEffectPercent) = resolveTransitionAndZoom(
-        animateSlide = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-        zoomPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
-    )
     return MediaSliderConfiguration(
-        startPosition = startPosition,
-        interval = PreferenceManager.get(SLIDER_INTERVAL),
-        isOnlyUseThumbnails = PreferenceManager.get(SLIDER_ONLY_USE_THUMBNAILS),
-        isVideoSoundEnable = true,
+        playback = PlaybackConfig(
+            startPosition = startPosition,
+            interval = PreferenceManager.get(SLIDER_INTERVAL),
+            isVideoSoundEnable = true,
+            useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
+            dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
+            hideMediaCount = hideMediaCount,
+        ),
+        image = sharedImageConfig(),
+        effects = sharedEffectsConfig(gradiantOverlay = false),
         items = items,
         loadMore = loadMore,
         onAssetSelected = onAssetSelected,
-        animationSpeedMillis = PreferenceManager.get(SLIDER_ANIMATION_SPEED),
-        maxCutOffHeight = PreferenceManager.get(SLIDER_MAX_CUT_OFF_HEIGHT),
-        maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
-        glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
-        enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-        transition = transition,
-        gradiantOverlay = false,
         overlay = overlay,
         sliderStyle = activeSliderStyle(),
-        zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-        zoomEffectPercent = zoomEffectPercent,
-        panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
-        useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
-        dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
     )
 }
 
@@ -77,41 +70,54 @@ fun buildScreensaverSliderConfig(
     favoriteService: FavoriteService,
 ): MediaSliderConfiguration {
     val enabledPlugins = PreferenceManager.createEnabledSliderPlugins(scope, favoriteService)
-    val (transition, zoomEffectPercent) = resolveTransitionAndZoom(
-        animateSlide = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-        zoomPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
-    )
     return MediaSliderConfiguration(
-        startPosition = 0,
-        interval = PreferenceManager.get(SCREENSAVER_INTERVAL),
-        isOnlyUseThumbnails = PreferenceManager.get(SLIDER_ONLY_USE_THUMBNAILS),
-        isVideoSoundEnable = PreferenceManager.get(SCREENSAVER_PLAY_SOUND),
+        playback = PlaybackConfig(
+            startPosition = 0,
+            interval = PreferenceManager.get(SCREENSAVER_INTERVAL),
+            isVideoSoundEnable = PreferenceManager.get(SCREENSAVER_PLAY_SOUND),
+            useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
+            dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
+        ),
+        image = sharedImageConfig(),
+        effects = sharedEffectsConfig(gradiantOverlay = true),
         items = assets.toSliderItems(
             keepOrder = false,
             mergePortrait = PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS),
         ),
         loadMore = loadMore,
-        animationSpeedMillis = PreferenceManager.get(SLIDER_ANIMATION_SPEED),
-        maxCutOffHeight = PreferenceManager.get(SLIDER_MAX_CUT_OFF_HEIGHT),
-        maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
-        glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
-        enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-        transition = transition,
-        gradiantOverlay = true,
         overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.SCREENSAVER),
         sliderStyle = activeSliderStyle(),
-        zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-        zoomEffectPercent = zoomEffectPercent,
-        panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
-        useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
-        dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
         controllerPlugins = enabledPlugins.controllerPlugins,
         viewPlugins = enabledPlugins.viewPlugins,
         keyEventPlugins = enabledPlugins.keyEventPlugins,
     )
 }
 
-private fun activeSliderStyle() = ThemeRegistry.resolve(
+private fun sharedImageConfig(): ImageConfig = ImageConfig(
+    isOnlyUseThumbnails = PreferenceManager.get(SLIDER_ONLY_USE_THUMBNAILS),
+    maxCutOffHeight = PreferenceManager.get(SLIDER_MAX_CUT_OFF_HEIGHT),
+    maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
+    glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
+)
+
+private fun sharedEffectsConfig(gradiantOverlay: Boolean): EffectsConfig {
+    val animateSlide = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE)
+    val (transition, zoomEffectPercent) = resolveTransitionAndZoom(
+        animateSlide = animateSlide,
+        zoomPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
+    )
+    return EffectsConfig(
+        animationSpeedMillis = PreferenceManager.get(SLIDER_ANIMATION_SPEED),
+        enableSlideAnimation = animateSlide,
+        transition = transition,
+        gradiantOverlay = gradiantOverlay,
+        zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
+        zoomEffectPercent = zoomEffectPercent,
+        panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
+    )
+}
+
+internal fun activeSliderStyle() = ThemeRegistry.resolve(
     themeId = PreferenceManager.get(APP_THEME),
     accent = PreferenceManager.get(ACCENT_COLOR),
 ).toSliderStyle()

@@ -33,8 +33,10 @@ private const val BOTTOM_SCRIM_HEIGHT_DP = 160
 data class SliderStyle(
     val primaryTextColor: Int = Color.WHITE,
     val secondaryTextColor: Int = 0xFFE2E8F0.toInt(),
-    val accentColor: Int = 0xFFADC6FF.toInt(),
+    val accentColor: Int = 0xFFC6F432.toInt(),
+    val onAccentColor: Int = 0xFF0B0D10.toInt(),
     val surfaceColor: Int = GLASS_BG_COLOR,
+    val borderColor: Int = GLASS_STROKE_COLOR,
 )
 
 /** Owns and updates the five zone `LinearLayout` containers inside the slider's plugin layer. */

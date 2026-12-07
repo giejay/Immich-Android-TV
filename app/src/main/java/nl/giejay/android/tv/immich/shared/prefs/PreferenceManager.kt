@@ -5,10 +5,8 @@ import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.CoroutineScope
 import nl.giejay.android.tv.immich.security.ApiKeyCipher
-import nl.giejay.android.tv.immich.slider.FavoriteButtonControllerPlugin
 import nl.giejay.android.tv.immich.slider.FavoriteService
 import nl.giejay.mediaslider.overlay.OverlayLayout
-import nl.giejay.mediaslider.plugin.ExternalPlayerButtonControllerPlugin
 import nl.giejay.mediaslider.plugin.MediaRemoteControlsKeyEventPlugin
 import nl.giejay.mediaslider.plugin.OverlayViewPlugin
 import nl.giejay.mediaslider.plugin.SliderControllerPlugin
@@ -123,19 +121,16 @@ object PreferenceManager {
         }
 
     /**
-     * Builds a fresh set of Immich slider plugins for one slider session.
-     * [OverlayViewPlugin] is shared across view + controller lists.
-     * [MediaRemoteControlsKeyEventPlugin] handles remote/D-pad seek and related keys.
+     * Builds a fresh set of base Immich slider plugins for one slider session.
+     * [OverlayViewPlugin] is shared across view + controller lists; [MediaRemoteControlsKeyEventPlugin]
+     * handles remote/D-pad seek and playback keys.
      */
+    @Suppress("UnusedParameter")
     fun createEnabledSliderPlugins(scope: CoroutineScope, favoriteService: FavoriteService): EnabledSliderPlugins {
         val overlayPlugin = OverlayViewPlugin()
         val remoteControlsPlugin = MediaRemoteControlsKeyEventPlugin()
         return EnabledSliderPlugins(
-            controllerPlugins = listOf(
-                FavoriteButtonControllerPlugin(favoriteService, scope),
-                ExternalPlayerButtonControllerPlugin(),
-                overlayPlugin,
-            ),
+            controllerPlugins = listOf(overlayPlugin),
             viewPlugins = listOf(overlayPlugin),
             keyEventPlugins = listOf(remoteControlsPlugin),
         )
