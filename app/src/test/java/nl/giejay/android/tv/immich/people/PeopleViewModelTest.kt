@@ -110,6 +110,29 @@ class PeopleViewModelTest {
     }
 
     @Test
+    fun photoCountsDriveTheMostPhotosOrderAndAreShownOnTheCard() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val page = PeoplePage(
+            people = listOf(
+                Person(name = "Zoe", id = zoeId),
+                Person(name = "Alice", id = aliceId),
+            ),
+            hiddenCount = 0,
+            photoCounts = mapOf(zoeId to 12, aliceId to 340),
+        )
+        val viewModel = PeopleViewModel(FakePeopleRepository(Either.Right(page)), prefs)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.items.map { it.person.name })
+            .containsExactly("Alice", "Zoe")
+            .inOrder()
+        assertThat(viewModel.uiState.value.items.map { it.person.photoCount })
+            .containsExactly(340, 12)
+            .inOrder()
+    }
+
+    @Test
     fun toggleShowHiddenReloadsWithHiddenFlagAndIncludesHiddenPeople() = runTest {
         val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
         val repo = FakePeopleRepository(Either.Right(PeoplePage(samplePeople(), hiddenCount = 1)))

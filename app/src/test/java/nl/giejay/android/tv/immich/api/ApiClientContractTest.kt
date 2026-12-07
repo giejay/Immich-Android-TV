@@ -259,4 +259,15 @@ class ApiClientContractTest {
         // The server matches /view/folder?path= verbatim, so neither form may be normalised.
         assertThat(paths).containsExactly("/usr/photos/2023", "upload/user1/ab/cd").inOrder()
     }
+
+    @Test
+    fun personStatisticsReadsTheAssetsFieldFromImmich2() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("person_statistics.json")))
+
+        val count = client.getPersonPhotoCount("person-1").getOrNull()
+
+        assertThat(server.takeRequest().path).isEqualTo("/api/people/person-1/statistics")
+        assertThat(count).isEqualTo(1204)
+    }
 }
+

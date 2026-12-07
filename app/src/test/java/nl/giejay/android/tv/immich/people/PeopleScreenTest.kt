@@ -51,15 +51,20 @@ class PeopleScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun person(id: String, name: String, selected: Boolean = false, isHidden: Boolean = false) =
-        PersonGridItem(
-            person = PersonModel(id = id, name = name, selected = selected),
-            isHidden = isHidden,
-        )
+    private fun person(
+        id: String,
+        name: String,
+        selected: Boolean = false,
+        isHidden: Boolean = false,
+        photoCount: Int? = null,
+    ) = PersonGridItem(
+        person = PersonModel(id = id, name = name, selected = selected, photoCount = photoCount),
+        isHidden = isHidden,
+    )
 
     private fun fixtureState(selectionType: SelectionType? = null): PeopleUiState = PeopleUiState(
         items = listOf(
-            person("p1", "Zoe", selected = selectionType != null),
+            person("p1", "Zoe", selected = selectionType != null, photoCount = 1204),
             person("p2", "Alice"),
             person("p3", "Marcus"),
             person("p4", "Nora"),
@@ -125,7 +130,10 @@ class PeopleScreenTest {
         composeRule.onNodeWithTag("people_screen").assertIsDisplayed()
         composeRule.onNodeWithText("Zoe").assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
-        composeRule.onNodeWithText("2 unnamed faces").assertIsDisplayed()
+        composeRule.onNodeWithText("1,204 photos").assertIsDisplayed()
+        composeRule.onNodeWithTag("people_unnamed_tile").assertIsDisplayed()
+        composeRule.onNodeWithText("Unnamed").assertIsDisplayed()
+        composeRule.onNodeWithText("2 faces · name them in Immich").assertIsDisplayed()
 
         composeRule.onNodeWithTag("people_sort_NAME_ASC").performClick()
         composeRule.onNodeWithTag("people_show_hidden").performClick()
@@ -138,6 +146,25 @@ class PeopleScreenTest {
         assertThat(opened).containsExactly("p1" to "Zoe")
 
         composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_people.png"))
+    }
+
+    @Test
+    fun dpadUpFromTheGridReachesTheSortPillsWhenTheRowIsNotFull() {
+        lateinit var inputModeManager: InputModeManager
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            PeopleScaffold(fixtureState()) { _, _ -> }
+        }
+
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("person_avatar_p1")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+
+        // Four people, six columns: the pills sit above empty space, so the Up exit has to be
+        // explicit or the D-pad can never reach the sort.
+        composeRule.onNodeWithTag("people_sort_${PeopleSortOrder.MOST_PHOTOS.name}").assertIsFocused()
     }
 
     @Test

@@ -10,6 +10,8 @@ import java.util.UUID
 data class PeoplePage(
     val people: List<Person>,
     val hiddenCount: Int,
+    /** Person id → number of assets they appear in. Empty when the server cannot report it. */
+    val photoCounts: Map<UUID, Int> = emptyMap(),
 )
 
 data class PersonAssetPage(

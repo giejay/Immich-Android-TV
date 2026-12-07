@@ -6,14 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,11 +24,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
@@ -36,6 +42,8 @@ import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val PEOPLE_GRID_COLUMNS = 6
+private const val UNNAMED_CIRCLE_DP = 110
+private const val UNNAMED_ICON_DP = 34
 
 @Composable
 fun PeopleScreen(
@@ -46,6 +54,7 @@ fun PeopleScreen(
 ) {
     val spacing = ImmichTheme.spacing
     val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val sortRequesters = rememberSortRequesters()
     var lastFocusedPersonId by remember { mutableStateOf<String?>(null) }
     var gridPlaced by remember { mutableStateOf(false) }
 
@@ -56,18 +65,19 @@ fun PeopleScreen(
             .testTag("people_screen")
             .fillMaxSize()
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical)
+            .padding(
+                start = spacing.contentStart,
+                end = spacing.contentEnd,
+                top = spacing.screenVertical,
+                bottom = spacing.screenVertical,
+            )
             .focusEntryTarget {
                 val targetId = lastFocusedPersonId?.takeIf { id -> state.items.any { it.person.id == id } }
                     ?: state.items.firstOrNull()?.person?.id
                 targetId?.let { itemRequesters[it] }
             },
     ) {
-        PeopleHeader(state = state)
-        Spacer(modifier = Modifier.height(spacing.sm))
-        PeopleToolbar(state = state, onAction = onAction)
-        Spacer(modifier = Modifier.height(spacing.md))
-
+        PeopleHeader(state = state, onAction = onAction, sortRequesters = sortRequesters)
         when {
             state.isLoading && state.items.isEmpty() -> TvLoadingState()
             state.errorMessage != null && state.items.isEmpty() -> TvErrorState(
@@ -85,8 +95,9 @@ fun PeopleScreen(
                 )
             }
             else -> PeopleGrid(
-                items = state.items,
+                state = state,
                 itemRequesters = itemRequesters,
+                upTarget = sortRequesters.getValue(state.sortOrder),
                 onFocusItem = { lastFocusedPersonId = it },
                 onGridPlaced = { gridPlaced = true },
                 onClickItem = { item ->
@@ -124,88 +135,104 @@ private fun PickerInitialFocus(
     }
 }
 
+/** One requester per sort pill, shared by the header and the grid's Up exit. */
 @Composable
-private fun PeopleHeader(state: PeopleUiState) {
+private fun rememberSortRequesters(): Map<PeopleSortOrder, FocusRequester> =
+    remember { PeopleSortOrder.entries.associateWith { FocusRequester() } }
+
+/** One calm header row: `People <count>` on the left, the pill filters right-aligned. */
+@Composable
+private fun PeopleHeader(
+    state: PeopleUiState,
+    onAction: (PeopleAction) -> Unit,
+    sortRequesters: Map<PeopleSortOrder, FocusRequester>,
+) {
     val colors = ImmichTheme.colors
-    Column {
+    val spacing = ImmichTheme.spacing
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusEntryTarget { sortRequesters[state.sortOrder] },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             Text(
                 text = stringResource(R.string.people),
                 style = ImmichTheme.typography.display,
                 color = colors.onBackground,
             )
-            val countText = if (state.selectionType != null) {
-                stringResource(R.string.people_picker_subtitle, state.selectedCount)
-            } else {
-                state.totalCount.toString()
-            }
             Text(
-                text = countText,
+                text = if (state.selectionType != null) {
+                    stringResource(R.string.people_picker_subtitle, state.selectedCount)
+                } else {
+                    state.totalCount.toString()
+                },
                 style = ImmichTheme.typography.subtitle,
                 color = colors.muted,
             )
         }
-        if (state.unnamedCount > 0 && state.selectionType == null) {
-            Text(
-                text = stringResource(R.string.people_unnamed_count, state.unnamedCount),
-                style = ImmichTheme.typography.caption,
-                color = colors.muted,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SortChip(
+                order = PeopleSortOrder.MOST_PHOTOS,
+                state = state,
+                requester = sortRequesters.getValue(PeopleSortOrder.MOST_PHOTOS),
+                onAction = onAction,
             )
+            SortChip(
+                order = PeopleSortOrder.NAME_ASC,
+                state = state,
+                requester = sortRequesters.getValue(PeopleSortOrder.NAME_ASC),
+                onAction = onAction,
+            )
+            if (state.hiddenCount > 0 || state.showHidden) {
+                TvChip(
+                    label = stringResource(R.string.people_show_hidden),
+                    selected = state.showHidden,
+                    onClick = { onAction(PeopleAction.ToggleShowHidden) },
+                    modifier = Modifier.testTag("people_show_hidden"),
+                )
+            }
         }
     }
 }
 
+/**
+ * Sends Up from a top-row avatar to the sort pills. Compose's spatial search does not find them
+ * when the grid has fewer cards than columns (the pills sit far to the right of an empty stretch),
+ * which otherwise leaves the sort pills unreachable with the D-pad.
+ */
+private fun Modifier.upExitsTo(target: FocusRequester, firstRow: Boolean): Modifier =
+    if (firstRow) focusProperties { up = target } else this
+
 @Composable
-private fun PeopleToolbar(
+private fun SortChip(
+    order: PeopleSortOrder,
     state: PeopleUiState,
+    requester: FocusRequester,
     onAction: (PeopleAction) -> Unit,
 ) {
-    val spacing = ImmichTheme.spacing
-    val sortRequesters = remember { PeopleSortOrder.entries.associateWith { FocusRequester() } }
-    Row(
+    TvChip(
+        label = stringResource(order.titleRes),
+        selected = state.sortOrder == order,
+        onClick = { onAction(PeopleAction.SelectSort(order)) },
         modifier = Modifier
-            .fillMaxWidth()
-            .focusEntryTarget { sortRequesters[state.sortOrder] },
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            TvChip(
-                label = stringResource(PeopleSortOrder.MOST_PHOTOS.titleRes),
-                selected = state.sortOrder == PeopleSortOrder.MOST_PHOTOS,
-                onClick = { onAction(PeopleAction.SelectSort(PeopleSortOrder.MOST_PHOTOS)) },
-                modifier = Modifier
-                    .focusRequester(sortRequesters.getValue(PeopleSortOrder.MOST_PHOTOS))
-                    .testTag("people_sort_MOST_PHOTOS"),
-            )
-            TvChip(
-                label = stringResource(PeopleSortOrder.NAME_ASC.titleRes),
-                selected = state.sortOrder == PeopleSortOrder.NAME_ASC,
-                onClick = { onAction(PeopleAction.SelectSort(PeopleSortOrder.NAME_ASC)) },
-                modifier = Modifier
-                    .focusRequester(sortRequesters.getValue(PeopleSortOrder.NAME_ASC))
-                    .testTag("people_sort_NAME_ASC"),
-            )
-        }
-        if (state.hiddenCount > 0 || state.showHidden) {
-            TvChip(
-                label = stringResource(R.string.people_show_hidden),
-                selected = state.showHidden,
-                onClick = { onAction(PeopleAction.ToggleShowHidden) },
-                modifier = Modifier.testTag("people_show_hidden"),
-            )
-        }
-    }
+            .focusRequester(requester)
+            .testTag("people_sort_${order.name}"),
+    )
 }
 
 @Composable
 private fun PeopleGrid(
-    items: List<PersonGridItem>,
+    state: PeopleUiState,
     itemRequesters: MutableMap<String, FocusRequester>,
+    upTarget: FocusRequester,
     onFocusItem: (String) -> Unit,
     onGridPlaced: () -> Unit,
     onClickItem: (PersonGridItem) -> Unit,
@@ -217,11 +244,11 @@ private fun PeopleGrid(
         modifier = modifier
             .testTag("people_grid")
             .onPlaced { onGridPlaced() },
-        contentPadding = PaddingValues(vertical = spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(spacing.gridGap),
-        verticalArrangement = Arrangement.spacedBy(spacing.gridGap),
+        contentPadding = PaddingValues(vertical = spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
-        items(items, key = { it.person.id }) { item ->
+        itemsIndexed(state.items, key = { _, item -> item.person.id }) { index, item ->
             val requester = itemRequesters.getOrPut(item.person.id) { FocusRequester() }
             val badge = if (item.isHidden) stringResource(R.string.people_hidden_badge) else null
             ImmichTheme.components.PersonAvatar(
@@ -229,9 +256,62 @@ private fun PeopleGrid(
                 onClick = { onClickItem(item) },
                 onFocus = { onFocusItem(item.person.id) },
                 modifier = Modifier
+                    .upExitsTo(upTarget, firstRow = index < PEOPLE_GRID_COLUMNS)
                     .testTag("person_avatar_${item.person.id}")
                     .focusRequester(requester),
             )
         }
+        if (state.unnamedCount > 0 && state.selectionType == null) {
+            item(key = "people_unnamed_tile") {
+                UnnamedPeopleTile(count = state.unnamedCount)
+            }
+        }
+    }
+}
+
+/**
+ * The Bento "Unnamed" group tile: unnamed faces are named in Immich itself, so this is an
+ * informational tile rather than a focus target.
+ */
+@Composable
+private fun UnnamedPeopleTile(count: Int) {
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+    Column(
+        modifier = Modifier
+            .testTag("people_unnamed_tile")
+            .fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(UNNAMED_CIRCLE_DP.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_bento_person_outline),
+                contentDescription = null,
+                tint = colors.muted,
+                modifier = Modifier.size(UNNAMED_ICON_DP.dp),
+            )
+        }
+        Text(
+            text = stringResource(R.string.people_unnamed_tile_title),
+            style = ImmichTheme.typography.title,
+            color = colors.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(top = spacing.xs),
+        )
+        Text(
+            text = stringResource(R.string.people_unnamed_tile_subtitle, count),
+            style = ImmichTheme.typography.caption,
+            color = colors.muted,
+            // A 6-column cell is too narrow for the full sentence on one line; wrap instead of
+            // ellipsizing, the design's meaning matters more than its line count.
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+        )
     }
 }

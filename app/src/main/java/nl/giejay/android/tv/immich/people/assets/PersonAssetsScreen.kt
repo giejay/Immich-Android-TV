@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
+import nl.giejay.android.tv.immich.ui.components.BackCrumb
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
@@ -162,11 +163,7 @@ private fun PersonHeroHeader(
                     .background(colors.surface),
             )
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(
-                    text = "‹ " + stringResource(R.string.people),
-                    style = ImmichTheme.typography.label,
-                    color = colors.muted,
-                )
+                BackCrumb(label = stringResource(R.string.people))
                 Text(
                     text = state.personName,
                     style = ImmichTheme.typography.display,
@@ -200,9 +197,10 @@ private fun PersonActionBar(
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         TvPillButton(
-            label = "▶ " + stringResource(R.string.album_play_slideshow),
+            label = stringResource(R.string.album_play_slideshow),
             onClick = { onPlaySlideshow(false) },
             emphasized = true,
+            leadingIcon = R.drawable.ic_bento_play,
             modifier = Modifier
                 .focusRequester(playRequester)
                 .testTag("person_play_slideshow"),
@@ -226,9 +224,10 @@ private fun PersonActionBar(
             modifier = Modifier.testTag("person_filter_chip"),
         )
         TvChip(
-            label = "★ " + stringResource(R.string.album_favorites_chip),
+            label = stringResource(R.string.album_favorites_chip),
             selected = state.favoritesOnly,
             onClick = { onAction(PersonAssetsAction.ToggleFavoritesOnly) },
+            leadingIcon = R.drawable.ic_bento_star,
             modifier = Modifier.testTag("person_favorites_chip"),
         )
         TvChip(

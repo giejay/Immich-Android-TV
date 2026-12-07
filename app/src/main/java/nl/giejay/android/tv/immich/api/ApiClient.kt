@@ -149,6 +149,11 @@ class ApiClient(private val config: ApiClientConfig) {
         return executeAPICall(200) { service.listPeople(withHidden) }
     }
 
+    /** Total assets a person appears in; used for the "1,204 photos" caption in People. */
+    suspend fun getPersonPhotoCount(personId: String): Either<String, Int> {
+        return executeAPICall(200) { service.getPersonStatistics(personId) }.map { it.count }
+    }
+
     /** Users who share their library with the signed-in user, sorted by name. */
     suspend fun listPartners(): Either<String, List<Partner>> {
         return executeAPICall(200) { service.listPartners() }.map { partners -> partners.sortedBy { it.name.lowercase() } }

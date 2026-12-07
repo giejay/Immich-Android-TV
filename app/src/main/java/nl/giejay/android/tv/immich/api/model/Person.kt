@@ -21,3 +21,14 @@ data class PeopleResponse(
     val people: List<Person> = emptyList(),
     val hidden: Int = 0,
 )
+
+/** `GET /people/{id}/statistics`: how many assets the person appears in (Immich 2.x returns `assets`). */
+@Serializable
+data class PersonStatistics(
+    val assets: Int? = null,
+    val total: Int? = null,
+    val hidden: Int = 0,
+) {
+    val count: Int get() = assets ?: total ?: 0
+}
+

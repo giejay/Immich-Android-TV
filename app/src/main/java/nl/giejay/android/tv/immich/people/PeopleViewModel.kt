@@ -19,6 +19,7 @@ import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
+import java.util.UUID
 import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5000L
@@ -35,6 +36,7 @@ private data class PickerConfig(
 
 private data class PeopleLoadState(
     val people: List<Person> = emptyList(),
+    val photoCounts: Map<UUID, Int> = emptyMap(),
     val sortOrder: PeopleSortOrder = PeopleSortOrder.MOST_PHOTOS,
     val showHidden: Boolean = false,
     val hiddenCount: Int = 0,
@@ -116,6 +118,7 @@ class PeopleViewModel @Inject constructor(
                 ifRight = { page ->
                     loadState.value = loadState.value.copy(
                         people = page.people,
+                        photoCounts = page.photoCounts,
                         hiddenCount = page.hiddenCount,
                         isLoading = false,
                         errorMessage = null,
@@ -138,6 +141,7 @@ private fun buildUiState(
     val unnamedCount = visible.count { it.name.isNullOrBlank() }
     val sorted = sortPeople(
         people = named,
+        photoCounts = state.photoCounts,
         sortOrder = state.sortOrder,
         selectionMode = selectionType != null,
         selectedIds = pickerConfig?.initiallySelectedIds ?: emptySet(),
@@ -149,6 +153,7 @@ private fun buildUiState(
                 name = person.name.orEmpty(),
                 thumbnailUrl = ApiUtil.getPersonThumbnail(hostName, person.id.toString()),
                 selected = selectionType != null && person.id.toString() in selectedIds,
+                photoCount = state.photoCounts[person.id],
             ),
             isHidden = person.isHidden,
         )
@@ -169,6 +174,7 @@ private fun buildUiState(
 
 private fun sortPeople(
     people: List<Person>,
+    photoCounts: Map<UUID, Int>,
     sortOrder: PeopleSortOrder,
     selectionMode: Boolean,
     selectedIds: Set<String>,
@@ -176,7 +182,7 @@ private fun sortPeople(
     val sorted = if (sortOrder == PeopleSortOrder.NAME_ASC) {
         people.sortedBy { it.name.orEmpty().lowercase() }
     } else {
-        people
+        people.sortedByDescending { photoCounts[it.id] ?: 0 }
     }
     if (!selectionMode) return sorted
     val (selected, unselected) = sorted.partition { it.id.toString() in selectedIds }
