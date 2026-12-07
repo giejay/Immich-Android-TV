@@ -37,6 +37,8 @@ data class PersonModel(
     val selected: Boolean = false,
     /** Small status pill on the card, e.g. the hidden badge. Ignored while [selected]. */
     val badge: String? = null,
+    /** Number of photos the person appears in, when the server can report it. */
+    val photoCount: Int? = null,
 )
 
 @Immutable
@@ -50,9 +52,21 @@ data class NavDestination(
 data class HomeSectionState(
     val sectionId: String,
     @StringRes val titleRes: Int,
+    /** Concrete title overriding [titleRes] (e.g. Seasonal's "December past"). */
+    @StringRes val titleFormatRes: Int? = null,
+    val titleArgs: List<String> = emptyList(),
     val subtitle: String? = null,
+    /** Localised, formatted alternative to [subtitle], resolved where the text is shown. */
+    @StringRes val subtitleRes: Int? = null,
+    val subtitleArgs: List<String> = emptyList(),
     val cards: List<MediaCardModel> = emptyList(),
     val people: List<PersonModel> = emptyList(),
+    /** Small accent badge, e.g. Recent's "+12 this week". */
+    val badgeCount: Int? = null,
+    /** Shared albums, shown as "<N> shared with you" on the Albums tile. */
+    val sharedCount: Int = 0,
+    /** Whether the screen saver tile's switch is on. */
+    val enabled: Boolean = true,
 )
 
 sealed interface HomeAction {
@@ -60,6 +74,7 @@ sealed interface HomeAction {
     data class OpenCard(val sectionId: String, val card: MediaCardModel) : HomeAction
     data class OpenPerson(val person: PersonModel) : HomeAction
     data object OpenScreensaverSettings : HomeAction
+    data object ToggleScreensaver : HomeAction
 }
 
 interface ThemeComponents {

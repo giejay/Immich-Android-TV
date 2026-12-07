@@ -2,21 +2,17 @@ package nl.giejay.android.tv.immich.ui.theme.bento
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -25,19 +21,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.home.HomeSection
+import nl.giejay.android.tv.immich.ui.components.BentoSwitch
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.HomeSectionState
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val RECENT_BADGE_ALPHA = 0.14f
-private const val RECENT_THUMB_SIZE_DP = 52
+private const val RECENT_THUMB_WIDTH_DP = 52
+private const val RECENT_THUMB_HEIGHT_DP = 52
 private const val RECENT_THUMBS_MAX = 3
 private const val ALBUM_COUNT_SP = 44
 private const val DEFAULT_SCREENSAVER_SEC = 10
 private const val PATH_TEXT_ALPHA = 0.78f
-private const val SCREENSAVER_BADGE_DP = 28
-private const val SCREENSAVER_ICON_DP = 14
 
 @Composable
 internal fun BentoAlbumsCountTile(
@@ -47,7 +43,8 @@ internal fun BentoAlbumsCountTile(
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
-    val count = section.subtitle?.toIntOrNull() ?: section.cards.size
+    val total = section.subtitle?.toIntOrNull() ?: section.cards.size
+    val count = if (section.sharedCount > 0) section.sharedCount else total
     Column(
         modifier = modifier
             .testTag("bento_tile_${HomeSection.ALBUMS.name}")
@@ -69,7 +66,11 @@ internal fun BentoAlbumsCountTile(
                 color = colors.onSurface,
             )
             Text(
-                text = stringResource(R.string.albums_total_subtitle),
+                text = if (section.sharedCount > 0) {
+                    stringResource(R.string.albums_shared_count)
+                } else {
+                    stringResource(R.string.albums_total_subtitle)
+                },
                 style = ImmichTheme.typography.caption,
                 color = colors.muted,
                 modifier = Modifier.padding(bottom = spacing.xxs),
@@ -87,6 +88,7 @@ internal fun BentoRecentTile(
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
     val recentCount = section.subtitle?.toIntOrNull() ?: section.cards.size
+    val badgeCount = section.badgeCount
     val thumbs = section.cards.take(RECENT_THUMBS_MAX)
     Column(
         modifier = modifier
@@ -104,7 +106,9 @@ internal fun BentoRecentTile(
             Text(text = stringResource(R.string.recent), style = ImmichTheme.typography.title, color = colors.onSurface)
             if (recentCount > 0) {
                 Text(
-                    text = stringResource(R.string.recent_badge, recentCount),
+                    text = badgeCount
+                        ?.let { stringResource(R.string.recent_week_badge, it) }
+                        ?: stringResource(R.string.recent_badge, recentCount),
                     style = ImmichTheme.typography.caption,
                     color = colors.accent,
                     modifier = Modifier
@@ -121,8 +125,8 @@ internal fun BentoRecentTile(
                     contentDescription = card.title,
                     fallbackLabel = card.title,
                     modifier = Modifier
-                        .size(RECENT_THUMB_SIZE_DP.dp)
-                        .clip(ImmichTheme.shapes.chip),
+                        .size(RECENT_THUMB_WIDTH_DP.dp, RECENT_THUMB_HEIGHT_DP.dp)
+                        .clip(ImmichTheme.shapes.thumbnail),
                 )
             }
         }
@@ -173,6 +177,7 @@ internal fun BentoFoldersTile(
 internal fun BentoScreensaverTile(
     section: HomeSectionState,
     onClick: () -> Unit,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = ImmichTheme.colors
@@ -181,7 +186,11 @@ internal fun BentoScreensaverTile(
     Column(
         modifier = modifier
             .testTag("bento_tile_${HomeSection.SETTINGS.name}")
-            .tvSelectable(shape = ImmichTheme.shapes.tile, onClick = onClick)
+            .tvSelectable(
+                shape = ImmichTheme.shapes.tile,
+                onClick = onClick,
+                onLongClick = onToggle,
+            )
             .background(colors.surface)
             .padding(spacing.md),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -196,26 +205,26 @@ internal fun BentoScreensaverTile(
                 style = ImmichTheme.typography.title,
                 color = colors.onSurface,
             )
-            Box(
-                modifier = Modifier
-                    .size(SCREENSAVER_BADGE_DP.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent.copy(alpha = RECENT_BADGE_ALPHA)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bento_screensaver),
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(SCREENSAVER_ICON_DP.dp),
-                )
-            }
+            BentoSwitch(checked = section.enabled)
         }
-        Text(
-            text = stringResource(R.string.screensaver_status_idle, interval),
-            style = ImmichTheme.typography.caption,
-            color = colors.muted,
-            maxLines = 2,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            val statusRes = if (section.enabled) {
+                R.string.screensaver_home_status_primary
+            } else {
+                R.string.screensaver_home_status_off
+            }
+            Text(
+                text = stringResource(statusRes),
+                style = ImmichTheme.typography.body,
+                color = colors.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = stringResource(R.string.screensaver_home_status_secondary, interval),
+                style = ImmichTheme.typography.caption,
+                color = colors.muted,
+                maxLines = 1,
+            )
+        }
     }
 }

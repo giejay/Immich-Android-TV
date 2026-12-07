@@ -46,6 +46,7 @@ fun AssetGridContent(
     modifier: Modifier = Modifier,
     focusedAssetId: String? = null,
     onFocusedAssetConsumed: () -> Unit = {},
+    columns: Int = ASSET_GRID_COLUMNS,
     headerContent: (@Composable () -> Unit)? = null,
 ) {
     val spacing = ImmichTheme.spacing
@@ -75,7 +76,7 @@ fun AssetGridContent(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(ASSET_GRID_COLUMNS),
+        columns = GridCells.Fixed(columns),
         state = gridState,
         modifier = modifier.testTag("asset_grid"),
         contentPadding = PaddingValues(bottom = spacing.screenVertical),

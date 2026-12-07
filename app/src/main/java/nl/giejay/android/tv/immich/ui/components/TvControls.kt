@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,19 +12,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
+private const val CHIP_HEIGHT_DP = 26
+private const val CHIP_HORIZONTAL_PADDING_DP = 12
+private const val BUTTON_HEIGHT_DP = 32
+private const val BUTTON_HORIZONTAL_PADDING_DP = 13
+private const val CONTROL_ICON_DP = 13
+private const val CONTROL_ICON_GAP_DP = 5
+private const val SEGMENT_HEIGHT_DP = 23
+private const val SEGMENT_TRACK_PADDING_DP = 2
+
+/** Full-pill filter chip matching the Bento design's `height: 52px; border-radius: 999px`. */
 @Composable
 fun TvChip(
     label: String,
@@ -31,40 +45,57 @@ fun TvChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    @DrawableRes leadingIcon: Int? = null,
 ) {
     val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
     val bg = when {
         !enabled -> colors.surface
-        selected -> colors.accent
-        else -> colors.surfaceVariant
+        selected -> colors.onSurface
+        else -> colors.surface
     }
     val fg = when {
         !enabled -> colors.muted
-        selected -> colors.onAccent
-        else -> colors.onSurface
+        selected -> colors.background
+        else -> colors.muted
     }
-    Box(
+    Row(
         modifier = modifier
+            .height(CHIP_HEIGHT_DP.dp)
             .tvSelectable(
-                shape = ImmichTheme.shapes.chip,
+                shape = ImmichTheme.shapes.pill,
                 selected = selected,
                 enabled = enabled,
+                bordered = false,
                 onClick = onClick,
             )
             .background(bg)
-            .padding(horizontal = spacing.sm, vertical = spacing.xs),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = CHIP_HORIZONTAL_PADDING_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CONTROL_ICON_GAP_DP.dp),
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                painter = painterResource(leadingIcon),
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(CONTROL_ICON_DP.dp),
+            )
+        }
         Text(
             text = label,
             style = ImmichTheme.typography.label,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = fg,
             maxLines = 1,
         )
     }
 }
 
+/**
+ * Full-pill primary/secondary action button: 32 dp tall (the design's `height: 64px`), with an
+ * optional vector icon. Icons are always real drawables, never inline Unicode glyphs, because a
+ * fallback-font star/play glyph shifts the whole label's baseline.
+ */
 @Composable
 fun TvPillButton(
     label: String,
@@ -73,37 +104,98 @@ fun TvPillButton(
     emphasized: Boolean = false,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    @DrawableRes leadingIcon: Int? = null,
 ) {
     val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
     val bg = when {
         destructive -> colors.danger
         emphasized -> colors.accent
-        else -> colors.surfaceVariant
+        else -> colors.onSurface.copy(alpha = SECONDARY_BUTTON_ALPHA)
     }
     val fg = when {
         destructive -> colors.onSurface
         emphasized -> colors.onAccent
         else -> colors.onSurface
     }
-    Box(
+    Row(
         modifier = modifier
+            .height(BUTTON_HEIGHT_DP.dp)
             .tvSelectable(
                 shape = ImmichTheme.shapes.pill,
                 selected = emphasized,
                 enabled = enabled,
+                bordered = false,
                 onClick = onClick,
             )
             .background(bg)
-            .padding(horizontal = spacing.md, vertical = spacing.xs),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = BUTTON_HORIZONTAL_PADDING_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CONTROL_ICON_GAP_DP.dp),
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                painter = painterResource(leadingIcon),
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(CONTROL_ICON_DP.dp),
+            )
+        }
         Text(
             text = label,
             style = ImmichTheme.typography.label,
+            fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
             color = fg,
             maxLines = 1,
         )
+    }
+}
+
+private const val SECONDARY_BUTTON_ALPHA = 0.14f
+
+/**
+ * Segmented pill track (the Bento design's `.seg`): a calm `#15191F` track with a white active
+ * segment. Used by the overlay editor's Layout for / Text size / Readability / Visibility groups.
+ */
+@Composable
+fun <T> TvSegmentedControl(
+    options: List<T>,
+    selected: T,
+    labelProvider: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ImmichTheme.colors
+    Row(
+        modifier = modifier
+            .clip(ImmichTheme.shapes.pill)
+            .background(colors.surface)
+            .padding(SEGMENT_TRACK_PADDING_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(SEGMENT_TRACK_PADDING_DP.dp),
+    ) {
+        options.forEach { option ->
+            val active = option == selected
+            Box(
+                modifier = Modifier
+                    .height(SEGMENT_HEIGHT_DP.dp)
+                    .tvSelectable(
+                        shape = ImmichTheme.shapes.pill,
+                        selected = active,
+                        bordered = false,
+                        onClick = { onSelect(option) },
+                    )
+                    .background(if (active) colors.onSurface else Color.Transparent)
+                    .padding(horizontal = CHIP_HORIZONTAL_PADDING_DP.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = labelProvider(option),
+                    style = ImmichTheme.typography.label,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (active) colors.background else colors.muted,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -121,11 +213,11 @@ fun TvToggleRow(
         modifier = modifier
             .fillMaxWidth()
             .tvSelectable(
-                shape = ImmichTheme.shapes.card,
+                shape = ImmichTheme.shapes.row,
                 selected = checked,
+                bordered = false,
                 onClick = { onToggle(!checked) },
             )
-            .background(colors.surface)
             .padding(horizontal = spacing.md, vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -136,16 +228,7 @@ fun TvToggleRow(
                 Text(text = summary, style = ImmichTheme.typography.caption, color = colors.muted)
             }
         }
-        val pillBg = if (checked) colors.accent else colors.surfaceVariant
-        val pillFg = if (checked) colors.onAccent else colors.muted
-        Text(
-            text = if (checked) "ON" else "OFF",
-            style = ImmichTheme.typography.caption,
-            color = pillFg,
-            modifier = Modifier
-                .background(pillBg, ImmichTheme.shapes.pill)
-                .padding(horizontal = spacing.sm, vertical = spacing.xxs),
-        )
+        BentoSwitch(checked = checked)
     }
 }
 

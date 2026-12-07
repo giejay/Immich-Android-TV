@@ -16,23 +16,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.MediaCardModel
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
 import nl.giejay.android.tv.immich.ui.theme.ThemeComponents
+import java.text.NumberFormat
 
 private const val CARD_ASPECT_RATIO = 1.5f
-private const val AVATAR_SIZE_DP = 72
+private const val AVATAR_SIZE_DP = 110
 private const val SELECTED_BADGE_SIZE_DP = 22
 private const val CARD_SCRIM_ALPHA = 0.82f
 private const val NAV_ICON_SIZE_DP = 16
@@ -101,45 +105,58 @@ object DefaultThemeComponents : ThemeComponents {
     ) {
         val colors = ImmichTheme.colors
         val spacing = ImmichTheme.spacing
-        // A Box only so a status badge can overlay the card corner; propagating the minimum
-        // constraints keeps the card's own layout exactly as it was as a direct grid item.
-        Box(propagateMinConstraints = true) {
-            Column(
+        // Bento renders a bare circular portrait on the page background: no card, no caption
+        // scrim. The focus ring hugs the circle (the design's accent ring with a dark gap).
+        // The caller's modifier (test tag, focus requester) goes on the circle itself, which is the
+        // focusable node; the name and photo count sit outside it.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
                 modifier = modifier
+                    .size(AVATAR_SIZE_DP.dp)
                     .tvSelectable(
-                        shape = ImmichTheme.shapes.card,
+                        shape = CircleShape,
                         selected = model.selected,
+                        bordered = false,
                         onFocusChanged = { if (it) onFocus() },
                         onClick = onClick,
-                    )
-                    .background(focusContainerColor(model.selected))
-                    .padding(spacing.sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    ),
             ) {
                 PersonAvatarImage(model)
-                Spacer(modifier = Modifier.height(spacing.xs))
-                Text(
-                    text = model.name,
-                    style = ImmichTheme.typography.label,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (!model.selected && !model.badge.isNullOrBlank()) {
+                    Text(
+                        text = model.badge,
+                        style = ImmichTheme.typography.caption,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(spacing.xxs)
+                            .clip(ImmichTheme.shapes.pill)
+                            .background(colors.scrim)
+                            .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+                    )
+                }
             }
-            // The badge belongs to the card; on the avatar it covered the face.
-            if (!model.selected && !model.badge.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Text(
+                text = model.name,
+                style = ImmichTheme.typography.title,
+                color = if (model.selected) colors.onSurface else colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            model.photoCount?.let { count ->
                 Text(
-                    text = model.badge,
+                    // Grouped the way the design shows it ("1,204 photos"); plurals carry the word.
+                    text = pluralStringResource(
+                        R.plurals.person_photo_count,
+                        count,
+                        remember(count) { NumberFormat.getIntegerInstance().format(count) },
+                    ),
                     style = ImmichTheme.typography.caption,
-                    color = colors.onSurface,
+                    color = colors.muted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(spacing.xxs)
-                        .clip(ImmichTheme.shapes.pill)
-                        .background(colors.scrim)
-                        .padding(horizontal = spacing.xs, vertical = spacing.xxs),
                 )
             }
         }
@@ -159,8 +176,9 @@ object DefaultThemeComponents : ThemeComponents {
         Row(
             modifier = modifier
                 .tvSelectable(
-                    shape = ImmichTheme.shapes.chip,
+                    shape = ImmichTheme.shapes.row,
                     selected = selected,
+                    bordered = false,
                     onClick = onClick,
                 )
                 .background(bg)

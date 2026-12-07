@@ -48,7 +48,7 @@ import nl.giejay.android.tv.immich.ui.theme.NavDestination
 
 private const val RAIL_WIDTH_DP = 64
 private const val BRAND_LOGO_DP = 32
-private const val NAV_BUTTON_WIDTH_DP = 40
+private const val NAV_BUTTON_WIDTH_DP = 36
 private const val NAV_BUTTON_HEIGHT_DP = 32
 
 /**

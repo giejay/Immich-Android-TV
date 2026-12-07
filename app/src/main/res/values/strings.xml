@@ -271,8 +271,8 @@
     <!-- Ordering -->
     <string name="order_alphabetically_az">Alphabetically (A-Z)</string>
     <string name="order_alphabetically_za">Alphabetically (Z-A)</string>
-    <string name="order_newest_oldest">Newest - Oldest</string>
-    <string name="order_oldest_newest">Oldest - Newest</string>
+    <string name="order_newest_oldest">Newest first</string>
+    <string name="order_oldest_newest">Oldest first</string>
     <string name="order_last_updated">Last updated</string>
     <string name="order_least_updated">Least updated</string>
 
@@ -355,7 +355,7 @@
     <string name="folders_up_to">Up to %1$s</string>
     <string name="folders_all">all folders</string>
     <string name="folders_include_subfolders">Include subfolders</string>
-    <string name="folders_play">▶ Play folder</string>
+    <string name="folders_play">Play folder</string>
     <string name="folders_preview">Preview · %1$s</string>
     <string name="folders_preview_none">Preview</string>
     <string name="folders_preview_hint">OK opens the photo · Play starts the folder</string>
@@ -387,7 +387,6 @@
     <string name="appearance_nav_right_rail">Right rail</string>
     <string name="appearance_home_sections">Home sections</string>
     <string name="appearance_home_menu">Home &amp; menu</string>
-    <string name="appearance_reorder_hint">▲▼ reorder</string>
     <string name="appearance_hidden_suffix">· hidden</string>
     <string name="appearance_hidden_note">Hidden items disappear from both the home screen and the navigation menu.</string>
     <string name="appearance_reset_home">Reset defaults</string>
@@ -416,6 +415,8 @@
     <string name="albums_filter_shared">Shared with me · %1$d</string>
     <string name="albums_shared_badge">Shared</string>
     <string name="albums_shared_by">Shared by %1$s · %2$d items</string>
+    <string name="album_updated_today">updated today</string>
+    <string name="album_meta_with_date">%1$s · %2$s</string>
     <string name="albums_empty">No albums match this filter</string>
     <string name="albums_error_title">Could not load albums</string>
     <string name="albums_picker_subtitle">Select albums · %1$d selected</string>
@@ -432,7 +433,6 @@
     <string name="people_sort_az">A – Z</string>
     <string name="people_show_hidden">Show hidden</string>
     <string name="people_hidden_badge">Hidden</string>
-    <string name="people_unnamed_count">%1$d unnamed faces</string>
     <string name="people_picker_subtitle">Select people · %1$d selected</string>
     <string name="people_empty">No named people found</string>
     <string name="people_error_title">Could not load people</string>
@@ -488,4 +488,53 @@
     <string name="overlay_remove_field">Remove</string>
     <string name="overlay_reusing_slideshow_notice">Screensaver is set to reuse the Slideshow overlay layout. Turn off "Use slideshow overlay" to customize it separately.</string>
     <string name="overlay_preview_label">Live preview</string>
+
+    <!-- Phase 5b: Bento design fidelity & calm UX -->
+    <plurals name="person_photo_count">
+        <item quantity="one">%1$s photo</item>
+        <item quantity="other">%1$s photos</item>
+    </plurals>
+    <string name="people_unnamed_tile_title">Unnamed</string>
+    <string name="people_unnamed_tile_subtitle">%1$d faces · name them in Immich</string>
+    <string name="asset_badge_video">Video</string>
+    <string name="asset_badge_favorite">Favorite</string>
+    <string name="settings_layout_and_overlay">Layout &amp; overlay</string>
+    <string name="seasonal_span">Every %1$s, %2$s</string>
+    <string name="seasonal_title">%1$s past</string>
+    <string name="recent_week_badge">+%1$d this week</string>
+    <string name="albums_shared_count">shared with you</string>
+    <string name="albums_search_hint">Search albums</string>
+    <string name="albums_search_empty">No albums match “%1$s”</string>
+    <string name="sort_oldest_first">Oldest first</string>
+    <string name="sort_newest_first">Newest first</string>
+    <string name="albums_grid_density">Grid density</string>
+    <string name="screensaver_enabled">Screensaver on</string>
+    <string name="screensaver_enabled_desc">Start the screensaver automatically when the TV is idle</string>
+    <string name="screensaver_home_status_primary">Starts after idle</string>
+    <string name="screensaver_home_status_off">Off</string>
+    <string name="screensaver_home_status_secondary">%1$d s interval</string>
+    <string name="overlay_scale_xlarge">XL</string>
+    <string name="overlay_add_field_zone">Add field to this zone</string>
+    <string name="overlay_reorder_hint">Hold OK to reorder</string>
+    <string name="overlay_field_size_label">Size</string>
+    <string name="appearance_reorder_hint_long_press">Hold OK to reorder</string>
+    <string name="settings_live_preview">Live preview</string>
+    <string name="settings_live_preview_hint">Press OK to toggle · ◀ to go back</string>
+    <string name="settings_interval_title">Interval</string>
+    <string name="settings_interval_desc">Time each photo stays on screen</string>
+    <string name="settings_hd_thumbnails_desc">Sharper, but loads slower on large libraries</string>
+    <string name="settings_interval_seconds">%1$d s</string>
+    <string name="settings_interval_minutes">%1$d min</string>
+    <string name="settings_interval_decrease">Shorter interval</string>
+    <string name="settings_interval_increase">Longer interval</string>
+    <string name="settings_hd_thumbnails">High-resolution thumbnails</string>
+    <string name="settings_photo_overlay">Photo overlay</string>
+    <string name="settings_edit_layout">Edit layout</string>
+    <string name="settings_preview_date">Aug 12, 2025</string>
+    <string name="settings_preview_place">Longs Peak · Colorado</string>
+    <string name="settings_slideshow_transition">Transition</string>
+    <string name="settings_slideshow_transition_desc">How one photo hands over to the next</string>
+    <string name="transition_fade">Fade</string>
+    <string name="transition_slide">Slide</string>
+    <string name="transition_ken_burns">Ken Burns</string>
 </resources>
