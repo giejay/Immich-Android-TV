@@ -28,6 +28,7 @@ When the user says **"implement next phase"** (or **"implement next slice"**):
 | **Slice 4.5** | `feature/redesign-phase-4-folders` | Compose two-pane `FoldersScreen` + delete `FolderFragment` & `api.model.Folder` (`VerticalCardGridFragment` follows with `TimelineFragment` in 4b) | **Done** (#322) |
 | **Slice 4b** | `feature/redesign-phase-4b-timeline` | Compose `TimelineScreen` rebuild + delete legacy `TimelineFragment` Views, `SectionFragmentHost` & `FocusPreservingHost` | **`NEXT`** |
 | **Phase 5** | `feature/redesign-phase-5-slideshow-chrome` | Slideshow controls bar, photo details side sheet, `SliderStyle` wiring, `MediaSliderConfiguration` grouping | **Pending** |
+| **Phase 5b** | `feature/redesign-phase-5b-ux-polish` | Bento Design-Fidelity & "Calm UX" Polish Pass (tokens, pill radii, button heights & vector icons, Home/Albums/Album details/People/Overlay editor/Settings/Appearance + rich visual-audit demo seeder) | **Pending** |
 | **Phase 6** | `feature/redesign-phase-6-second-theme` | Second theme (`Ambient` or `Gallery`) + Roborazzi multi-theme matrix | **Pending** |
 
 ---
@@ -353,6 +354,211 @@ preview's fetches).
        `More of <Person>`).
   3. **`MediaSliderConfiguration` cleanup (P8 in `redesign.md`):**
      - Group scalar parameters into immutable `PlaybackConfig`, `ImageConfig`, `EffectsConfig`.
+  4. **Build directly to the Bento tokens below (Phase 5b):**
+     - Use full-pill (`999px` / `shapes.pill`) `32.dp`-tall buttons, crisp vector icons (never inline
+       Unicode symbols), calm translucent surfaces, and the lime default accent (`#C6F432`) so Phase 5
+       ships visually aligned on the first try.
+
+---
+
+## Phase 5b — Bento Design-Fidelity & "Calm UX" Polish Pass
+
+- **Branch:** `feature/redesign-phase-5b-ux-polish` (independent of `TimelineScreen` and
+  `MediaSlider`, so this can be executed either right after Phase 5 or ahead of it if desired).
+- **Design references:** Every mock and HTML/CSS source in [docs/architecture/design/bento/](design/bento/README.md)
+  (1920×1080 design px = 2× Android TV `dp`/`sp` at 960×540 dp).
+- **Guiding principle — "Calm UX":**
+  The Bento mocks feel calm, spacious, and uncrowded. Never clutter rows with per-row action button
+  clusters (`▲`, `▼`, red `Remove`), heavy borders around every inactive item, or inconsistent button
+  shapes/heights. Every interactive detail below comes directly from comparing the live 4K captures
+  against `design/bento/html/*.html`.
+
+### 1. Global Theme Tokens, Shapes, Button Heights & Vector Icons
+
+1. **Default accent → Lime (`#C6F432`):**
+   - Change the default from `AccentPreset.INDIGO` to `AccentPreset.LIME` in `AppearancePrefs.kt`
+     (`ACCENT_COLOR`), `BentoTheme.kt`, `ThemeRegistry.kt`, `HomeUiState.kt`, and
+     `AppearanceUiState.kt`.
+   - Align base palette values in `BentoTheme.kt` with `design/bento/README.md` (`#0B0D10`
+     background, `#15191F` surface, `#1A1F27` raised, `#232932` surfaceVariant/chip, `#2A313B`
+     border).
+2. **Full-pill rounding for chips and buttons (`shapes.chip` → pill):**
+   - `BentoTheme.kt` currently sets `chip = RoundedCornerShape(8.dp)`, which makes filter/sort/overlay
+     chips look boxy compared to the design's `border-radius: 999px`.
+   - Update `TvChip` (and `BentoTheme`'s `chip` shape) to full pill (`RoundedCornerShape(50)` /
+     `ImmichTheme.shapes.pill`) across People (`Most photos`, `A–Z`, `Show hidden`), Albums, Album
+     details, Asset feeds, and Overlay editor.
+3. **Button heights & padding (exact 2× design px → dp):**
+   - **Hero / primary action buttons** (`TvPillButton` and Album details action bar buttons + Home
+     `Play` button): target **`32.dp` height** (`height: 64px` in `album.html` / `home.html`),
+     horizontal padding `13.dp` (`26px`), icon-to-label gap `5.dp` (`10px`). Currently `vertical =
+     6.dp` renders ~`26.dp`, which is visibly too short.
+   - **Filter / sort chips** (`TvChip`): target **`26.dp` height** (`height: 52px` in `albums.html` /
+     `people.html`), horizontal padding `12.dp` (`24px`), full pill.
+4. **Vector icons in buttons everywhere + fix vertical text-shift bug:**
+   - Add an optional `@DrawableRes leadingIcon: Int? = null` (or composable slot) to `TvChip` and
+     `TvPillButton`, laid out inside `Row(verticalAlignment = Alignment.CenterVertically,
+     horizontalArrangement = Arrangement.spacedBy(5.dp))` with a fixed-size vector `Icon` (`12.dp`–`14.dp`).
+   - **Remove all inline Unicode symbols (`"▶ "`, `"★ "`) from button label strings.** Putting `"★ "`
+     inside `Text` pulls a fallback-font glyph with taller vertical metrics and visibly shifts the
+     entire `Favorites` button/text downward compared to adjacent chips.
+   - Place crisp vector icons on every button where the Bento design has one:
+     - **Album details:** `Play slideshow` (play), `Shuffle` (shuffle), `Oldest first` / `Newest first`
+       (sort), `Favorites` (star), `Use as screensaver` (moon).
+     - **Albums:** `Search albums` (search), `Last updated` (sort), grid-density toggle (grid),
+       `Shared` badge (people/share glyph).
+     - **Home:** `Play` (play), `Random` (shuffle).
+     - **Settings & Overlay editor:** leading `≡` grip handles on reorderable rows.
+
+### 2. Navigation Rail & Screen Header Insets (`AppScaffold.kt`, `BentoHomeScreen.kt`)
+
+1. **Calm, unboxed rail icons:**
+   - Remove persistent rounded-square outlines around unfocused `NavRailButton`s. Unfocused rail
+     items sit bare on the background; only the selected item gets a subtle translucent accent pill
+     (`colors.accent.copy(alpha = 0.14f)`, `36.dp × 32.dp`, `10.dp` radius = `72×64px` / `20px` in
+     `home.html`) and the focused item gets the focus ring.
+2. **Tighter horizontal/top inset ("Tonight" padding):**
+   - In `home.html`, the rail occupies `left: 32px; width: 96px` (right edge `128px` = `64.dp`) and
+     content starts at `left: 168px` (`84.dp`), leaving a **`20.dp` (`40px`)** gap from the rail —
+     not `32.dp` (`spacing.screenHorizontal`), which currently pushes `"Tonight"` too far right.
+   - Tighten the header top/left padding (`start = 20.dp` when next to a left rail, `top = 20.dp`–`24.dp`,
+     matching `top: 52px` / `left: 168px` in `home.html`).
+
+### 3. Home Screen (`BentoHomeScreen.kt`, `BentoHomeTiles.kt`, `BentoBottomTiles.kt`, `HomeViewModel.kt`)
+
+1. **Fix empty-hero `"BR"` monogram:**
+   - When Immich has no memories (`heroCard == null`), `BentoHeroTile` currently passes `url = null`
+     and `fallbackLabel = "Browse your library"`, causing `ImmichAsyncImage` to render `"BR"` on a
+     dark empty tile.
+   - Fall back to a real photo from the library (e.g. first `recentAssets` or `randomAssets`
+     thumbnail URL) for the hero backdrop, and **never** render a 2-letter monogram on the hero tile.
+   - Ensure the hero `Play` pill uses the same `32.dp` height as other primary action buttons.
+2. **Screensaver tile toggle:**
+   - Replace the small 28 dp moon badge in `BentoScreensaverTile` with a real on/off pill toggle
+     (`32.dp × 18.dp` = `64×36px` in `home.html`) and richer two-line status text (e.g. idle trigger
+     + source/interval summary).
+3. **Seasonal, Recent & Albums tiles:**
+   - **Seasonal:** Show a concrete subtitle (month/year span + count when available) instead of the
+     static `"Photos from this time of year"`.
+   - **Recent:** Show the `+<N> this week` / recent count pill badge in the top-right corner.
+   - **Albums:** Show `"<N> shared with you"` when `sharedCount > 0`, falling back to `"in your library"`.
+
+### 4. Albums Screen (`AlbumsScreen.kt`)
+
+1. **Album search field:** Add the `"Search albums"` pill control top-right (`height = 28.dp`,
+   `width = 190.dp`, full pill, leading search vector icon) to filter albums by name.
+2. **Grid-density toggle:** Add the grid-density icon button next to the `"Last updated"` sort chip.
+3. **Poster-style cards:** Move the album title and subtitle (`"<N> items · <date/year>"` or
+   `"Shared by <owner> · <N> items"`) **below** the borderless rounded cover image (`12.dp` radius)
+   instead of overlaid inside a filled card; add the share vector glyph to the shared badge.
+4. **Full-pill toolbar chips** with a leading sort icon on `"Last updated"`.
+
+### 5. Album Details Screen (`AlbumDetailsScreen.kt`, `AssetGridContent.kt`)
+
+1. **Album title font size:** Increase from `typography.display` (`24.sp`) to **`38.sp`** (`76px`
+   in `album.html`, SemiBold, tight tracking) so the hero title has the design's editorial weight.
+2. **Full-width 7-column photo grid:** Fix the day-grouped grid layout so tiles fill the entire
+   content width in **7 columns** (currently 6 columns stopping ~250 px short of the right margin).
+3. **Action bar buttons:** `32.dp` tall full-pill buttons with leading vector icons on every button,
+   sort wording `"Oldest first"` / `"Newest first"`, and consistent vertical alignment (no `"★ "`
+   baseline shift).
+4. **Hero polish:** Lighten the hero gradient scrim so the cover photo is clearly visible, and
+   optionally render overlapping face chips in the hero's bottom-right corner when album assets
+   include people. Keep the nav rail visible if consistent with `album.png` (or document if
+   intentionally full-bleed).
+
+### 6. People Screen (`PeopleScreen.kt`, `DefaultComponents.kt`)
+
+1. **Single-row header with right-aligned pill chips:** Move `Most photos`, `A–Z`, and `Show hidden`
+   (all full-pill `26.dp` chips) onto the **right side** of the `"People <count>"` title row
+   (`people.html`), instead of left-aligned on a second row underneath the title.
+2. **Bare circular avatars + photo counts:** Remove the filled rounded card box around each person
+   in `PersonAvatar`; render the circular face image (`110.dp` = `220px`) directly on the page
+   background with the focus ring around the circle itself, followed by the person's name and
+   **photo count** (`"1,204 photos"`) underneath.
+3. **"Unnamed" tile in the grid:** When unnamed faces exist, render an `"Unnamed"` circular group
+   tile (person outline icon, `"Unnamed"`, `"<N> faces · name them in Immich"`) in the grid instead
+   of a small subtitle line under the header.
+
+### 7. Overlay Editor Refactor (`OverlayEditorScreen.kt`) — "Calm UX"
+
+1. **Full-pill segmented controls:** Replace boxy `8.dp` chips with `999px` pill segmented tracks
+   (`#15191F` track, `2.5.dp` inset, active segment `#F2F4F7` with `#0B0D10` text) for:
+   - `Layout for` (`Slideshow` | `Screensaver`)
+   - `Text size` (`S` | `M` | `L` | **`XL`**)
+   - `Readability` (`Soft shadow` | `Glass chip` | `None`)
+   - `Visibility` (`Always` | `Fade after 10 s`)
+2. **`Screensaver uses same layout` toggle:** Wire the existing `SCREENSAVER_USES_SLIDER_OVERLAY`
+   pref as a calm pill toggle in the top-right header (replacing the prominent `Reset defaults`
+   button; move reset to a quiet secondary action).
+3. **Calm right-hand field list with hamburger grip & long-press reorder:**
+   - **Delete the per-row `↑`, `↓`, and loud red `Remove` buttons.**
+   - Render each field as a clean `38.dp` (`76px`) rounded row (`9.dp` radius, `#15191F`) with ONLY:
+     1. Leading **3-line hamburger/grip icon (`≡`)**.
+     2. Field name.
+     3. Trailing subtle pill showing size/emphasis (`Small`, `Large · headline`).
+   - **D-pad interaction:**
+     - **Long-press OK** enters reorder mode for that row: the leading `≡` swaps to an accent `▲▼`
+       indicator (`overlay.html` line 114), D-pad `Up`/`Down` moves the field, and `OK`/`Back` exits
+       reorder mode.
+     - Short-press `OK` opens a clean inline/popover action (cycle size/headline emphasis or remove
+       field) — zero bright red buttons on the main canvas.
+   - Add the quiet dashed `"+ Add field to this zone"` row underneath the zone's fields, and style
+     available fields as calm `1.dp`-bordered full-pill chips (`#2A313B`).
+   - Load a real sample photo (or bundled fallback photo when unauthenticated) in the live preview
+     instead of an empty gradient.
+
+### 8. Settings Hub & Appearance Refactor (`SettingsHubScreen.kt`, `AppearanceScreen.kt`) — "Calm UX"
+
+1. **Borderless category list:** Remove the outlined borders around every inactive category button in
+   the Settings left rail; use borderless `30.dp` (`60px`) rows with subtle raised highlight on the
+   selected category and focus ring only on the focused row (`settings.html` / `appearance.html`).
+2. **Calm Home & Menu list (hamburger grip + long-press reorder):**
+   - Remove the busy per-row `▲` / `▼` buttons and heavy outer pill borders!
+   - Each row has: leading **3-line hamburger/grip icon (`≡`)**, section name (with muted `"· hidden"`
+     suffix when toggled off), and a pill toggle switch on the right.
+   - **Long-press OK** enters reorder mode (swapping `≡` to accent `▲▼`, `Up`/`Down` moves the
+     section, `OK`/`Back` drops it). Short-press `OK` toggles visibility.
+3. **Flatter, calmer Slideshow settings + Live Preview:**
+   - Surface the core slideshow controls (`Interval` `− 8 s +` stepper, `Transition` pill selector
+     `Fade | Slide | Ken Burns`, `Merge portrait photos` toggle, `High-resolution thumbnails` toggle,
+     and `Photo overlay · Edit layout ›`) directly on one clean Slideshow pane instead of burying them
+     two submenus deep.
+   - Add the right-hand **Live Preview** card (`settings.png`) that updates live as options change,
+     with the quiet `"Press OK to toggle · ◀ to go back"` hint underneath.
+
+### 9. Rich Visual-Audit Demo Seeder (`e2e` / Screenshot Verification)
+
+Whenever running a visual design audit or capturing PR screenshots against the Docker Immich stack,
+seed realistic data so no screen shows empty/black placeholders:
+
+- **Recent photos:** Upload assets with `fileCreatedAt` within the **last 7 days** (not only 2022–2023)
+  so `Home → Recent` populates all 3 photo thumbnails and its weekly count badge.
+- **People thumbnails:** Ensure seeded people actually serve `200 OK` from `GET /people/{id}/thumbnail`
+  (assign `featureFaceAssetId` via `PUT /people/{id}` and trigger/wait for Immich's thumbnail/face
+  thumbnail job, or verify thumbnail readiness before capturing) so People cards and the Home People
+  tile display real face portraits instead of monograms.
+- **Memories / Home hero:** Create an `"on_this_day"` memory via `POST /memories` for today's date
+  so the Home hero shows a real photo + `"MEMORY · 3 YEARS AGO TODAY"` (and separately verify the
+  no-memories fallback shows a library photo, never `"BR"`).
+- **Valid non-empty Folders:** Mount a small read-only demo folder tree (e.g.
+  `/demo-library/2025/Longs Peak`, `Estes Park`, `Boulder street art`, `Portraits`) into the Immich
+  container and scan it via `POST /libraries` + `POST /libraries/{id}/scan` (or enable a storage
+  template) so `FoldersScreen` renders real nested folders, real cover thumbnails, real photo counts,
+  and a populated 5-column preview grid.
+- **Shared album & EXIF metadata:** Verify `PUT /albums/{id}/users` succeeds with a second user so
+  `My albums` / `Shared with me` chips and shared badges render, and populate EXIF dates/locations so
+  Album details headers and day subtitles show places.
+
+### 10. Required Verification for Phase 5b
+
+- Re-record all affected Roborazzi baselines (`:app:recordRoborazziDebug`) and verify
+  `.\gradlew.bat assembleDebug test detekt :app:verifyRoborazziDebug`.
+- Add/update unit & Robolectric tests for: lime default accent, long-press reorder mode in both
+  `OverlayEditorScreen` and `AppearanceScreen`, `Screensaver uses same layout` toggle, album search,
+  people photo counts + `Unnamed` tile, hero fallback without `"BR"`, and 7-column album details.
+- Run full E2E suite + capture fresh 4K device screenshots against the rich demo seeder, stack them
+  against `docs/architecture/design/bento/*.png`, and push to `pr-screenshots/feature-redesign-phase-5b-ux-polish/`.
 
 ---
 
