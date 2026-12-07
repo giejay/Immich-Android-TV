@@ -64,7 +64,12 @@ fun SlideshowSettingsPane(
 ) {
     // The row labels are not focusable; the pane opens on the interval stepper's minus pill.
     val entryRequester = remember { FocusRequester() }
-    val linkRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val linkKeys = remember(sections) {
+        sections.flatMap { it.rows }.filterIsInstance<PrefRow.Link>().map { it.key }
+    }
+    val linkRequesters = remember(linkKeys) {
+        linkKeys.associateWith { FocusRequester() }
+    }
     BackHandler(enabled = handlesBack, onBack = onBack)
     // Focus the first control when opening, or the requested link; keep focus on interval steppers.
     LaunchedEffect(focusRequest?.id) {
@@ -102,7 +107,7 @@ private fun SlideshowControls(
     sections: List<PrefSection>,
     transition: SlideshowTransition,
     entryRequester: FocusRequester,
-    linkRequesters: MutableMap<String, FocusRequester>,
+    linkRequesters: Map<String, FocusRequester>,
     onTransitionChange: (SlideshowTransition) -> Unit,
     callbacks: PrefRowCallbacks,
     modifier: Modifier = Modifier,
@@ -169,21 +174,18 @@ private fun SlideshowControls(
 @Composable
 private fun FineTuningLinks(
     links: List<PrefRow.Link>,
-    linkRequesters: MutableMap<String, FocusRequester>,
+    linkRequesters: Map<String, FocusRequester>,
     onOpenLink: (String) -> Unit,
 ) {
     if (links.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs)) {
         links.forEach { link ->
-            val requester = remember(link.key) { FocusRequester() }
-            linkRequesters[link.key] = requester
+            val focusMod = linkRequesters[link.key]?.let { Modifier.focusRequester(it) } ?: Modifier
             TvChip(
                 label = stringResource(link.titleRes),
                 selected = false,
                 onClick = { onOpenLink(link.key) },
-                modifier = Modifier
-                    .focusRequester(requester)
-                    .testTag("pref_row_${link.key}"),
+                modifier = focusMod.testTag("pref_row_${link.key}"),
             )
         }
     }

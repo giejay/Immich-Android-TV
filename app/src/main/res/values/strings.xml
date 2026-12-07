@@ -513,7 +513,7 @@
     <string name="screensaver_home_status_secondary">%1$d s interval</string>
     <string name="overlay_scale_xlarge">XL</string>
     <string name="overlay_add_field_zone">Add field to this zone</string>
-    <string name="overlay_reorder_hint">Hold OK to reorder</string>
+    <string name="overlay_reorder_hint">Up / Down to move · OK to drop</string>
     <string name="overlay_field_size_label">Size</string>
     <string name="appearance_reorder_hint_long_press">Hold OK to reorder</string>
     <string name="settings_live_preview">Live preview</string>

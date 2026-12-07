@@ -136,10 +136,10 @@ class OverlayEditorScreenTest {
         val dateRow = composeRule.onNodeWithTag("overlay_field_DATE")
         dateRow.performSemanticsAction(SemanticsActions.RequestFocus)
         dateRow.assertIsFocused()
-        composeRule.onNodeWithText("Hold OK to reorder").assertIsNotDisplayed()
+        composeRule.onNodeWithText("Up / Down to move · OK to drop").assertIsNotDisplayed()
 
         dateRow.performTouchInput { longClick() }
-        composeRule.onNodeWithText("Hold OK to reorder").assertIsDisplayed()
+        composeRule.onNodeWithText("Up / Down to move · OK to drop").assertIsDisplayed()
 
         dateRow.performKeyInput { pressKey(Key.DirectionDown) }
 
@@ -187,12 +187,12 @@ class OverlayEditorScreenTest {
 
         val firstField = "overlay_field_${MetaDataType.DATE.name}"
         composeRule.onNodeWithTag(firstField).performTouchInput { longClick() }
-        composeRule.onNodeWithText("Hold OK to reorder").assertIsDisplayed()
+        composeRule.onNodeWithText("Up / Down to move · OK to drop").assertIsDisplayed()
 
         state.value = state.value.copy(selectedZone = OverlayZone.TOP_LEFT)
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Hold OK to reorder").assertIsNotDisplayed()
+        composeRule.onNodeWithText("Up / Down to move · OK to drop").assertIsNotDisplayed()
     }
 
     @Test

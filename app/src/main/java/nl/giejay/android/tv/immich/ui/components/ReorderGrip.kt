@@ -30,7 +30,7 @@ fun ReorderGrip(
     if (!isReordering) {
         Icon(
             painter = painterResource(R.drawable.ic_bento_grip),
-            contentDescription = stringResource(R.string.overlay_reorder_hint),
+            contentDescription = stringResource(R.string.appearance_reorder_hint_long_press),
             tint = colors.muted,
             modifier = Modifier.size(gripSize),
         )
