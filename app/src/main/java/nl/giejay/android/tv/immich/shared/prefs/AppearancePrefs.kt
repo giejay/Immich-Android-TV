@@ -29,7 +29,7 @@ data object APP_THEME : EnumByTitlePref<ThemeId>(
 }
 
 data object ACCENT_COLOR : EnumByTitlePref<AccentPreset>(
-    defaultValue = AccentPreset.LIME,
+    defaultValue = AccentPreset.INDIGO,
     titleRes = R.string.appearance_accent,
     summaryRes = R.string.appearance_accent,
 ) {

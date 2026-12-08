@@ -33,7 +33,7 @@ private const val PILL_PERCENT = 50
 
 object BentoTheme {
 
-    fun tokens(accent: AccentPreset = AccentPreset.LIME): ThemeTokens = ThemeTokens(
+    fun tokens(accent: AccentPreset = AccentPreset.INDIGO): ThemeTokens = ThemeTokens(
         colors = ThemeColors(
             background = Color(BENTO_BG),
             surface = Color(BENTO_SURFACE),
@@ -87,7 +87,7 @@ object BentoTheme {
     )
 
     fun create(
-        accent: AccentPreset = AccentPreset.LIME,
+        accent: AccentPreset = AccentPreset.INDIGO,
         homeRenderer: HomeRenderer = BentoHomeRenderer,
     ): AppTheme = AppTheme(
         id = ThemeId.BENTO,

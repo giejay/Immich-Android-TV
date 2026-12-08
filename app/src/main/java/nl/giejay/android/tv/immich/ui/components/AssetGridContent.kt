@@ -65,7 +65,6 @@ fun AssetGridContent(
     ScrollToTopBackHandler(
         gridState = gridState,
         hasItems = dayGroups.isNotEmpty() || headerContent != null,
-        isFirstItemFocused = isFirstItemFocused,
         firstItemRequester = effectiveFirstRequester,
     )
 

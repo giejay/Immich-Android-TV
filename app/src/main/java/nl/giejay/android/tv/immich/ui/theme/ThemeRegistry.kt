@@ -12,6 +12,6 @@ object ThemeRegistry {
 
     fun resolve(
         themeId: ThemeId = ThemeId.BENTO,
-        accent: AccentPreset = AccentPreset.LIME,
+        accent: AccentPreset = AccentPreset.INDIGO,
     ): AppTheme = customRenderers[themeId]?.invoke(accent) ?: BentoTheme.create(accent = accent)
 }

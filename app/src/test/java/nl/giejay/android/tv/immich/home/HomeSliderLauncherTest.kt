@@ -26,7 +26,7 @@ class HomeSliderLauncherTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val mode = android.content.Context.MODE_PRIVATE
-        context.getSharedPreferences("nl.giejay.android.tv.immich_preferences", mode).edit().clear().commit()
+        context.getSharedPreferences("${context.packageName}_preferences", mode).edit().clear().commit()
         PreferenceManager.init(context)
         sliderViewModel = MediaSliderViewModel()
         preferences = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
@@ -37,7 +37,7 @@ class HomeSliderLauncherTest {
     fun tearDown() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val mode = android.content.Context.MODE_PRIVATE
-        context.getSharedPreferences("nl.giejay.android.tv.immich_preferences", mode).edit().clear().commit()
+        context.getSharedPreferences("${context.packageName}_preferences", mode).edit().clear().commit()
         PreferenceManager.init(context)
     }
 

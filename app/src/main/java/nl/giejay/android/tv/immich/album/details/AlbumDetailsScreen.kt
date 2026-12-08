@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -130,7 +131,7 @@ private fun AlbumHeroBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HERO_HEIGHT_DP.dp)
+            .heightIn(min = HERO_HEIGHT_DP.dp)
             .clip(ImmichTheme.shapes.tile)
             .background(colors.surface),
     ) {
@@ -140,11 +141,11 @@ private fun AlbumHeroBanner(
             // A hero is a photo backdrop, never a monogram: an empty album gets the calm flat
             // surface + scrim instead of two stray letters floating in the middle of the card.
             fallbackLabel = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.matchParentSize(),
         )
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .background(
                     Brush.horizontalGradient(
                         0f to colors.background.copy(alpha = SCRIM_START_ALPHA),
@@ -155,9 +156,9 @@ private fun AlbumHeroBanner(
         )
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(spacing.lg),
-            verticalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             BackCrumb(label = stringResource(R.string.albums))
             AlbumHeroFooter(

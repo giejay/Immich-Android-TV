@@ -237,7 +237,6 @@ private fun AlbumsGrid(
     ScrollToTopBackHandler(
         gridState = gridState,
         hasItems = state.items.isNotEmpty(),
-        isFirstItemFocused = isFirstItemFocused,
         firstItemRequester = firstRequester,
     )
 

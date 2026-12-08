@@ -247,7 +247,7 @@ class BentoHomeScreenTest {
         }
 
         composeRule.onNodeWithText("+12 this week").assertIsDisplayed()
-        composeRule.onNodeWithText("shared with you").assertIsDisplayed()
+        composeRule.onNodeWithText("in your library").assertIsDisplayed()
         composeRule.onNodeWithText("Every July, 2019 \u2013 2025").assertIsDisplayed()
         composeRule.onNodeWithText("July past").assertIsDisplayed()
         composeRule.onNodeWithText("BR").assertDoesNotExist()

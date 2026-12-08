@@ -9,3 +9,17 @@ Feature: D-pad navigation across sections and grids
     Then the 3rd album in the first row is focused
     When I press left 3 times to return to the navigation rail
     Then the Albums navigation item is focused
+
+  Scenario: Opening an album, returning to albums, pressing back to rail, and pressing back to home
+    Given the Immich server has 4 albums with 1 photo each
+    And the app is signed in to the Immich server
+    When I open the Albums section from the navigation rail
+    And I press right to focus the first album
+    And I press enter on the remote
+    Then the album details header is visible
+    When I press back on the remote
+    Then the Albums screen is visible
+    When I press back on the remote
+    Then the Albums navigation item is focused
+    When I press back on the remote
+    Then the Home navigation item is focused

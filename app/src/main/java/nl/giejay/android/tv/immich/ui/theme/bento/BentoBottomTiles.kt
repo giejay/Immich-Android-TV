@@ -2,8 +2,11 @@ package nl.giejay.android.tv.immich.ui.theme.bento
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -44,14 +49,12 @@ internal fun BentoAlbumsCountTile(
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
     val total = section.subtitle?.toIntOrNull() ?: section.cards.size
-    val count = if (section.sharedCount > 0) section.sharedCount else total
-    Column(
-        modifier = modifier
-            .testTag("bento_tile_${HomeSection.ALBUMS.name}")
-            .tvSelectable(shape = ImmichTheme.shapes.tile, onClick = onClick)
-            .background(colors.surface)
-            .padding(spacing.md),
-        verticalArrangement = Arrangement.SpaceBetween,
+
+    BentoTileContainer(
+        testTag = "bento_tile_${HomeSection.ALBUMS.name}",
+        backdropUrl = section.backdropUrl,
+        onClick = onClick,
+        modifier = modifier,
     ) {
         Text(text = stringResource(R.string.albums), style = ImmichTheme.typography.title, color = colors.onSurface)
         Row(
@@ -59,18 +62,14 @@ internal fun BentoAlbumsCountTile(
             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
             Text(
-                text = count.toString(),
+                text = total.toString(),
                 fontSize = ALBUM_COUNT_SP.sp,
                 lineHeight = ALBUM_COUNT_SP.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface,
             )
             Text(
-                text = if (section.sharedCount > 0) {
-                    stringResource(R.string.albums_shared_count)
-                } else {
-                    stringResource(R.string.albums_total_subtitle)
-                },
+                text = stringResource(R.string.albums_total_subtitle),
                 style = ImmichTheme.typography.caption,
                 color = colors.muted,
                 modifier = Modifier.padding(bottom = spacing.xxs),
@@ -142,13 +141,12 @@ internal fun BentoFoldersTile(
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
     val paths = section.subtitle?.lines()?.filter { it.isNotBlank() }.orEmpty()
-    Column(
-        modifier = modifier
-            .testTag("bento_tile_${HomeSection.FOLDERS.name}")
-            .tvSelectable(shape = ImmichTheme.shapes.tile, onClick = onClick)
-            .background(colors.surface)
-            .padding(spacing.md),
-        verticalArrangement = Arrangement.SpaceBetween,
+
+    BentoTileContainer(
+        testTag = "bento_tile_${HomeSection.FOLDERS.name}",
+        backdropUrl = section.backdropUrl,
+        onClick = onClick,
+        modifier = modifier,
     ) {
         Text(text = stringResource(R.string.folders), style = ImmichTheme.typography.title, color = colors.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
@@ -183,17 +181,13 @@ internal fun BentoScreensaverTile(
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
     val interval = section.subtitle?.toIntOrNull() ?: DEFAULT_SCREENSAVER_SEC
-    Column(
-        modifier = modifier
-            .testTag("bento_tile_${HomeSection.SETTINGS.name}")
-            .tvSelectable(
-                shape = ImmichTheme.shapes.tile,
-                onClick = onClick,
-                onLongClick = onToggle,
-            )
-            .background(colors.surface)
-            .padding(spacing.md),
-        verticalArrangement = Arrangement.SpaceBetween,
+
+    BentoTileContainer(
+        testTag = "bento_tile_${HomeSection.SETTINGS.name}",
+        backdropUrl = section.backdropUrl,
+        onClick = onClick,
+        onLongClick = onToggle,
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -226,5 +220,54 @@ internal fun BentoScreensaverTile(
                 maxLines = 1,
             )
         }
+    }
+}
+
+@Composable
+private fun BentoTileContainer(
+    testTag: String,
+    backdropUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+
+    Box(
+        modifier = modifier
+            .testTag(testTag)
+            .tvSelectable(
+                shape = ImmichTheme.shapes.tile,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .background(colors.surface),
+    ) {
+        if (!backdropUrl.isNullOrBlank()) {
+            ImmichAsyncImage(
+                url = backdropUrl,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.55f),
+                            1f to Color.Black.copy(alpha = 0.82f),
+                        ),
+                    ),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(spacing.md),
+            verticalArrangement = Arrangement.SpaceBetween,
+            content = content,
+        )
     }
 }

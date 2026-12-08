@@ -50,12 +50,12 @@ class AppearanceViewModelTest {
     }
 
     @Test
-    fun bentoWithTheLimeAccentIsTheCalmDefault() = runTest {
+    fun bentoWithTheIndigoAccentIsTheDefault() = runTest {
         val (viewModel, _) = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
 
         assertThat(viewModel.uiState.value.themeId).isEqualTo(ThemeId.BENTO)
-        assertThat(viewModel.uiState.value.accent).isEqualTo(AccentPreset.LIME)
+        assertThat(viewModel.uiState.value.accent).isEqualTo(AccentPreset.INDIGO)
     }
 
     @Test

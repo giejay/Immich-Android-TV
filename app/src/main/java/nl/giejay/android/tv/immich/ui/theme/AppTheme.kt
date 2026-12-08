@@ -61,6 +61,8 @@ data class HomeSectionState(
     val subtitleArgs: List<String> = emptyList(),
     val cards: List<MediaCardModel> = emptyList(),
     val people: List<PersonModel> = emptyList(),
+    /** Optional backdrop thumbnail url for bottom bento tiles. */
+    val backdropUrl: String? = null,
     /** Small accent badge, e.g. Recent's "+12 this week". */
     val badgeCount: Int? = null,
     /** Shared albums, shown as "<N> shared with you" on the Albums tile. */

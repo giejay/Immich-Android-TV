@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
@@ -180,5 +181,57 @@ class AppScaffoldFocusTest {
         composeRule.runOnIdle { focusManager.moveFocus(FocusDirection.Up) }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("nav_item_${HomeSection.PHOTOS.name}").assertIsFocused()
+    }
+
+    @Test
+    fun pressingBackWhenNavHasFocusNavigatesToHomeAndKeepsFocusOnNavRail() {
+        var selectedNavId = HomeSection.ALBUMS.name
+        lateinit var inputModeManager: InputModeManager
+        lateinit var backDispatcher: androidx.activity.OnBackPressedDispatcher
+        val contentRequester = FocusRequester()
+
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            val owner = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!
+            backDispatcher = owner.onBackPressedDispatcher
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AppScaffold(
+                    destinations = destinations(),
+                    selectedId = selectedNavId,
+                    navPosition = NavPosition.LEFT,
+                    onSelect = { selectedNavId = it },
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .size(120.dp)
+                                .focusRequester(contentRequester)
+                                .testTag("content_item")
+                                .tvSelectable(onClick = {}),
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.runOnIdle {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            contentRequester.requestFocus()
+        }
+        composeRule.onNodeWithTag("content_item").assertIsFocused()
+
+        composeRule.runOnIdle {
+            composeRule.onNodeWithTag("nav_item_${HomeSection.ALBUMS.name}").performSemanticsAction(
+                androidx.compose.ui.semantics.SemanticsActions.RequestFocus
+            )
+        }
+        composeRule.onNodeWithTag("nav_item_${HomeSection.ALBUMS.name}").assertIsFocused()
+
+        composeRule.runOnIdle {
+            backDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("nav_item_$HOME_OVERVIEW_ID").assertIsFocused()
     }
 }

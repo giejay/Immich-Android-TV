@@ -10,7 +10,7 @@ import nl.giejay.android.tv.immich.ui.theme.ThemeId
 @Immutable
 data class HomeUiState(
     val themeId: ThemeId = ThemeId.BENTO,
-    val accent: AccentPreset = AccentPreset.LIME,
+    val accent: AccentPreset = AccentPreset.INDIGO,
     val navPosition: NavPosition = NavPosition.LEFT,
     val destinations: List<NavDestination> = emptyList(),
     val selectedDestinationId: String = HOME_OVERVIEW_ID,

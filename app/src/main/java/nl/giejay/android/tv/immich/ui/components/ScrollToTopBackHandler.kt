@@ -26,12 +26,12 @@ fun Modifier.onFirstItemFocusChanged(onFocusChanged: (Boolean) -> Unit): Modifie
 @Composable
 fun ScrollToTopBackHandler(
     hasItems: Boolean,
-    isFirstItemFocused: Boolean,
     firstItemRequester: FocusRequester?,
     onScrollToTop: suspend () -> Unit,
+    canScrollUp: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
-    val enabled = hasItems && !isFirstItemFocused
+    val enabled = hasItems && canScrollUp
 
     BackHandler(enabled = enabled) {
         scope.launch {
@@ -47,13 +47,13 @@ fun ScrollToTopBackHandler(
 fun ScrollToTopBackHandler(
     gridState: LazyGridState,
     hasItems: Boolean,
-    isFirstItemFocused: Boolean,
     firstItemRequester: FocusRequester?,
 ) {
+    val canScrollUp = gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0
     ScrollToTopBackHandler(
         hasItems = hasItems,
-        isFirstItemFocused = isFirstItemFocused,
         firstItemRequester = firstItemRequester,
+        canScrollUp = canScrollUp,
         onScrollToTop = { gridState.scrollToItem(0) },
     )
 }
@@ -63,13 +63,13 @@ fun ScrollToTopBackHandler(
 fun ScrollToTopBackHandler(
     listState: LazyListState,
     hasItems: Boolean,
-    isFirstItemFocused: Boolean,
     firstItemRequester: FocusRequester?,
 ) {
+    val canScrollUp = listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
     ScrollToTopBackHandler(
         hasItems = hasItems,
-        isFirstItemFocused = isFirstItemFocused,
         firstItemRequester = firstItemRequester,
+        canScrollUp = canScrollUp,
         onScrollToTop = { listState.scrollToItem(0) },
     )
 }

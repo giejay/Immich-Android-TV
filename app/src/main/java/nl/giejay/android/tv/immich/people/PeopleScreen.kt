@@ -253,7 +253,6 @@ private fun PeopleGrid(
     ScrollToTopBackHandler(
         gridState = gridState,
         hasItems = state.items.isNotEmpty(),
-        isFirstItemFocused = isFirstItemFocused,
         firstItemRequester = firstRequester,
     )
 

@@ -48,8 +48,8 @@ import nl.giejay.android.tv.immich.ui.theme.NavDestination
 
 private const val RAIL_WIDTH_DP = 64
 private const val BRAND_LOGO_DP = 32
-private const val NAV_BUTTON_WIDTH_DP = 36
-private const val NAV_BUTTON_HEIGHT_DP = 32
+private const val NAV_BUTTON_WIDTH_DP = 44
+private const val NAV_BUTTON_HEIGHT_DP = 40
 
 /**
  * App shell: a nav rail (left/right) or top bar around [content].
@@ -148,6 +148,7 @@ private fun NavRail(
     val settings = destinations.firstOrNull { it.id == HomeSection.SETTINGS.name }
     val listState = rememberLazyListState()
     val selectedPrimaryIndex = primary.indexOfFirst { it.id == selectedId }
+    var hasFocus by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedPrimaryIndex) {
         if (selectedPrimaryIndex >= 0 &&
@@ -157,38 +158,74 @@ private fun NavRail(
         }
     }
 
+    LaunchedEffect(selectedId) {
+        if (hasFocus) {
+            withFrameNanos { }
+            itemRequesters[selectedId]?.let { runCatching { it.requestFocus() } }
+        }
+    }
+
     Column(
         modifier = Modifier
             .width(RAIL_WIDTH_DP.dp)
             .fillMaxHeight()
             .padding(vertical = spacing.screenVertical)
-            .onFocusChanged { onNavFocusChanged(it.hasFocus) }
+            .onFocusChanged {
+                hasFocus = it.hasFocus
+                onNavFocusChanged(it.hasFocus)
+            }
             .focusEntryTarget { itemRequesters[selectedId] },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BrandBadge()
         Spacer(modifier = Modifier.height(spacing.md))
-        LazyColumn(
-            state = listState,
+        NavRailList(
+            listState = listState,
+            primary = primary,
+            selectedId = selectedId,
+            itemRequesters = itemRequesters,
+            onSelect = onSelect,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-            contentPadding = PaddingValues(vertical = spacing.xxs),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            items(primary, key = { it.id }) { destination ->
-                NavRailButton(
-                    destination = destination,
-                    selectedId = selectedId,
-                    requester = itemRequesters.getOrPut(destination.id) { FocusRequester() },
-                    onSelect = onSelect,
-                )
-            }
-        }
+        )
         if (settings != null) {
+            val settingsRequester = remember(settings.id) {
+                itemRequesters.getOrPut(settings.id) { FocusRequester() }
+            }
             NavRailButton(
                 destination = settings,
                 selectedId = selectedId,
-                requester = itemRequesters.getOrPut(settings.id) { FocusRequester() },
+                requester = settingsRequester,
+                onSelect = onSelect,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavRailList(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    primary: List<NavDestination>,
+    selectedId: String,
+    itemRequesters: MutableMap<String, FocusRequester>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = ImmichTheme.spacing
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+        contentPadding = PaddingValues(vertical = spacing.xxs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        items(primary, key = { it.id }) { destination ->
+            val requester = remember(destination.id) {
+                itemRequesters.getOrPut(destination.id) { FocusRequester() }
+            }
+            NavRailButton(
+                destination = destination,
+                selectedId = selectedId,
+                requester = requester,
                 onSelect = onSelect,
             )
         }
@@ -225,6 +262,7 @@ private fun TopNavBar(
     val components = ImmichTheme.components
     val listState = rememberLazyListState()
     val selectedIndex = destinations.indexOfFirst { it.id == selectedId }
+    var hasFocus by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedIndex) {
         if (selectedIndex >= 0 &&
@@ -234,11 +272,21 @@ private fun TopNavBar(
         }
     }
 
+    LaunchedEffect(selectedId) {
+        if (hasFocus) {
+            withFrameNanos { }
+            itemRequesters[selectedId]?.let { runCatching { it.requestFocus() } }
+        }
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm)
-            .onFocusChanged { onNavFocusChanged(it.hasFocus) }
+            .onFocusChanged {
+                hasFocus = it.hasFocus
+                onNavFocusChanged(it.hasFocus)
+            }
             .focusEntryTarget { itemRequesters[selectedId] },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
