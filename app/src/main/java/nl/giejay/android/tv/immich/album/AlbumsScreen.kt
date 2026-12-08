@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -37,7 +38,6 @@ import nl.giejay.android.tv.immich.ui.components.TvIconPill
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.TvSearchField
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
-import nl.giejay.android.tv.immich.ui.components.onFirstItemFocusChanged
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 @Composable
@@ -230,7 +230,7 @@ private fun AlbumsGrid(
 ) {
     val spacing = ImmichTheme.spacing
     val gridState = rememberLazyGridState()
-    var isFirstItemFocused by remember { mutableStateOf(false) }
+    var hasRestoredScroll by remember { mutableStateOf(false) }
 
     val firstRequester = itemRequesters[state.items.firstOrNull()?.card?.id]
 
@@ -240,11 +240,21 @@ private fun AlbumsGrid(
         firstItemRequester = firstRequester,
     )
 
-    LaunchedEffect(lastFocusedAlbumId, state.items) {
-        val targetId = lastFocusedAlbumId ?: return@LaunchedEffect
+    LaunchedEffect(state.items) {
+        if (hasRestoredScroll || state.items.isEmpty()) return@LaunchedEffect
+        val targetId = lastFocusedAlbumId
+        if (targetId == null) {
+            hasRestoredScroll = true
+            return@LaunchedEffect
+        }
         val index = state.items.indexOfFirst { it.card.id == targetId }
         if (index >= 0) {
-            gridState.scrollToItem(index)
+            hasRestoredScroll = true
+            withFrameNanos { }
+            val isVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == index }
+            if (!isVisible) {
+                gridState.scrollToItem(index)
+            }
         }
     }
 
@@ -256,7 +266,7 @@ private fun AlbumsGrid(
         horizontalArrangement = Arrangement.spacedBy(spacing.gridGap),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
-        itemsIndexed(state.items, key = { _, item -> item.card.id }) { index, item ->
+        items(state.items, key = { it.card.id }) { item ->
             val requester = itemRequesters.getOrPut(item.card.id) { FocusRequester() }
             AlbumPosterCard(
                 item = item,
@@ -265,8 +275,7 @@ private fun AlbumsGrid(
                 onFocus = { onFocusItem(item.card.id) },
                 modifier = Modifier
                     .testTag("album_card_${item.card.id}")
-                    .focusRequester(requester)
-                    .then(if (index == 0) Modifier.onFirstItemFocusChanged { isFirstItemFocused = it } else Modifier),
+                    .focusRequester(requester),
             )
         }
     }

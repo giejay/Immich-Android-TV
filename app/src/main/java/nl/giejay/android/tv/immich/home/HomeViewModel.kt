@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,8 +18,10 @@ import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ENABLED
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import javax.inject.Inject
@@ -44,10 +47,9 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = combine(
         observeAppearanceSettings(preferences, layoutStore),
         contentState,
-        preferences.observe(SCREENSAVER_INTERVAL),
+        observeScreensaverTileConfig(preferences),
         preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-        preferences.observe(SCREENSAVER_ENABLED),
-    ) { appearance, content, screensaverIntervalSec, loadEdited, screensaverEnabled ->
+    ) { appearance, content, screensaver, loadEdited ->
         val destinations = buildDestinations(appearance.layout)
         val selectedId = if (destinations.any { it.id == content.selectedDestinationId }) {
             content.selectedDestinationId
@@ -65,8 +67,7 @@ class HomeViewModel @Inject constructor(
                 snapshot = content.snapshot,
                 hostName = preferences.hostName,
                 loadEdited = loadEdited,
-                screensaverIntervalSec = screensaverIntervalSec,
-                screensaverEnabled = screensaverEnabled,
+                screensaver = screensaver,
             ),
             isLoading = content.isLoading,
             errorMessage = content.errorMessage,
@@ -126,6 +127,21 @@ class HomeViewModel @Inject constructor(
         preferences.save(SCREENSAVER_ENABLED, !preferences.get(SCREENSAVER_ENABLED))
     }
 }
+
+private fun observeScreensaverTileConfig(preferences: AppPreferences): Flow<ScreensaverTileConfig> =
+    combine(
+        preferences.observe(SCREENSAVER_INTERVAL),
+        preferences.observe(SCREENSAVER_ENABLED),
+        preferences.observe(SCREENSAVER_TYPE),
+        preferences.observe(SCREENSAVER_ALBUMS),
+    ) { intervalSec, enabled, type, albums ->
+        ScreensaverTileConfig(
+            intervalSec = intervalSec,
+            enabled = enabled,
+            type = type,
+            albums = albums,
+        )
+    }
 
 private fun buildDestinations(layout: List<HomeSectionSetting>): List<NavDestination> {
     val visibleSections = layout

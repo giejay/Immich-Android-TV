@@ -57,7 +57,7 @@ jobs:
       - name: Create dummy local build files
         run: |
           cp app/strings_other.xml.example app/src/main/res/values/strings-other.xml
-          cp app/google-services.example.json app/google-services.json
+          cp app/google-services.example app/google-services.json
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace

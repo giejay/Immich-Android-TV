@@ -318,4 +318,7 @@
     <string name="favorite_removed">已从收藏中移除</string>
     <string name="favorite_add_failed">添加到收藏失败</string>
     <string name="favorite_remove_failed">移除收藏失败</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="other">%d 个子文件夹</item>
+    </plurals>
 </resources>

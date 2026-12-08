@@ -508,7 +508,6 @@
     <string name="seasonal_span">Every %1$s, %2$s</string>
     <string name="seasonal_title">%1$s past</string>
     <string name="recent_week_badge">+%1$d this week</string>
-    <string name="albums_shared_count">shared with you</string>
     <string name="albums_search_hint">Search albums</string>
     <string name="albums_search_empty">No albums match “%1$s”</string>
     <string name="albums_grid_density">Grid density</string>

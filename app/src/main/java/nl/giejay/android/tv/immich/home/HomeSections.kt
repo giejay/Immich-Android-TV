@@ -4,23 +4,23 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.util.ApiUtil
-import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
-import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
-import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.ui.theme.HomeSectionState
 import nl.giejay.android.tv.immich.ui.theme.MediaCardModel
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.TextStyle
-import java.util.Locale
-import java.time.temporal.ChronoUnit
 
 private const val HOME_CARD_LIMIT = 15
 private const val HOME_PEOPLE_LIMIT = 4
+private const val RECENT_THUMBNAIL_COUNT = 3
 private const val THUMBNAIL_FORMAT = "thumbnail"
-private const val RECENT_WEEK_DAYS = 7L
+private const val DEFAULT_SCREENSAVER_SEC = 10
+
+internal data class ScreensaverTileConfig(
+    val intervalSec: Int = DEFAULT_SCREENSAVER_SEC,
+    val enabled: Boolean = true,
+    val type: ScreenSaverType = ScreenSaverType.RECENT,
+    val albums: Set<String> = emptySet(),
+)
 
 /** Builds the tile states for the home feed from the layout order and the loaded snapshot. */
 internal fun buildHomeSections(
@@ -28,11 +28,12 @@ internal fun buildHomeSections(
     snapshot: HomeSnapshot,
     hostName: String,
     loadEdited: Boolean,
-    screensaverIntervalSec: Int,
-    screensaverEnabled: Boolean,
+    screensaver: ScreensaverTileConfig = ScreensaverTileConfig(),
 ): List<HomeSectionState> {
     val usedAssetIds = mutableSetOf<String>()
-    snapshot.memories.firstOrNull()?.assets?.firstOrNull()?.id?.let { usedAssetIds.add(it) }
+    snapshot.memories.firstOrNull()?.assets?.firstOrNull()?.id?.let(usedAssetIds::add)
+    snapshot.recentAssets.take(RECENT_THUMBNAIL_COUNT).forEach { if (it.id.isNotBlank()) usedAssetIds.add(it.id) }
+    snapshot.seasonalAssets.firstOrNull()?.id?.takeIf { it.isNotBlank() }?.let(usedAssetIds::add)
 
     val pool = (snapshot.recentAssets + snapshot.randomAssets + snapshot.seasonalAssets)
         .filter { it.id.isNotBlank() }
@@ -54,8 +55,7 @@ internal fun buildHomeSections(
                     usedAssetIds = usedAssetIds,
                     hostName = hostName,
                     loadEdited = loadEdited,
-                    screensaverIntervalSec = screensaverIntervalSec,
-                    screensaverEnabled = screensaverEnabled,
+                    screensaver = screensaver,
                 )
                 else -> HomeSectionState(
                     sectionId = entry.section.name,
@@ -88,8 +88,6 @@ private fun buildRandomSection(
     )
 }
 
-
-
 private fun buildFoldersSection(
     snapshot: HomeSnapshot,
     pool: List<Asset>,
@@ -113,24 +111,27 @@ private fun buildSettingsSection(
     usedAssetIds: MutableSet<String>,
     hostName: String,
     loadEdited: Boolean,
-    screensaverIntervalSec: Int,
-    screensaverEnabled: Boolean,
+    screensaver: ScreensaverTileConfig,
 ): HomeSectionState {
-    val screensaverType = runCatching { PreferenceManager.get(SCREENSAVER_TYPE) }.getOrNull()
-    val screensaverAlbums = runCatching { PreferenceManager.get(SCREENSAVER_ALBUMS) }.getOrNull().orEmpty()
-    val isAlbumsMode = screensaverType == ScreenSaverType.ALBUMS && screensaverAlbums.isNotEmpty()
-    val screensaverAssetId = if (isAlbumsMode) {
-        snapshot.albums.firstOrNull { it.id in screensaverAlbums }?.albumThumbnailAssetId
-            ?: pool.firstOrNull { it.id !in usedAssetIds }?.id
+    val isAlbumsMode = screensaver.type == ScreenSaverType.ALBUMS && screensaver.albums.isNotEmpty()
+    val albumCoverIds = if (isAlbumsMode) {
+        snapshot.albums
+            .filter { it.id in screensaver.albums }
+            .mapNotNull { it.albumThumbnailAssetId }
+            .filter { it.isNotBlank() }
     } else {
-        pool.firstOrNull { it.id !in usedAssetIds }?.id ?: pool.firstOrNull()?.id
+        emptyList()
     }
-    screensaverAssetId?.let { usedAssetIds.add(it) }
+    val screensaverAssetId = albumCoverIds.firstOrNull { it !in usedAssetIds }
+        ?: albumCoverIds.firstOrNull()
+        ?: pool.firstOrNull { it.id !in usedAssetIds }?.id
+        ?: pool.firstOrNull()?.id
+    screensaverAssetId?.let(usedAssetIds::add)
     return HomeSectionState(
         sectionId = HomeSection.SETTINGS.name,
         titleRes = HomeSection.SETTINGS.titleRes,
-        subtitle = screensaverIntervalSec.toString(),
-        enabled = screensaverEnabled,
+        subtitle = screensaver.intervalSec.toString(),
+        enabled = screensaver.enabled,
         backdropUrl = ApiUtil.getThumbnailUrl(
             hostName,
             screensaverAssetId,
@@ -263,37 +264,4 @@ private fun buildSeasonalSection(
         subtitleArgs = span?.let { listOf(it.month, it.years) }.orEmpty(),
     )
 }
-
-internal data class SeasonalSpan(val month: String, val years: String)
-
-/**
- * "Every December, 2018 – 2025" built from the seasonal sample's own dates. The sample holds one
- * asset per year, so the month plus the year range is the honest concrete summary.
- */
-internal fun seasonalSpan(
-    assets: List<Asset>,
-    today: LocalDate = LocalDate.now(),
-    locale: Locale = Locale.getDefault(),
-): SeasonalSpan? {
-    val dates = assets.mapNotNull { asset ->
-        val raw = asset.exifInfo?.dateTimeOriginal ?: asset.fileCreatedAt ?: return@mapNotNull null
-        raw.toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
-    }
-    if (dates.isEmpty()) return null
-    val month = today.month.getDisplayName(TextStyle.FULL, locale)
-    val years = dates.map { it.year }.distinct().sorted()
-    val span = if (years.size == 1) years.first().toString() else "${years.first()} – ${years.last()}"
-    return SeasonalSpan(month = month, years = span)
-}
-
-internal fun countWithinLastWeek(assets: List<Asset>, today: LocalDate = LocalDate.now()): Int {
-    val cutoff = today.minus(RECENT_WEEK_DAYS, ChronoUnit.DAYS)
-    return assets.count { asset ->
-        val date = asset.exifInfo?.dateTimeOriginal ?: asset.fileCreatedAt
-        date?.toInstant()?.atZone(ZoneId.systemDefault())?.toLocalDate()?.isAfter(cutoff) == true
-    }
-}
-
-
-
 

@@ -50,13 +50,18 @@ object ApiUtil {
         type: String,
         forceOriginal: Boolean = false,
         loadEdited: Boolean = false,
+        apiKey: String? = null,
     ): String? {
         if (hostName.isBlank() || assetId.isNullOrBlank()) return null
         val host = hostName.lowercase()
-        val apiKey = PreferenceManager.get(API_KEY)
+        val resolvedApiKey = apiKey ?: if ((forceOriginal || type == "VIDEO") && PreferenceManager.isInitialized()) {
+            PreferenceManager.get(API_KEY)
+        } else {
+            ""
+        }
         return when {
-            forceOriginal -> "$host/api/assets/$assetId/original?apiKey=$apiKey"
-            type == "VIDEO" -> "$host/api/assets/$assetId/video/playback?apiKey=$apiKey"
+            forceOriginal -> "$host/api/assets/$assetId/original?apiKey=$resolvedApiKey"
+            type == "VIDEO" -> "$host/api/assets/$assetId/video/playback?apiKey=$resolvedApiKey"
             else -> "$host/api/assets/$assetId/original?edited=$loadEdited"
         }
     }

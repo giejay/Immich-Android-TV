@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -39,6 +38,8 @@ private const val RECENT_THUMBS_MAX = 3
 private const val ALBUM_COUNT_SP = 44
 private const val DEFAULT_SCREENSAVER_SEC = 10
 private const val PATH_TEXT_ALPHA = 0.78f
+private const val BACKDROP_SCRIM_TOP_ALPHA = 0.55f
+private const val BACKDROP_SCRIM_BOTTOM_ALPHA = 0.82f
 
 @Composable
 internal fun BentoAlbumsCountTile(
@@ -256,8 +257,8 @@ private fun BentoTileContainer(
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.55f),
-                            1f to Color.Black.copy(alpha = 0.82f),
+                            0f to colors.background.copy(alpha = BACKDROP_SCRIM_TOP_ALPHA),
+                            1f to colors.background.copy(alpha = BACKDROP_SCRIM_BOTTOM_ALPHA),
                         ),
                     ),
             )

@@ -223,7 +223,6 @@ class BentoHomeScreenTest {
                     cards = listOf(MediaCardModel(id = "m1", title = "Browse library")),
                 )
                 HomeSection.RECENT.name -> section.copy(badgeCount = 12)
-                HomeSection.ALBUMS.name -> section.copy(sharedCount = 3)
                 HomeSection.SEASONAL.name -> section.copy(
                     titleFormatRes = R.string.seasonal_title,
                     titleArgs = listOf("July"),

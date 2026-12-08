@@ -32,14 +32,14 @@ class SharedAppPreferences @Inject constructor(
 ) : AppPreferences {
 
     override fun <T> get(key: Pref<T, *, *>): T =
-        if (PreferenceManager.isInitialized()) {
+        if (PreferenceManager.isInitialized() && PreferenceManager.sharedPreference === sharedPreferences) {
             PreferenceManager.get(key)
         } else {
             key.getValue(sharedPreferences)
         }
 
     override fun <T, PREFTYPE> save(key: Pref<T, *, PREFTYPE>, value: T) {
-        if (PreferenceManager.isInitialized()) {
+        if (PreferenceManager.isInitialized() && PreferenceManager.sharedPreference === sharedPreferences) {
             PreferenceManager.save(key, value)
         } else {
             key.save(sharedPreferences, value)

@@ -42,8 +42,14 @@ private data class FoldersNavState(
 private data class FolderPreviewState(
     val folderPath: String = "",
     val assets: List<Asset> = emptyList(),
+    val remainingSubtreePaths: List<String> = emptyList(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+)
+
+private data class SubtreeBatch(
+    val assets: List<Asset>,
+    val remainingPaths: List<String>,
 )
 
 private data class PreviewTarget(
@@ -124,6 +130,18 @@ class FoldersViewModel @Inject constructor(
     /** The assets of the current preview, in slider order; [FoldersUiState.canPlay] gates the button. */
     fun assetsForSlider(): List<Asset> = previewState.value.assets
 
+    /**
+     * Streams remaining descendant folders when a subtree preview stopped at [PREVIEW_MAX_ASSETS].
+     * Returns `null` when the entire subtree (or single folder) is already in memory.
+     */
+    fun sliderLoadMore(): (suspend () -> Pair<List<Asset>, Boolean>)? {
+        val snapshot = previewState.value
+        if (snapshot.remainingSubtreePaths.isEmpty()) return null
+        val queue = ArrayDeque(snapshot.remainingSubtreePaths)
+        val seenIds = snapshot.assets.mapTo(mutableSetOf()) { it.id }
+        return suspend { loadNextSubtreeChunk(queue, seenIds, ::loadFolder) }
+    }
+
     fun openPathWhenReady(rawPath: String) {
         val tree = navState.value.tree
         if (tree == null) {
@@ -197,14 +215,20 @@ class FoldersViewModel @Inject constructor(
         previewState.value = FolderPreviewState(folderPath = path, isLoading = true)
         val node = navState.value.tree?.find(path)
         val result = if (target.includeSubfolders && node != null) {
-            loadSubtree(node)
+            loadSubtree(node, ::loadFolder)
         } else {
-            loadFolder(path)
+            loadFolder(path).map { SubtreeBatch(assets = it, remainingPaths = emptyList()) }
         }
         if (generation != previewGeneration) return
         previewState.value = result.fold(
             ifLeft = { error -> FolderPreviewState(folderPath = path, errorMessage = error) },
-            ifRight = { assets -> FolderPreviewState(folderPath = path, assets = assets) },
+            ifRight = { batch ->
+                FolderPreviewState(
+                    folderPath = path,
+                    assets = batch.assets,
+                    remainingSubtreePaths = batch.remainingPaths,
+                )
+            },
         )
     }
 
@@ -216,29 +240,58 @@ class FoldersViewModel @Inject constructor(
             assets
         }
     }
+}
 
-    /**
-     * Assets of [node] plus descendant folders up to [PREVIEW_MAX_ASSETS]. A descendant that fails
-     * is skipped rather than failing the whole preview; only the selected folder itself has to load
-     * successfully.
-     */
-    private suspend fun loadSubtree(node: FolderNode): Either<String, List<Asset>> {
-        val own = loadFolder(node.fullPath)
-        val error = own.leftOrNull()
-        if (error != null) return Either.Left(error)
-        val assets = own.getOrNull().orEmpty().toMutableList()
-        val descendants = node.descendantPaths()
-        if (descendants.isNotEmpty() && assets.size < PREVIEW_MAX_ASSETS) {
-            coroutineScope {
-                for (chunk in descendants.chunked(SUBTREE_CONCURRENCY)) {
-                    if (assets.size >= PREVIEW_MAX_ASSETS) break
-                    val chunkResults = chunk.map { path -> async { loadFolder(path).getOrNull().orEmpty() } }.awaitAll()
-                    chunkResults.forEach { assets += it }
-                }
+/**
+ * Assets of [node] plus descendant folders up to [PREVIEW_MAX_ASSETS]. Any unloaded
+ * descendants are returned in [SubtreeBatch.remainingPaths] so [FoldersViewModel.sliderLoadMore]
+ * can stream them during slideshow playback.
+ */
+private suspend fun loadSubtree(
+    node: FolderNode,
+    loadFolder: suspend (String) -> Either<String, List<Asset>>,
+): Either<String, SubtreeBatch> {
+    val own = loadFolder(node.fullPath)
+    val error = own.leftOrNull()
+    if (error != null) return Either.Left(error)
+    val assets = own.getOrNull().orEmpty().toMutableList()
+    val descendants = node.descendantPaths()
+    var nextIndex = 0
+    if (descendants.isNotEmpty() && assets.size < PREVIEW_MAX_ASSETS) {
+        coroutineScope {
+            for (chunk in descendants.chunked(SUBTREE_CONCURRENCY)) {
+                if (assets.size >= PREVIEW_MAX_ASSETS) break
+                val chunkResults = chunk.map { path -> async { loadFolder(path).getOrNull().orEmpty() } }.awaitAll()
+                chunkResults.forEach { assets += it }
+                nextIndex += chunk.size
             }
         }
-        return Either.Right(assets.distinctBy { it.id })
     }
+    val remaining = if (nextIndex < descendants.size) {
+        descendants.subList(nextIndex, descendants.size)
+    } else {
+        emptyList()
+    }
+    return Either.Right(SubtreeBatch(assets = assets.distinctBy { it.id }, remainingPaths = remaining))
+}
+
+private suspend fun loadNextSubtreeChunk(
+    queue: ArrayDeque<String>,
+    seenIds: MutableSet<String>,
+    loadFolder: suspend (String) -> Either<String, List<Asset>>,
+): Pair<List<Asset>, Boolean> {
+    val newAssets = mutableListOf<Asset>()
+    coroutineScope {
+        while (queue.isNotEmpty() && newAssets.size < PREVIEW_MAX_ASSETS) {
+            val batchCount = minOf(SUBTREE_CONCURRENCY, queue.size)
+            val chunk = List(batchCount) { queue.removeFirst() }
+            val chunkResults = chunk.map { path -> async { loadFolder(path).getOrNull().orEmpty() } }.awaitAll()
+            chunkResults.flatten().forEach { asset ->
+                if (seenIds.add(asset.id)) newAssets += asset
+            }
+        }
+    }
+    return newAssets to queue.isNotEmpty()
 }
 
 private fun parentPathOf(path: String): String {

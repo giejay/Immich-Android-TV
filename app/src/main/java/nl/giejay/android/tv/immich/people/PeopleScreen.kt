@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +43,6 @@ import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
-import nl.giejay.android.tv.immich.ui.components.onFirstItemFocusChanged
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private const val PEOPLE_GRID_COLUMNS = 6
@@ -246,7 +246,7 @@ private fun PeopleGrid(
 ) {
     val spacing = ImmichTheme.spacing
     val gridState = rememberLazyGridState()
-    var isFirstItemFocused by remember { mutableStateOf(false) }
+    var hasRestoredScroll by remember { mutableStateOf(false) }
 
     val firstRequester = itemRequesters[state.items.firstOrNull()?.person?.id]
 
@@ -256,11 +256,21 @@ private fun PeopleGrid(
         firstItemRequester = firstRequester,
     )
 
-    LaunchedEffect(lastFocusedPersonId, state.items) {
-        val targetId = lastFocusedPersonId ?: return@LaunchedEffect
+    LaunchedEffect(state.items) {
+        if (hasRestoredScroll || state.items.isEmpty()) return@LaunchedEffect
+        val targetId = lastFocusedPersonId
+        if (targetId == null) {
+            hasRestoredScroll = true
+            return@LaunchedEffect
+        }
         val index = state.items.indexOfFirst { it.person.id == targetId }
         if (index >= 0) {
-            gridState.scrollToItem(index)
+            hasRestoredScroll = true
+            withFrameNanos { }
+            val isVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == index }
+            if (!isVisible) {
+                gridState.scrollToItem(index)
+            }
         }
     }
 
@@ -284,8 +294,7 @@ private fun PeopleGrid(
                 modifier = Modifier
                     .upExitsTo(upTarget, firstRow = index < PEOPLE_GRID_COLUMNS)
                     .testTag("person_avatar_${item.person.id}")
-                    .focusRequester(requester)
-                    .then(if (index == 0) Modifier.onFirstItemFocusChanged { isFirstItemFocused = it } else Modifier),
+                    .focusRequester(requester),
             )
         }
         if (state.unnamedCount > 0 && state.selectionType == null) {

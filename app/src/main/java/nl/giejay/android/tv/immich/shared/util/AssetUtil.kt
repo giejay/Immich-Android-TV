@@ -20,12 +20,13 @@ fun List<Asset>.toSliderItems(
     forceOriginalVideo: Boolean = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
     loadEditedPhoto: Boolean = PreferenceManager.get(SLIDER_LOAD_EDITED_PHOTO),
     hostName: String = PreferenceManager.hostName,
+    apiKey: String? = null,
 ): List<SliderItemViewHolder> {
     if (!mergePortrait) {
-        return this.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName)) }
+        return this.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey)) }
     }
     if (!keepOrder) {
-        return mergeUnorderedPortraits(forceOriginalVideo, loadEditedPhoto, hostName)
+        return mergeUnorderedPortraits(forceOriginalVideo, loadEditedPhoto, hostName, apiKey)
     }
 
     val queue = this.toMutableList()
@@ -38,13 +39,13 @@ fun List<Asset>.toSliderItems(
         if (first.isPortraitImage() && second?.isPortraitImage() == true) {
             items.add(
                 SliderItemViewHolder(
-                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
-                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
+                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
                 ),
             )
             queue.remove(second)
         } else {
-            items.add(SliderItemViewHolder(first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName)))
+            items.add(SliderItemViewHolder(first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey)))
         }
     }
     return items
@@ -54,6 +55,7 @@ private fun List<Asset>.mergeUnorderedPortraits(
     forceOriginalVideo: Boolean,
     loadEditedPhoto: Boolean,
     hostName: String,
+    apiKey: String? = null,
 ): List<SliderItemViewHolder> {
     val portraits = this.filter { it.isPortraitImage() }
     val queue = portraits.toMutableList()
@@ -83,23 +85,23 @@ private fun List<Asset>.mergeUnorderedPortraits(
         if (second != null) {
             portraitSliders.add(
                 SliderItemViewHolder(
-                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
-                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
+                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
                 ),
             )
             queue.remove(second)
         } else {
             portraitSliders.add(
                 SliderItemViewHolder(
-                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
-                    queue.removeFirstOrNull()?.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName),
+                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
+                    queue.removeFirstOrNull()?.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
                 ),
             )
         }
     }
 
     val landscapeItems = this - portraits.toSet()
-    return (landscapeItems.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName)) } +
+    return (landscapeItems.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey)) } +
         portraitSliders).shuffled()
 }
 
@@ -107,6 +109,7 @@ fun Asset.toSliderItem(
     forceOriginalVideo: Boolean = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
     loadEditedPhoto: Boolean = PreferenceManager.get(SLIDER_LOAD_EDITED_PHOTO),
     hostName: String = PreferenceManager.hostName,
+    apiKey: String? = null,
 ): SliderItem {
     val itemType = SliderItemType.valueOf(this.type.uppercase())
     return SliderItem(
@@ -117,6 +120,7 @@ fun Asset.toSliderItem(
             this.type,
             forceOriginalVideo,
             loadEditedPhoto,
+            apiKey,
         ),
         itemType,
         this.exifInfo?.orientation ?: if (itemType == SliderItemType.IMAGE) 1 else 6,

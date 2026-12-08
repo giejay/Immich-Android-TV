@@ -1,10 +1,12 @@
 package nl.giejay.android.tv.immich.home
 
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
+import nl.giejay.android.tv.immich.shared.util.isPortraitImage
 import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.mediaslider.util.LoadMore
@@ -19,6 +21,14 @@ private const val INITIAL_SLIDER_BATCH_SIZE = 100
 // Number of items to include BEFORE startAssetId in the initial batch, so the user can
 // still swipe backward a few items immediately after opening a photo in the middle of a list.
 private const val PREVIOUS_ITEMS_PREFETCH = 20
+
+private data class SliderMappingOptions(
+    val mergePortrait: Boolean,
+    val forceOriginalVideo: Boolean,
+    val loadEditedPhoto: Boolean,
+    val hostName: String,
+    val apiKey: String,
+)
 
 /**
  * Opens the slideshow from a home screen card or feed. It owns the slider configuration and the
@@ -40,10 +50,13 @@ class HomeSliderLauncher(
         onAssetSelected: (assetId: String) -> Unit = {},
     ) {
         if (assets.isEmpty()) return
-        val mergePortrait = !timelineView && appPreferences.get(SLIDER_MERGE_PORTRAIT_PHOTOS)
-        val forceOriginalVideo = appPreferences.get(SLIDER_FORCE_ORIGINAL_VIDEO)
-        val loadEditedPhoto = appPreferences.get(SLIDER_LOAD_EDITED_PHOTO)
-        val hostName = appPreferences.hostName
+        val options = SliderMappingOptions(
+            mergePortrait = !timelineView && appPreferences.get(SLIDER_MERGE_PORTRAIT_PHOTOS),
+            forceOriginalVideo = appPreferences.get(SLIDER_FORCE_ORIGINAL_VIDEO),
+            loadEditedPhoto = appPreferences.get(SLIDER_LOAD_EDITED_PHOTO),
+            hostName = appPreferences.hostName,
+            apiKey = appPreferences.get(API_KEY),
+        )
 
         // Find the index of the requested start asset within the full list.
         val rawStartIndex = startAssetId?.let { id ->
@@ -54,7 +67,8 @@ class HomeSliderLauncher(
         // rawStartIndex instead of mapping all 10,000+ items at once.
         val (initialSlice, startInSlice, initialNextOffset) = if (assets.size > INITIAL_SLIDER_BATCH_SIZE) {
             val startIndex = (rawStartIndex - PREVIOUS_ITEMS_PREFETCH).coerceAtLeast(0)
-            val endIndex = (startIndex + INITIAL_SLIDER_BATCH_SIZE).coerceAtMost(assets.size)
+            val rawEnd = (startIndex + INITIAL_SLIDER_BATCH_SIZE).coerceAtMost(assets.size)
+            val endIndex = alignChunkEndForPortraits(assets, startIndex, rawEnd, options.mergePortrait)
             val slice = assets.subList(startIndex, endIndex)
             val offsetInSlice = rawStartIndex - startIndex
             Triple(slice, offsetInSlice, endIndex)
@@ -65,10 +79,11 @@ class HomeSliderLauncher(
         // Map only the initial slice to SliderItemViewHolders for instant opening.
         val sliderItems = initialSlice.toSliderItems(
             keepOrder = true,
-            mergePortrait = mergePortrait,
-            forceOriginalVideo = forceOriginalVideo,
-            loadEditedPhoto = loadEditedPhoto,
-            hostName = hostName,
+            mergePortrait = options.mergePortrait,
+            forceOriginalVideo = options.forceOriginalVideo,
+            loadEditedPhoto = options.loadEditedPhoto,
+            hostName = options.hostName,
+            apiKey = options.apiKey,
         )
 
         // Calculate the starting position within the mapped initial slice.
@@ -87,10 +102,7 @@ class HomeSliderLauncher(
                 assets = assets,
                 initialOffset = initialNextOffset,
                 loadMoreAssets = loadMoreAssets,
-                mergePortrait = mergePortrait,
-                forceOriginalVideo = forceOriginalVideo,
-                loadEditedPhoto = loadEditedPhoto,
-                hostName = hostName,
+                options = options,
             ),
             onAssetSelected = { item -> item.ids().firstOrNull()?.let(onAssetSelected) },
         )
@@ -108,10 +120,7 @@ class HomeSliderLauncher(
         assets: List<Asset>,
         initialOffset: Int,
         loadMoreAssets: (suspend () -> Pair<List<Asset>, Boolean>)?,
-        mergePortrait: Boolean,
-        forceOriginalVideo: Boolean,
-        loadEditedPhoto: Boolean,
-        hostName: String,
+        options: SliderMappingOptions,
     ): LoadMore? {
         var currentOffset = initialOffset
         val hasInMemory = currentOffset < assets.size
@@ -120,15 +129,17 @@ class HomeSliderLauncher(
         return suspend {
             if (currentOffset < assets.size) {
                 // Fetch next chunk from remaining in-memory assets.
-                val end = (currentOffset + INITIAL_SLIDER_BATCH_SIZE).coerceAtMost(assets.size)
+                val rawEnd = (currentOffset + INITIAL_SLIDER_BATCH_SIZE).coerceAtMost(assets.size)
+                val end = alignChunkEndForPortraits(assets, currentOffset, rawEnd, options.mergePortrait)
                 val chunk = assets.subList(currentOffset, end)
                 currentOffset = end
                 val chunkItems = chunk.toSliderItems(
                     keepOrder = true,
-                    mergePortrait = mergePortrait,
-                    forceOriginalVideo = forceOriginalVideo,
-                    loadEditedPhoto = loadEditedPhoto,
-                    hostName = hostName,
+                    mergePortrait = options.mergePortrait,
+                    forceOriginalVideo = options.forceOriginalVideo,
+                    loadEditedPhoto = options.loadEditedPhoto,
+                    hostName = options.hostName,
+                    apiKey = options.apiKey,
                 )
                 val canMore = currentOffset < assets.size || (loadMoreAssets != null)
                 LoadMoreResult(chunkItems, canMore)
@@ -137,10 +148,11 @@ class HomeSliderLauncher(
                 val (moreAssets, hasMore) = loadMoreAssets()
                 val chunkItems = moreAssets.toSliderItems(
                     keepOrder = true,
-                    mergePortrait = mergePortrait,
-                    forceOriginalVideo = forceOriginalVideo,
-                    loadEditedPhoto = loadEditedPhoto,
-                    hostName = hostName,
+                    mergePortrait = options.mergePortrait,
+                    forceOriginalVideo = options.forceOriginalVideo,
+                    loadEditedPhoto = options.loadEditedPhoto,
+                    hostName = options.hostName,
+                    apiKey = options.apiKey,
                 )
                 LoadMoreResult(chunkItems, hasMore)
             } else {
@@ -148,4 +160,20 @@ class HomeSliderLauncher(
             }
         }
     }
+}
+
+private fun alignChunkEndForPortraits(
+    assets: List<Asset>,
+    start: Int,
+    rawEnd: Int,
+    mergePortrait: Boolean,
+): Int {
+    if (!mergePortrait || rawEnd >= assets.size || !assets[rawEnd].isPortraitImage()) return rawEnd
+    var trailingPortraits = 0
+    var index = rawEnd - 1
+    while (index >= start && assets[index].isPortraitImage()) {
+        trailingPortraits++
+        index--
+    }
+    return if (trailingPortraits % 2 == 1) rawEnd + 1 else rawEnd
 }

@@ -263,4 +263,42 @@ class FoldersViewModelTest {
         assertThat(folder13After.photoCount).isEqualTo(3)
         assertThat(folder13After.subfolderCount).isEqualTo(2)
     }
+
+    @Test
+    fun sliderLoadMoreStreamsRemainingDescendantFoldersPastPreviewCap() = runTest {
+        val childPaths = (1..15).map { "/root/sub-$it" }
+        val assetsByFolder = buildMap<String, List<Asset>> {
+            put("/root", emptyList())
+            childPaths.forEachIndexed { index, path ->
+                put(path, (1..40).map { asset("f$index-$it") })
+            }
+        }
+        val repository = FakeFoldersRepository(
+            paths = Either.Right(childPaths),
+            assets = assetsByFolder,
+        )
+        val viewModel = FoldersViewModel(repository, preferences())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        viewModel.onAction(FoldersAction.OpenFolder("/root"))
+        viewModel.onAction(FoldersAction.ToggleIncludeSubfolders)
+        advanceUntilIdle()
+
+        val initialAssets = viewModel.assetsForSlider()
+        assertThat(initialAssets).hasSize(240)
+
+        val loadMore = viewModel.sliderLoadMore()
+        assertThat(loadMore).isNotNull()
+
+        val collected = initialAssets.map { it.id }.toMutableList()
+        var hasMore = true
+        while (hasMore) {
+            val (nextAssets, more) = loadMore!!()
+            collected += nextAssets.map { it.id }
+            hasMore = more
+        }
+
+        assertThat(collected).hasSize(600)
+        assertThat(collected.distinct()).hasSize(600)
+    }
 }

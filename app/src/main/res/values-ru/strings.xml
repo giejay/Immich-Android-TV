@@ -312,4 +312,10 @@
     <string name="meta_data_padding_dialog_title">Отступ сверху и снизу элемента</string>
     <string name="meta_data_delete_desc">Удалить элемент</string>
     <string name="meta_data_save_desc">Сохранить элемент</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d подпапка</item>
+        <item quantity="few">%d подпапки</item>
+        <item quantity="many">%d подпапок</item>
+        <item quantity="other">%d подпапок</item>
+    </plurals>
 </resources>

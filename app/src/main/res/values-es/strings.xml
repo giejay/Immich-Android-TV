@@ -321,4 +321,8 @@
     <string name="favorite_removed">Quitado de favoritos</string>
     <string name="favorite_add_failed">No se ha podido añadir a favoritos</string>
     <string name="favorite_remove_failed">No se ha podido quitar de favoritos</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d subcarpeta</item>
+        <item quantity="other">%d subcarpetas</item>
+    </plurals>
 </resources>

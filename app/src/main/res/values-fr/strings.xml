@@ -310,4 +310,8 @@
     <string name="meta_data_padding_dialog_title">Marge au-dessus et au-dessous de l’élément</string>
     <string name="meta_data_delete_desc">Supprimer l’élément</string>
     <string name="meta_data_save_desc">Enregistrer l’élément</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d sous-dossier</item>
+        <item quantity="other">%d sous-dossiers</item>
+    </plurals>
 </resources>

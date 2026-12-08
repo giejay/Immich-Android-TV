@@ -65,8 +65,6 @@ data class HomeSectionState(
     val backdropUrl: String? = null,
     /** Small accent badge, e.g. Recent's "+12 this week". */
     val badgeCount: Int? = null,
-    /** Shared albums, shown as "<N> shared with you" on the Albums tile. */
-    val sharedCount: Int = 0,
     /** Whether the screen saver tile's switch is on. */
     val enabled: Boolean = true,
 )

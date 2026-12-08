@@ -1,12 +1,16 @@
 package nl.giejay.android.tv.immich.home
 
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.AssetExifInfo
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
 import org.junit.After
 import org.junit.Before
@@ -24,28 +28,42 @@ class HomeSliderLauncherTest {
 
     @Before
     fun setUp() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val mode = android.content.Context.MODE_PRIVATE
-        context.getSharedPreferences("${context.packageName}_preferences", mode).edit().clear().commit()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         PreferenceManager.init(context)
         sliderViewModel = MediaSliderViewModel()
-        preferences = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        preferences = FakeAppPreferences(
+            mapOf(
+                HOST_NAME.key() to "https://photos.example.com",
+                API_KEY.key() to "secret-api-key",
+            ),
+        )
         launcher = HomeSliderLauncher(sliderViewModel, preferences)
     }
 
     @After
     fun tearDown() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val mode = android.content.Context.MODE_PRIVATE
-        context.getSharedPreferences("${context.packageName}_preferences", mode).edit().clear().commit()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         PreferenceManager.init(context)
     }
 
-    private fun testAsset(id: String): Asset = Asset(
+    private fun testAsset(
+        id: String,
+        type: String = "IMAGE",
+        orientation: Int? = null,
+    ): Asset = Asset(
         id = id,
-        type = "IMAGE",
+        type = type,
         fileCreatedAt = Date(1_000),
         deviceAssetId = "$id.jpg",
+        exifInfo = orientation?.let { AssetExifInfo(orientation = it) },
     )
 
     @Test
@@ -59,6 +77,17 @@ class HomeSliderLauncherTest {
         val config = sliderViewModel.configuration!!
         assertThat(config.items).hasSize(10)
         assertThat(config.loadMore).isNull()
+    }
+
+    @Test
+    fun launchVideoUsesApiKeyFromAppPreferences() {
+        val assets = listOf(testAsset("vid-1", type = "VIDEO"))
+
+        launcher.launch(assets = assets, navigate = {})
+
+        val item = sliderViewModel.configuration!!.items.single().mainItem
+        assertThat(item.url)
+            .isEqualTo("https://photos.example.com/api/assets/vid-1/video/playback?apiKey=secret-api-key")
     }
 
     @Test
@@ -86,6 +115,28 @@ class HomeSliderLauncherTest {
         val secondMore = loadMore()
         assertThat(secondMore.canLoadMore).isFalse()
         assertThat(secondMore.items).hasSize(50)
+    }
+
+    @Test
+    fun windowedPagingAlignsPortraitPairsAcrossChunkBoundary() = runTest {
+        preferences.save(SLIDER_MERGE_PORTRAIT_PHOTOS, true)
+        val assets = (1..120).map { index ->
+            // Indices 99 (a-100) and 100 (a-101) are adjacent portraits spanning the 100-item boundary.
+            val orientation = if (index == 100 || index == 101) 6 else 1
+            testAsset("a-$index", orientation = orientation)
+        }
+
+        launcher.launch(assets = assets, startAssetId = "a-1", navigate = {})
+
+        val config = sliderViewModel.configuration!!
+        assertThat(config.items).hasSize(100)
+        val lastInitial = config.items.last()
+        assertThat(lastInitial.ids()).containsExactly("a-100", "a-101").inOrder()
+
+        val nextChunk = config.loadMore!!()
+        assertThat(nextChunk.items.first().ids()).containsExactly("a-102")
+        assertThat(nextChunk.items).hasSize(19)
+        assertThat(nextChunk.canLoadMore).isFalse()
     }
 
     @Test

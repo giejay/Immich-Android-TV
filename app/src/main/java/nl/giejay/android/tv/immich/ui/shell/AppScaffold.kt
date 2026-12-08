@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -150,15 +151,12 @@ private fun NavRail(
     val selectedPrimaryIndex = primary.indexOfFirst { it.id == selectedId }
     var hasFocus by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedPrimaryIndex) {
+    LaunchedEffect(selectedId, selectedPrimaryIndex) {
         if (selectedPrimaryIndex >= 0 &&
             listState.layoutInfo.visibleItemsInfo.none { it.index == selectedPrimaryIndex }
         ) {
             listState.scrollToItem(selectedPrimaryIndex)
         }
-    }
-
-    LaunchedEffect(selectedId) {
         if (hasFocus) {
             withFrameNanos { }
             itemRequesters[selectedId]?.let { runCatching { it.requestFocus() } }
@@ -203,7 +201,7 @@ private fun NavRail(
 
 @Composable
 private fun NavRailList(
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    listState: LazyListState,
     primary: List<NavDestination>,
     selectedId: String,
     itemRequesters: MutableMap<String, FocusRequester>,
@@ -264,15 +262,12 @@ private fun TopNavBar(
     val selectedIndex = destinations.indexOfFirst { it.id == selectedId }
     var hasFocus by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedIndex) {
+    LaunchedEffect(selectedId, selectedIndex) {
         if (selectedIndex >= 0 &&
             listState.layoutInfo.visibleItemsInfo.none { it.index == selectedIndex }
         ) {
             listState.scrollToItem(selectedIndex)
         }
-    }
-
-    LaunchedEffect(selectedId) {
         if (hasFocus) {
             withFrameNanos { }
             itemRequesters[selectedId]?.let { runCatching { it.requestFocus() } }

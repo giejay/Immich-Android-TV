@@ -13,13 +13,16 @@ import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.MemoryData
 import nl.giejay.android.tv.immich.api.model.Person
 import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
+import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
@@ -189,5 +192,39 @@ class HomeViewModelTest {
         assertThat(settings.subtitle).isEqualTo("15")
         assertThat(albums.cards.first().thumbnailUrl)
             .isEqualTo("https://photos.example.com/api/assets/asset-1/thumbnail?size=thumbnail&edited=true")
+    }
+
+    @Test
+    fun reactsToScreensaverTypeAndAlbumsPrefChangesForSettingsBackdrop() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val snapshot = sampleSnapshot().copy(
+            albums = listOf(
+                Album(
+                    albumName = "Alps Trip",
+                    id = "album-1",
+                    albumThumbnailAssetId = "asset-1",
+                    updatedAt = Date(0),
+                    assetCount = 12,
+                ),
+                Album(
+                    albumName = "Beach",
+                    id = "album-2",
+                    albumThumbnailAssetId = "album-2-cover",
+                    updatedAt = Date(0),
+                    assetCount = 5,
+                ),
+            ),
+        )
+        val repo = FakeHomeRepository(Either.Right(snapshot))
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        prefs.save(SCREENSAVER_TYPE, ScreenSaverType.ALBUMS)
+        prefs.save(SCREENSAVER_ALBUMS, setOf("album-2"))
+
+        val settings = viewModel.uiState.value.sections.first { it.sectionId == HomeSection.SETTINGS.name }
+        assertThat(settings.backdropUrl)
+            .isEqualTo("https://photos.example.com/api/assets/album-2-cover/thumbnail?size=thumbnail&edited=false")
     }
 }

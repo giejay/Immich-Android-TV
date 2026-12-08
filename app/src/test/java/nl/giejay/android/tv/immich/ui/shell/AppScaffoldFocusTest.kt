@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
 import nl.giejay.android.tv.immich.home.HomeSection
@@ -185,7 +187,7 @@ class AppScaffoldFocusTest {
 
     @Test
     fun pressingBackWhenNavHasFocusNavigatesToHomeAndKeepsFocusOnNavRail() {
-        var selectedNavId = HomeSection.ALBUMS.name
+        val selectedNavId = mutableStateOf(HomeSection.ALBUMS.name)
         lateinit var inputModeManager: InputModeManager
         lateinit var backDispatcher: androidx.activity.OnBackPressedDispatcher
         val contentRequester = FocusRequester()
@@ -197,9 +199,9 @@ class AppScaffoldFocusTest {
             ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
                 AppScaffold(
                     destinations = destinations(),
-                    selectedId = selectedNavId,
+                    selectedId = selectedNavId.value,
                     navPosition = NavPosition.LEFT,
-                    onSelect = { selectedNavId = it },
+                    onSelect = { selectedNavId.value = it },
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         Box(
@@ -232,6 +234,7 @@ class AppScaffoldFocusTest {
             backDispatcher.onBackPressed()
         }
         composeRule.waitForIdle()
+        assertThat(selectedNavId.value).isEqualTo(HOME_OVERVIEW_ID)
         composeRule.onNodeWithTag("nav_item_$HOME_OVERVIEW_ID").assertIsFocused()
     }
 }

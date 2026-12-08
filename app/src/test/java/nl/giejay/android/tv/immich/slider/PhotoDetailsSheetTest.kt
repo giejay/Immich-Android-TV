@@ -66,7 +66,7 @@ class PhotoDetailsSheetTest {
         val openedPeople = mutableListOf<PhotoDetailPerson>()
 
         composeRule.setContent {
-            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.LIME)) {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
                 PhotoDetailsSheet(
                     state = richState(),
                     onResume = { resumed = true },
@@ -100,7 +100,7 @@ class PhotoDetailsSheetTest {
         lateinit var inputModeManager: InputModeManager
         composeRule.setContent {
             inputModeManager = LocalInputModeManager.current
-            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.LIME)) {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
                 PhotoDetailsSheet(
                     state = richState(),
                     onResume = {},

@@ -1,8 +1,10 @@
 package nl.giejay.android.tv.immich.home
 
 import com.google.common.truth.Truth.assertThat
+import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetExifInfo
+import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -19,6 +21,8 @@ class HomeSectionsTest {
             exifInfo = AssetExifInfo(dateTimeOriginal = Date.from(instant)),
         )
     }
+
+    private fun testAsset(id: String): Asset = Asset(id = id, type = "IMAGE")
 
     @Test
     fun seasonalSpanReturnsNullWhenEmpty() {
@@ -66,5 +70,69 @@ class HomeSectionsTest {
         )
 
         assertThat(countWithinLastWeek(assets, today = today)).isEqualTo(2)
+    }
+
+    @Test
+    fun tileBackdropsAvoidReusingRecentAndSeasonalThumbnailsWhenAlternativesExist() {
+        val snapshot = HomeSnapshot(
+            recentAssets = listOf(
+                testAsset("recent-1"),
+                testAsset("recent-2"),
+                testAsset("recent-3"),
+                testAsset("recent-4"),
+            ),
+            randomAssets = listOf(testAsset("random-1")),
+            seasonalAssets = listOf(testAsset("seasonal-1"), testAsset("seasonal-2")),
+            folderPaths = listOf("/photos/2026"),
+        )
+        val sections = buildHomeSections(
+            layout = HomeLayoutDefaults.defaultLayout(),
+            snapshot = snapshot,
+            hostName = "https://photos.example.com",
+            loadEdited = false,
+            screensaver = ScreensaverTileConfig(),
+        )
+
+        val foldersBackdrop = sections.first { it.sectionId == HomeSection.FOLDERS.name }.backdropUrl
+        val settingsBackdrop = sections.first { it.sectionId == HomeSection.SETTINGS.name }.backdropUrl
+
+        assertThat(foldersBackdrop).contains("/api/assets/recent-4/thumbnail")
+        assertThat(settingsBackdrop).contains("/api/assets/seasonal-2/thumbnail")
+    }
+
+    @Test
+    fun settingsBackdropUsesNonBlankScreensaverAlbumCoverWhenInAlbumsMode() {
+        val snapshot = HomeSnapshot(
+            albums = listOf(
+                Album(
+                    id = "alb-blank",
+                    albumName = "Empty",
+                    albumThumbnailAssetId = "",
+                    updatedAt = Date(0),
+                    assetCount = 0,
+                ),
+                Album(
+                    id = "alb-cover",
+                    albumName = "Vacation",
+                    albumThumbnailAssetId = "cov-1",
+                    updatedAt = Date(0),
+                    assetCount = 4,
+                ),
+            ),
+            recentAssets = listOf(testAsset("recent-1")),
+        )
+        val sections = buildHomeSections(
+            layout = HomeLayoutDefaults.defaultLayout(),
+            snapshot = snapshot,
+            hostName = "https://photos.example.com",
+            loadEdited = false,
+            screensaver = ScreensaverTileConfig(
+                type = ScreenSaverType.ALBUMS,
+                albums = setOf("alb-blank", "alb-cover"),
+            ),
+        )
+
+        val settingsBackdrop = sections.first { it.sectionId == HomeSection.SETTINGS.name }.backdropUrl
+        assertThat(settingsBackdrop).contains("/api/assets/cov-1/thumbnail")
     }
 }

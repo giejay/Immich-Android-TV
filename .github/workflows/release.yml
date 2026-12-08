@@ -38,8 +38,12 @@ on:
       prerelease:
         description: 'Mark GitHub Release as a pre-release'
         required: false
-        type: boolean
-        default: true
+        type: choice
+        default: 'auto'
+        options:
+          - auto
+          - 'true'
+          - 'false'
 
 jobs:
   release:
@@ -173,13 +177,13 @@ jobs:
           fi
 
           EXTRA_FLAGS=()
-          if [ "$PRERELEASE_INPUT" = "true" ] || { [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -z "$PRERELEASE_INPUT" ] && [ "$PLAY_TRACK" != "production" ]; }; then
+          if [ "$PRERELEASE_INPUT" = "true" ] || { [ "$PRERELEASE_INPUT" != "false" ] && [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$PLAY_TRACK" != "production" ]; }; then
             EXTRA_FLAGS+=(--prerelease)
           fi
 
           gh release create "$TAG_NAME" \
             --title "Immich TV $VERSION_NAME" \
-            --notes "$NOTES" \
+            --notes "$SIGNING_NOTE" \
             --target "$GITHUB_SHA" \
             --generate-notes \
             "${EXTRA_FLAGS[@]}" \

@@ -146,7 +146,11 @@ class HomeFragment : Fragment() {
             }
             HomeSection.PARTNERS.name -> PartnersRoute()
             HomeSection.FOLDERS.name -> FoldersRoute(foldersViewModel) { startAssetId ->
-                launchSlider(foldersViewModel.assetsForSlider(), startAssetId)
+                launchSlider(
+                    assets = foldersViewModel.assetsForSlider(),
+                    startAssetId = startAssetId,
+                    loadMoreAssets = foldersViewModel.sliderLoadMore(),
+                )
             }
             HomeSection.TIMELINE.name -> TimelineSection()
             // Keyed on the source: one feed's grid state, focus memory and page requesters must not
@@ -275,11 +279,13 @@ class HomeFragment : Fragment() {
         assets: List<Asset>,
         startAssetId: String? = null,
         timelineView: Boolean = false,
+        loadMoreAssets: (suspend () -> Pair<List<Asset>, Boolean>)? = null,
     ) {
         sliderLauncher.launch(
             assets = assets,
             startAssetId = startAssetId,
             timelineView = timelineView,
+            loadMoreAssets = loadMoreAssets,
             navigate = { findNavController().navigate(HomeFragmentDirections.actionToPhotoSlider(timelineView)) },
         )
     }

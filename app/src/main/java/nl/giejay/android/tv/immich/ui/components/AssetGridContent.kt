@@ -1,7 +1,6 @@
 package nl.giejay.android.tv.immich.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +14,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -57,7 +53,6 @@ fun AssetGridContent(
     val spacing = ImmichTheme.spacing
     val gridState = rememberLazyGridState()
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
-    var isFirstItemFocused by remember { mutableStateOf(false) }
 
     val effectiveFirstRequester = firstItemRequester
         ?: requesters[dayGroups.firstOrNull()?.items?.firstOrNull()?.id]
@@ -87,7 +82,6 @@ fun AssetGridContent(
         dayGroups = dayGroups,
         requesters = requesters,
         onClickAsset = onClickAsset,
-        onFirstItemFocused = { isFirstItemFocused = it },
     )
 }
 
@@ -107,7 +101,6 @@ private fun AssetGridBody(
     dayGroups: List<AssetDayGroup>,
     requesters: MutableMap<String, FocusRequester>,
     onClickAsset: (String) -> Unit,
-    onFirstItemFocused: (Boolean) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
@@ -122,9 +115,7 @@ private fun AssetGridBody(
     ) {
         if (headerContent != null) {
             item(key = "grid_header", span = { GridItemSpan(maxLineSpan) }) {
-                Box(modifier = Modifier.onFirstItemFocusChanged(onFirstItemFocused)) {
-                    headerContent()
-                }
+                headerContent()
             }
         }
         dayGroups.forEach { group ->
@@ -135,19 +126,11 @@ private fun AssetGridBody(
             }
             items(group.items, key = { it.id }) { item ->
                 val requester = requesters.getOrPut(item.id) { FocusRequester() }
-                val isFirstTile = headerContent == null &&
-                    item.id == dayGroups.firstOrNull()?.items?.firstOrNull()?.id
-                val firstModifier = if (isFirstTile) {
-                    Modifier.onFirstItemFocusChanged(onFirstItemFocused)
-                } else {
-                    Modifier
-                }
                 AssetThumbnailTile(
                     item = item,
                     onClick = { onClickAsset(item.id) },
                     modifier = Modifier
                         .focusRequester(requester)
-                        .then(firstModifier)
                         .testTag("asset_tile_${item.id}"),
                 )
             }
