@@ -33,7 +33,8 @@ private const val MILLIS_PER_SECOND = 1_000L
 
 /**
  * Floating glass Bento slideshow controls bar + slim bottom slide progress bar (ADR 0002).
- * Shown on D-pad Center / Enter / Down in interactive playback; never mounted on the screensaver.
+ * Shown on D-pad Center / Enter / Down in interactive playback, or toggled with Up / Down
+ * during the screensaver while Center / Enter remains free to exit.
  */
 @Suppress("TooManyFunctions")
 class ControlsOverlayPlugin(
@@ -51,18 +52,19 @@ class ControlsOverlayPlugin(
     private var isSeeking: Boolean = false
     private var consumedBackDown: Boolean = false
 
-    private val handler = Handler(Looper.getMainLooper())
+    private var handler: Handler? = null
     private val autoHideRunnable = Runnable { hideControls() }
     private val videoPollRunnable = object : Runnable {
         override fun run() {
             updateVideoProgress()
             if (views?.rootContainer?.visibility == View.VISIBLE) {
-                handler.postDelayed(this, VIDEO_PROGRESS_POLL_MS)
+                handler?.postDelayed(this, VIDEO_PROGRESS_POLL_MS)
             }
         }
     }
 
     override fun attachView(rootView: ConstraintLayout) {
+        handler = Handler(Looper.getMainLooper())
         rootParent = rootView
         val context = rootView.context
         val built = ControlsPillFactory.build(context, SliderStyle(), onInteraction = ::rescheduleAutoHide)
@@ -182,10 +184,20 @@ class ControlsOverlayPlugin(
             hideControls()
             SliderKeyEventResult.HANDLED_CONSUME
         }
-        KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_MENU -> {
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+            if (shouldHideOnVerticalKey(isUp = event.keyCode == KeyEvent.KEYCODE_DPAD_UP)) {
+                hideControls()
+                SliderKeyEventResult.HANDLED_CONSUME
+            } else {
+                SliderKeyEventResult.DISPATCH_TO_SUPER
+            }
+        }
+        KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_MENU -> if (callbacks.allowDetails) {
             hideControls()
             callbacks.onOpenDetails()
             SliderKeyEventResult.HANDLED_CONSUME
+        } else {
+            SliderKeyEventResult.UNHANDLED
         }
         else -> SliderKeyEventResult.DISPATCH_TO_SUPER
     }
@@ -193,16 +205,38 @@ class ControlsOverlayPlugin(
     private fun handleKeyWhenHidden(event: KeyEvent): SliderKeyEventResult = when (event.keyCode) {
         KeyEvent.KEYCODE_DPAD_CENTER,
         KeyEvent.KEYCODE_ENTER,
-        KeyEvent.KEYCODE_DPAD_DOWN,
-        -> {
+        -> if (callbacks.openOnCenterKey) {
+            showControls()
+            SliderKeyEventResult.HANDLED_CONSUME
+        } else {
+            SliderKeyEventResult.UNHANDLED
+        }
+        KeyEvent.KEYCODE_DPAD_DOWN -> {
             showControls()
             SliderKeyEventResult.HANDLED_CONSUME
         }
-        KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_MENU -> {
+        KeyEvent.KEYCODE_DPAD_UP -> if (callbacks.toggleOnUpDown) {
+            showControls()
+            SliderKeyEventResult.HANDLED_CONSUME
+        } else {
+            SliderKeyEventResult.UNHANDLED
+        }
+        KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_MENU -> if (callbacks.allowDetails) {
             callbacks.onOpenDetails()
             SliderKeyEventResult.HANDLED_CONSUME
+        } else {
+            SliderKeyEventResult.UNHANDLED
         }
         else -> SliderKeyEventResult.UNHANDLED
+    }
+
+    private fun shouldHideOnVerticalKey(isUp: Boolean): Boolean = when {
+        !callbacks.toggleOnUpDown -> false
+        !isVideoItem -> true
+        else -> {
+            val seekBarFocused = views?.seekBar?.hasFocus() == true
+            if (isUp) seekBarFocused else !seekBarFocused
+        }
     }
 
     fun showControls() {
@@ -315,7 +349,9 @@ class ControlsOverlayPlugin(
         val hasExternal = isVideoItem && !item?.url.isNullOrBlank()
         v.externalPlayerButton.visibility = if (hasExternal) View.VISIBLE else View.GONE
         v.videoProgressRow.visibility = if (isVideoItem) View.VISIBLE else View.GONE
+        v.detailsButton.visibility = if (callbacks.allowDetails) View.VISIBLE else View.GONE
         v.favoriteButton.visibility = if (callbacks.allowFavorite && !hasSecondary) View.VISIBLE else View.GONE
+        v.overlayButton.visibility = if (callbacks.allowOverlayEditor) View.VISIBLE else View.GONE
         syncPlayPauseIcon()
         syncFavoriteIcon(item?.mainItem?.isFavorite == true)
         wireFocusOrder(v, isVideoItem)
@@ -443,21 +479,21 @@ class ControlsOverlayPlugin(
         }
         val timeout = currentConfig?.playback?.autoHideControlsMs ?: return
         if (views?.rootContainer?.visibility == View.VISIBLE && isPlaying && timeout > 0L) {
-            handler.postDelayed(autoHideRunnable, timeout)
+            handler?.postDelayed(autoHideRunnable, timeout)
         }
     }
 
     private fun cancelAutoHide() {
-        handler.removeCallbacks(autoHideRunnable)
+        handler?.removeCallbacks(autoHideRunnable)
     }
 
     private fun startVideoPolling() {
-        handler.removeCallbacks(videoPollRunnable)
-        handler.post(videoPollRunnable)
+        handler?.removeCallbacks(videoPollRunnable)
+        handler?.post(videoPollRunnable)
     }
 
     private fun stopVideoPolling() {
-        handler.removeCallbacks(videoPollRunnable)
+        handler?.removeCallbacks(videoPollRunnable)
     }
 
     private fun cleanup() {
@@ -467,6 +503,7 @@ class ControlsOverlayPlugin(
             (built.rootContainer.parent as? ViewGroup)?.removeView(built.rootContainer)
             (built.progressTrack.parent as? ViewGroup)?.removeView(built.progressTrack)
         }
+        handler = null
         views = null
         rootParent = null
         currentController = null

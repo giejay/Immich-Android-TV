@@ -244,6 +244,8 @@ class PeopleScreenTest {
         }
 
         composeRule.onNodeWithText("Select people · 1 selected").assertIsDisplayed()
+        composeRule.onNodeWithTag("person_selected_badge_p1").assertIsDisplayed()
+        composeRule.onNodeWithTag("person_selected_badge_p2").assertDoesNotExist()
         composeRule.onNodeWithTag("person_avatar_p2").performClick()
 
         assertThat(actions).containsExactly(PeopleAction.ToggleSelection("p2"))

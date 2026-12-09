@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.slider
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
@@ -31,6 +32,8 @@ import nl.giejay.mediaslider.config.PlaybackConfig
 import nl.giejay.mediaslider.config.SliderTransition
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
+import nl.giejay.mediaslider.plugin.ControlsOverlayCallbacks
+import nl.giejay.mediaslider.plugin.ControlsOverlayPlugin
 import nl.giejay.mediaslider.util.LoadMore
 
 /** Single construction site for in-app viewer [MediaSliderConfiguration] instances. */
@@ -70,6 +73,20 @@ fun buildScreensaverSliderConfig(
     favoriteService: FavoriteService,
 ): MediaSliderConfiguration {
     val enabledPlugins = PreferenceManager.createEnabledSliderPlugins(scope, favoriteService)
+    val controlsPlugin = ControlsOverlayPlugin(
+        ControlsOverlayCallbacks(
+            allowFavorite = true,
+            allowDetails = false,
+            allowOverlayEditor = false,
+            showProgressBar = false,
+            openOnCenterKey = false,
+            toggleOnUpDown = true,
+            onIntervalChanged = { seconds -> PreferenceManager.save(SCREENSAVER_INTERVAL, seconds) },
+            onToggleFavorite = { assetId, newFav ->
+                scope.launch { favoriteService.toggleFavorite(assetId, newFav) }
+            },
+        ),
+    )
     return MediaSliderConfiguration(
         playback = PlaybackConfig(
             startPosition = 0,
@@ -87,9 +104,9 @@ fun buildScreensaverSliderConfig(
         loadMore = loadMore,
         overlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.SCREENSAVER),
         sliderStyle = activeSliderStyle(),
-        controllerPlugins = enabledPlugins.controllerPlugins,
-        viewPlugins = enabledPlugins.viewPlugins,
-        keyEventPlugins = enabledPlugins.keyEventPlugins,
+        controllerPlugins = listOf(controlsPlugin) + enabledPlugins.controllerPlugins,
+        viewPlugins = listOf(controlsPlugin) + enabledPlugins.viewPlugins,
+        keyEventPlugins = listOf(controlsPlugin) + enabledPlugins.keyEventPlugins,
     )
 }
 

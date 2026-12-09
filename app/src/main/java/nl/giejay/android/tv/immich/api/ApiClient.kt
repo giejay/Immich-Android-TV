@@ -82,8 +82,14 @@ internal fun buildListAssetsSearchRequest(
     // "timeline" reproduces pre-v3 default for normal browsing; album-scoped search
     // omits it so archived-in-album assets keep showing (VIS-02)
     visibility = if (albumIds.isEmpty()) "timeline" else null,
-    isFavorite = isFavorite
+    isFavorite = resolveIsFavorite(isFavorite)
 )
+
+// Immich's /search/metadata and /search/random treat `"isFavorite": false` as "non-favorites only",
+// actively excluding favorited assets; omitting the field returns both favorites and non-favorites.
+internal fun resolveIsFavorite(favoritesOnly: Boolean): Boolean? {
+    return if (favoritesOnly) true else null
+}
 
 // internal so app/src/test can call it directly without instantiating ApiClient/Retrofit.
 // Server default for withPartners is false/omitted, so only send true when the user opted in -
@@ -178,7 +184,7 @@ class ApiClient(private val config: ApiClientConfig) {
                     size = size,
                     albumIds = listOf(albumId),
                     type = if (contentType == ContentType.ALL) null else contentType.toString(),
-                    isFavorite = isFavorite
+                    isFavorite = resolveIsFavorite(isFavorite)
                 ))
             }
 

@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -37,7 +39,10 @@ import java.text.NumberFormat
 
 private const val CARD_ASPECT_RATIO = 1.5f
 private const val AVATAR_SIZE_DP = 110
-private const val SELECTED_BADGE_SIZE_DP = 22
+private const val SELECTED_BADGE_SIZE_DP = 26
+private const val SELECTED_BADGE_ICON_DP = 14
+private const val SELECTED_BADGE_BORDER_DP = 2
+private const val SELECTED_BADGE_INSET_DP = 4
 private const val CARD_SCRIM_ALPHA = 0.82f
 private const val NAV_ICON_SIZE_DP = 19
 private const val NAV_ACTIVE_ALPHA = 0.14f
@@ -110,33 +115,24 @@ object DefaultThemeComponents : ThemeComponents {
         // The caller's modifier (test tag, focus requester) goes on the circle itself, which is the
         // focusable node; the name and photo count sit outside it.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = modifier
-                    .size(AVATAR_SIZE_DP.dp)
-                    .tvSelectable(
-                        shape = CircleShape,
-                        selected = model.selected,
-                        bordered = false,
-                        onFocusChanged = { if (it) onFocus() },
-                        onClick = onClick,
-                    ),
-            ) {
-                PersonAvatarImage(model)
-                if (!model.selected && !model.badge.isNullOrBlank()) {
-                    Text(
-                        text = model.badge,
-                        style = ImmichTheme.typography.caption,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(spacing.xxs)
-                            .clip(ImmichTheme.shapes.pill)
-                            .background(colors.scrim)
-                            .padding(horizontal = spacing.xs, vertical = spacing.xxs),
-                    )
+            Box(modifier = Modifier.size(AVATAR_SIZE_DP.dp)) {
+                Box(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .tvSelectable(
+                            shape = CircleShape,
+                            selected = model.selected,
+                            bordered = false,
+                            onFocusChanged = { if (it) onFocus() },
+                            onClick = onClick,
+                        ),
+                ) {
+                    PersonAvatarImage(model)
                 }
+                PersonAvatarBadgeOverlay(
+                    model = model,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
             }
             Spacer(modifier = Modifier.height(spacing.xs))
             Text(
@@ -199,34 +195,64 @@ object DefaultThemeComponents : ThemeComponents {
 @Composable
 private fun PersonAvatarImage(model: PersonModel) {
     val colors = ImmichTheme.colors
-    Box(modifier = Modifier.size(AVATAR_SIZE_DP.dp)) {
-        ImmichAsyncImage(
-            url = model.thumbnailUrl,
-            contentDescription = model.name,
-            fallbackLabel = model.name,
-            // The card behind a selected avatar is already surfaceVariant, so the fallback has to
-            // contrast with it or the monogram circle disappears.
-            fallbackColor = if (model.selected) colors.surface else colors.surfaceVariant,
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape),
+    ImmichAsyncImage(
+        url = model.thumbnailUrl,
+        contentDescription = model.name,
+        fallbackLabel = model.name,
+        // The card behind a selected avatar is already surfaceVariant, so the fallback has to
+        // contrast with it or the monogram circle disappears.
+        fallbackColor = if (model.selected) colors.surface else colors.surfaceVariant,
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(CircleShape),
+    )
+}
+
+@Composable
+private fun PersonAvatarBadgeOverlay(
+    model: PersonModel,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+    when {
+        model.selected -> PersonSelectedBadge(
+            modifier = modifier
+                .padding(SELECTED_BADGE_INSET_DP.dp)
+                .testTag("person_selected_badge_${model.id}"),
         )
-        if (model.selected) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(SELECTED_BADGE_SIZE_DP.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "✓",
-                    style = ImmichTheme.typography.caption,
-                    color = colors.onAccent,
-                )
-            }
-        }
+        !model.badge.isNullOrBlank() -> Text(
+            text = model.badge,
+            style = ImmichTheme.typography.caption,
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier
+                .padding(spacing.xxs)
+                .clip(ImmichTheme.shapes.pill)
+                .background(colors.scrim)
+                .padding(horizontal = spacing.xs, vertical = spacing.xxs),
+        )
+    }
+}
+
+@Composable
+private fun PersonSelectedBadge(modifier: Modifier = Modifier) {
+    val colors = ImmichTheme.colors
+    Box(
+        modifier = modifier
+            .size(SELECTED_BADGE_SIZE_DP.dp)
+            .clip(CircleShape)
+            .background(colors.accent)
+            .border(SELECTED_BADGE_BORDER_DP.dp, colors.background, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_bento_check),
+            contentDescription = null,
+            tint = colors.onAccent,
+            modifier = Modifier.size(SELECTED_BADGE_ICON_DP.dp),
+        )
     }
 }
 

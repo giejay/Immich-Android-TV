@@ -3,7 +3,11 @@ package nl.giejay.mediaslider.plugin
 /** Callbacks connecting [ControlsOverlayPlugin] actions to app-level navigation and persistence. */
 data class ControlsOverlayCallbacks(
     val allowFavorite: Boolean = true,
+    val allowDetails: Boolean = true,
+    val allowOverlayEditor: Boolean = true,
     val showProgressBar: Boolean = true,
+    val openOnCenterKey: Boolean = true,
+    val toggleOnUpDown: Boolean = false,
     val onIntervalChanged: (seconds: Int) -> Unit = {},
     val onOpenDetails: () -> Unit = {},
     val onOpenOverlay: () -> Unit = {},

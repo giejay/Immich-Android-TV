@@ -119,6 +119,7 @@ class ApiClientContractTest {
         val bodyJson = Json.parseToJsonElement(recorded.body.readUtf8()).jsonObject
         assertThat(bodyJson.containsKey("page")).isFalse()
         assertThat(bodyJson.containsKey("order")).isFalse()
+        assertThat(bodyJson.containsKey("isFavorite")).isFalse()
         assertThat(bodyJson["visibility"]?.jsonPrimitive?.content).isEqualTo("timeline")
 
         val assets = result.getOrNull()!!.assets
@@ -272,6 +273,50 @@ class ApiClientContractTest {
 
         assertThat(server.takeRequest().path).isEqualTo("/api/people/person-1/statistics")
         assertThat(count).isEqualTo(1204)
+    }
+
+    @Test
+    fun listAssetsAndListAssetsFromAlbumOmitIsFavoriteWhenFalseAndSendTrueWhenEnabled() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("album_detail.json")))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))
+
+        client.listAssets(
+            page = 1,
+            pageCount = 50,
+            albumIds = listOf("album-1"),
+            contentType = ContentType.ALL,
+            isFavorite = false,
+        )
+        client.listAssets(
+            page = 1,
+            pageCount = 50,
+            albumIds = listOf("album-1"),
+            contentType = ContentType.ALL,
+            isFavorite = true,
+        )
+        client.listAssetsFromAlbum(
+            albumIds = listOf("album-1"),
+            contentType = ContentType.ALL,
+            pageCount = 100,
+            isFavorite = false,
+        )
+
+        val unfilteredListReq = server.takeRequest()
+        val unfilteredListJson = Json.parseToJsonElement(unfilteredListReq.body.readUtf8()).jsonObject
+        assertThat(unfilteredListJson.containsKey("isFavorite")).isFalse()
+
+        val favoritesListReq = server.takeRequest()
+        val favoritesListJson = Json.parseToJsonElement(favoritesListReq.body.readUtf8()).jsonObject
+        assertThat(favoritesListJson["isFavorite"]?.jsonPrimitive?.booleanOrNull).isTrue()
+
+        val albumDetailReq = server.takeRequest()
+        assertThat(albumDetailReq.path).isEqualTo("/api/albums/album-1")
+
+        val unfilteredAlbumReq = server.takeRequest()
+        val unfilteredAlbumJson = Json.parseToJsonElement(unfilteredAlbumReq.body.readUtf8()).jsonObject
+        assertThat(unfilteredAlbumJson.containsKey("isFavorite")).isFalse()
     }
 }
 
