@@ -21,12 +21,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.BentoSwitch
 import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
+
+private const val ROW_SURFACE_ALPHA = 0.65f
+private const val TRAILING_ICON_DP = 14
 
 @Composable
 fun PrefRowItem(
@@ -41,9 +45,9 @@ fun PrefRowItem(
         is PrefRow.Choice -> PrefRowFrame(
             row = row,
             requester = requester,
-            summary = choiceLabel(row.options, row.selectedValue),
             onClick = { callbacks.onToggleChoice(row.key) },
         ) {
+            choiceLabel(row.options, row.selectedValue)?.let { TrailingText(it, emphasized = true) }
             TrailingIcon(if (row.expanded) R.drawable.ic_bento_caret_up else R.drawable.ic_bento_caret_down)
         }
         is PrefRow.Stepper -> PrefStepperRow(row, requester, callbacks.onStep)
@@ -57,7 +61,10 @@ fun PrefRowItem(
             onClick = { callbacks.onRunAction(row.key) },
         )
         is PrefRow.Selection -> PrefRowFrame(row, requester, onClick = { callbacks.onRunAction(row.key) }) {
-            TrailingText(stringResource(R.string.settings_selected_count, row.selectedCount))
+            TrailingText(
+                text = stringResource(R.string.settings_selected_count, row.selectedCount),
+                emphasized = row.selectedCount > 0,
+            )
         }
     }
 }
@@ -79,7 +86,7 @@ fun PrefChoiceOptionRow(
             .padding(start = spacing.lg)
             .fillMaxWidth()
             .focusRequester(requester)
-            .tvSelectable(shape = ImmichTheme.shapes.row, selected = selected, onClick = onClick)
+            .tvSelectable(shape = ImmichTheme.shapes.row, selected = selected, bordered = false, onClick = onClick)
             .background(if (selected) colors.surfaceRaised else colors.surface)
             .padding(horizontal = spacing.md, vertical = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +128,7 @@ private fun PrefStepperRow(
         modifier = Modifier
             .testTag("pref_row_${row.key}")
             .fillMaxWidth()
-            .background(ImmichTheme.colors.surface, ImmichTheme.shapes.card)
+            .background(ImmichTheme.colors.surface.copy(alpha = ROW_SURFACE_ALPHA), ImmichTheme.shapes.row)
             .padding(horizontal = spacing.md, vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -165,8 +172,8 @@ private fun PrefRowFrame(
             .testTag("pref_row_${row.key}")
             .fillMaxWidth()
             .focusRequester(requester)
-            .tvSelectable(shape = ImmichTheme.shapes.card, onClick = onClick)
-            .background(ImmichTheme.colors.surface)
+            .tvSelectable(shape = ImmichTheme.shapes.row, bordered = false, onClick = onClick)
+            .background(ImmichTheme.colors.surface.copy(alpha = ROW_SURFACE_ALPHA))
             .padding(horizontal = spacing.md, vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -182,7 +189,12 @@ private fun RowScope.RowTexts(titleRes: Int, summary: String?, summaryRes: Int) 
     val shownSummary = summary ?: if (summaryRes != 0) stringResource(summaryRes) else null
     Column(modifier = Modifier.weight(1f)) {
         if (titleRes != 0) {
-            Text(text = stringResource(titleRes), style = ImmichTheme.typography.body, color = colors.onSurface)
+            Text(
+                text = stringResource(titleRes),
+                style = ImmichTheme.typography.body,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurface,
+            )
         }
         if (!shownSummary.isNullOrBlank()) {
             Text(text = shownSummary, style = ImmichTheme.typography.caption, color = colors.muted, maxLines = 2)
@@ -191,8 +203,9 @@ private fun RowScope.RowTexts(titleRes: Int, summary: String?, summaryRes: Int) 
 }
 
 @Composable
-private fun TrailingText(text: String) {
-    Text(text = text, style = ImmichTheme.typography.label, color = ImmichTheme.colors.muted)
+private fun TrailingText(text: String, emphasized: Boolean = false) {
+    val color = if (emphasized) ImmichTheme.colors.accent else ImmichTheme.colors.muted
+    Text(text = text, style = ImmichTheme.typography.label, color = color)
 }
 
 /** Vector trailing affordance: typographic arrows baseline-shift differently in every font. */
@@ -202,6 +215,6 @@ private fun TrailingIcon(@DrawableRes iconRes: Int) {
         painter = painterResource(iconRes),
         contentDescription = null,
         tint = ImmichTheme.colors.muted,
-        modifier = Modifier.size(14.dp),
+        modifier = Modifier.size(TRAILING_ICON_DP.dp),
     )
 }

@@ -35,7 +35,7 @@ import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
 
 private const val SWATCH_SIZE_DP = 28
-private const val HOME_MENU_WIDTH_DP = 250
+private const val HOME_MENU_WIDTH_DP = 240
 private val AVAILABLE_THEMES = listOf(ThemeId.BENTO)
 
 @Composable

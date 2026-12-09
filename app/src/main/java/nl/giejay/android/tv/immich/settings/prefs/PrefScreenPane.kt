@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
@@ -17,12 +18,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.settings.PaneFocusRequest
 import nl.giejay.android.tv.immich.settings.choiceOptionKey
 import nl.giejay.android.tv.immich.shared.prefs.PrefScreen
 import nl.giejay.android.tv.immich.ui.components.BackCrumb
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
+
+private const val MAX_PANE_WIDTH_DP = 520
 
 /** One entry of the flattened pane list; [focusKey] is null for headers. */
 private sealed interface PaneItem {
@@ -73,6 +77,7 @@ fun PrefScreenPane(
     }
     Column(
         modifier = modifier
+            .widthIn(max = MAX_PANE_WIDTH_DP.dp)
             .testTag("pref_pane_${screen.key}")
             .focusEntryTarget { focusState.entryTarget(focusKeys) },
     ) {
@@ -119,7 +124,11 @@ private fun PaneItemBody(item: PaneItem, requester: FocusRequester?, callbacks: 
             text = stringResource(item.titleRes).uppercase(),
             style = ImmichTheme.typography.caption,
             color = ImmichTheme.colors.muted,
-            modifier = Modifier.padding(top = ImmichTheme.spacing.sm),
+            modifier = Modifier.padding(
+                start = ImmichTheme.spacing.md,
+                top = ImmichTheme.spacing.sm,
+                bottom = ImmichTheme.spacing.xxs,
+            ),
         )
         is PaneItem.Row -> PrefRowItem(item.row, requireNotNull(requester), callbacks)
         is PaneItem.Option -> PrefChoiceOptionRow(

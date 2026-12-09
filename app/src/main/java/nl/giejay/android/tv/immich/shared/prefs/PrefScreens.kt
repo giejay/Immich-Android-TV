@@ -114,13 +114,13 @@ data object ViewPrefScreen : PrefScreen(
                 ScreenLinkPref(
                     key = "view_ordering",
                     titleRes = R.string.ordering,
-                    summaryRes = R.string.ordering,
+                    summaryRes = R.string.ordering_desc,
                     target = { ViewOrderingPrefScreen },
                 ),
                 ScreenLinkPref(
                     key = "view_slideshow",
                     titleRes = R.string.slideshow,
-                    summaryRes = R.string.slideshow,
+                    summaryRes = R.string.slideshow_desc,
                     target = { ViewSlideshowPrefScreen },
                 ),
                 ScreenLinkPref(

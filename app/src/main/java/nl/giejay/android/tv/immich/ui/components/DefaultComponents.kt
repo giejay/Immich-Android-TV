@@ -39,7 +39,7 @@ private const val CARD_ASPECT_RATIO = 1.5f
 private const val AVATAR_SIZE_DP = 110
 private const val SELECTED_BADGE_SIZE_DP = 22
 private const val CARD_SCRIM_ALPHA = 0.82f
-private const val NAV_ICON_SIZE_DP = 22
+private const val NAV_ICON_SIZE_DP = 19
 private const val NAV_ACTIVE_ALPHA = 0.14f
 
 object DefaultThemeComponents : ThemeComponents {

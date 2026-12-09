@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -295,6 +296,35 @@ class SettingsHubFocusTest {
 
         assertThat(prefs.get(SCREENSAVER_TYPE)).isEqualTo(ScreenSaverType.ALBUMS)
         assertFocused(typeRow)
+    }
+
+    @Test
+    fun viewCategoryShowsPaneHeadingAndPrefRows() {
+        showSettings()
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+
+        composeRule.onNodeWithTag("settings_pane_title").assertIsDisplayed()
+        composeRule.onNodeWithTag("pref_row_view_general").assertIsDisplayed()
+        composeRule.onNodeWithTag("pref_row_view_ordering").assertIsDisplayed()
+        composeRule.onNodeWithTag("pref_row_view_slideshow").assertIsDisplayed()
+        composeRule.onNodeWithTag("pref_row_view_content").assertIsDisplayed()
+    }
+
+    @Test
+    fun appearancePaneFitsAllNavCardsWithinViewport() {
+        showSettings()
+
+        val rootBounds = composeRule.onRoot().getBoundsInRoot()
+        listOf(
+            "appearance_nav_${NavPosition.LEFT.name}",
+            "appearance_nav_${NavPosition.TOP.name}",
+            "appearance_nav_${NavPosition.RIGHT.name}",
+            "appearance_reset_home",
+        ).forEach { tag ->
+            val bounds = composeRule.onNodeWithTag(tag).assertIsDisplayed().getBoundsInRoot()
+            assertThat(bounds.right.value).isAtMost(rootBounds.right.value)
+        }
     }
 
     private fun rowIndexOf(key: String): Int =

@@ -214,7 +214,9 @@
     <string name="general">General</string>
     <string name="general_desc">General settings</string>
     <string name="ordering">Ordering</string>
+    <string name="ordering_desc">Default sort order for albums and photos</string>
     <string name="slideshow">Slideshow</string>
+    <string name="slideshow_desc">Interval, transitions, quality and effects</string>
     <string name="other">Other</string>
     <string name="screensaver_settings">Screensaver Settings</string>
     <string name="debug_settings">Debug Settings</string>

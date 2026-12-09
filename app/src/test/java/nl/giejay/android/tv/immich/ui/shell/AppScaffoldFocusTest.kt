@@ -16,9 +16,12 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
@@ -236,5 +239,40 @@ class AppScaffoldFocusTest {
         composeRule.waitForIdle()
         assertThat(selectedNavId.value).isEqualTo(HOME_OVERVIEW_ID)
         composeRule.onNodeWithTag("nav_item_$HOME_OVERVIEW_ID").assertIsFocused()
+    }
+
+    @Test
+    fun allTenPrimaryDestinationsAndSettingsFitWithoutClippingOn4kViewport() {
+        val fullDestinations = listOf(NavDestination(HOME_OVERVIEW_ID, R.string.home_overview)) +
+            HomeSection.entries
+                .filter { it.isNavDestination }
+                .map { NavDestination(it.name, it.titleRes) }
+
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AppScaffold(
+                    destinations = fullDestinations,
+                    selectedId = HomeSection.SETTINGS.name,
+                    navPosition = NavPosition.LEFT,
+                    onSelect = {},
+                ) {
+                    Box(modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        val rootBounds = composeRule.onRoot().getBoundsInRoot()
+        val homeNode = composeRule.onNodeWithTag("nav_item_$HOME_OVERVIEW_ID").assertIsDisplayed()
+        val partnersNode = composeRule.onNodeWithTag("nav_item_${HomeSection.PARTNERS.name}").assertIsDisplayed()
+        val settingsNode = composeRule.onNodeWithTag("nav_item_${HomeSection.SETTINGS.name}").assertIsDisplayed()
+
+        val homeBounds = homeNode.getBoundsInRoot()
+        val partnersBounds = partnersNode.getBoundsInRoot()
+        val settingsBounds = settingsNode.getBoundsInRoot()
+
+        assertThat(homeBounds.top.value).isAtLeast(0f)
+        assertThat(settingsBounds.bottom.value).isAtMost(rootBounds.bottom.value)
+        assertThat(partnersBounds.bottom.value).isAtMost(settingsBounds.top.value)
     }
 }

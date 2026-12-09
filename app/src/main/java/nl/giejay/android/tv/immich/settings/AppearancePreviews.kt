@@ -30,9 +30,9 @@ import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
 
-private const val THEME_CARD_WIDTH_DP = 116
+private const val THEME_CARD_WIDTH_DP = 102
 private const val THEME_CARD_HEIGHT_DP = 66
-private const val NAV_CARD_WIDTH_DP = 116
+private const val NAV_CARD_WIDTH_DP = 102
 private const val NAV_CARD_HEIGHT_DP = 54
 private const val MINI_RADIUS_DP = 8
 private const val MINI_INNER_RADIUS_DP = 3
