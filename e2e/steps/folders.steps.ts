@@ -16,9 +16,9 @@ const FOLDERS_SCREEN = byTag('folders_screen')
 // Compose test tags are exposed as resource ids, so a match keeps working for any folder path.
 const FIRST_FOLDER_ROW = firstMatch(byTagMatching('folder_row_.*'))
 const FIRST_BREADCRUMB = firstMatch(byTagMatching('folder_crumb_.*'))
-// The row's subtitle is its own TextView: "24 photos · 2 videos", "11 photos" or "Empty · 0 photos".
+// The row's subtitle is its own TextView: "24 photos · 2 videos", "11 photos", "2 subfolders" or "Empty · 0 photos".
 // `[0-9]` rather than `\d`, so the UiSelector literal needs no escaping.
-const FOLDER_ROW_COUNTS = byTextMatching('(?s).*[0-9]+ (photo|video)s?.*')
+const FOLDER_ROW_COUNTS = byTextMatching('(?s).*[0-9]+ (photo|video|subfolder)s?.*')
 const PREVIEW_GRID = byTag('folder_preview_grid')
 const FIRST_PREVIEW_TILE = firstMatch(byTagMatching('folder_preview_tile_.*'))
 const MAX_FOLDER_DEPTH = 8
