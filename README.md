@@ -43,6 +43,7 @@ include:
 | Add places/tags view                                                           | Todo         |
 | Add background media playing info to screensaver                               | Todo         |
 | Casting capabilities                                                           | Out of scope |
+| Search photos and videos by context, file name, description, path, or OCR      | Done         |
 | Searching in and for albums                                                    | Todo         |
 | Dependency injection with Hilt/Dagger                                          | Todo         |
 

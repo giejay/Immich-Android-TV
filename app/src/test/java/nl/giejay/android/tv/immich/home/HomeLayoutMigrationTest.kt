@@ -11,6 +11,7 @@ class HomeLayoutMigrationTest {
     private val englishTitles: (HomeSection) -> String = { section ->
         when (section) {
             HomeSection.MEMORIES -> "Memories"
+            HomeSection.SEARCH -> "Search"
             HomeSection.TIMELINE -> "Timeline"
             HomeSection.ALBUMS -> "Albums"
             HomeSection.PEOPLE -> "People"

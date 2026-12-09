@@ -11,6 +11,7 @@ import nl.giejay.android.tv.immich.api.model.Folder
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.UpdateAssetRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
@@ -129,6 +130,13 @@ class ApiClient(private val config: ApiClientConfig) {
 
     private val service: ApiService = retrofit.create(ApiService::class.java)
 
+
+    suspend fun searchPhotos(request: PhotoSearchRequest): Either<String, SearchResponse> =
+        executeAPICall(200) {
+            if (request.query == null) service.searchPhotoMetadata(request)
+            else service.searchPhotoContext(request)
+        }
+
     private suspend fun search(searchRequest: SearchRequest): Either<String, SearchResponse> {
         return executeAPICall(200) { service.listAssets(searchRequest) }
     }
@@ -144,6 +152,9 @@ class ApiClient(private val config: ApiClientConfig) {
     suspend fun listPeople():Either<String, List<Person>> {
         return executeAPICall(200) { service.listPeople() }.map { response -> response.people.filter { !it.name.isNullOrBlank() } }
     }
+
+    suspend fun searchSuggestions(type: String, country: String? = null, state: String? = null): Either<String, List<String>> =
+        executeAPICall(200) { service.searchSuggestions(type, country, state) }
 
     /** Users who share their library with the signed-in user, sorted by name. */
     suspend fun listPartners(): Either<String, List<Partner>> {
