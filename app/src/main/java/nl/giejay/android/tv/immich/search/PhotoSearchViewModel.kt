@@ -23,6 +23,10 @@ data class PhotoSearchUiState(
     val filters: PhotoSearchFilters = PhotoSearchFilters(),
     val people: List<Person> = emptyList(),
     val peopleError: String? = null,
+    val countries: List<String> = emptyList(),
+    val states: List<String> = emptyList(),
+    val cities: List<String> = emptyList(),
+    val placesError: String? = null,
     val assets: List<Asset> = emptyList(),
     val nextPage: Int? = null,
     val searched: Boolean = false,
@@ -48,6 +52,7 @@ class PhotoSearchViewModel @Inject constructor(
                 { error -> mutableState.update { it.copy(peopleError = error) } },
                 { people -> mutableState.update { it.copy(people = people.sortedBy(Person::name)) } },
             )
+            loadPlaces()
         }
     }
 
@@ -55,17 +60,35 @@ class PhotoSearchViewModel @Inject constructor(
         val previous = state.value.filters
         val updated = updateFilters(previous)
         mutableState.update { it.copy(filters = updated, invalidDate = false) }
-        if (previous.text != updated.text) scheduleSearch(updated.text)
+        if (previous.country != updated.country || previous.state != updated.state) {
+            viewModelScope.launch { loadPlaces(updated.country, updated.state) }
+        }
+        if (previous != updated) {
+            if (previous.hasActiveFilters() && !updated.hasActiveFilters() && updated.text.isBlank()) submit()
+            else scheduleSearch(updated)
+        }
     }
 
-    private fun scheduleSearch(text: String) {
+    private fun scheduleSearch(filters: PhotoSearchFilters) {
         pendingSearch?.cancel()
-        if (text.isBlank()) return
+        if (filters.text.isBlank() && !filters.hasActiveFilters()) return
         pendingSearch = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             pendingSearch = null
             submit()
         }
+    }
+
+    private suspend fun loadPlaces(country: String? = null, state: String? = null) {
+        var error: String? = null
+        fun suggestions(result: arrow.core.Either<String, List<String>>): List<String> = result.fold(
+            { message -> error = error ?: message; emptyList() },
+            { it },
+        )
+        val countries = suggestions(repository.listSuggestions("COUNTRY"))
+        val states = suggestions(repository.listSuggestions("STATE", country))
+        val cities = suggestions(repository.listSuggestions("CITY", country, state))
+        mutableState.update { it.copy(countries = countries, states = states, cities = cities, placesError = error) }
     }
 
     fun clear() {

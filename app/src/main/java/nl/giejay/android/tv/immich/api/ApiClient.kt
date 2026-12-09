@@ -153,6 +153,9 @@ class ApiClient(private val config: ApiClientConfig) {
         return executeAPICall(200) { service.listPeople() }.map { response -> response.people.filter { !it.name.isNullOrBlank() } }
     }
 
+    suspend fun searchSuggestions(type: String, country: String? = null, state: String? = null): Either<String, List<String>> =
+        executeAPICall(200) { service.searchSuggestions(type, country, state) }
+
     /** Users who share their library with the signed-in user, sorted by name. */
     suspend fun listPartners(): Either<String, List<Partner>> {
         return executeAPICall(200) { service.listPartners() }.map { partners -> partners.sortedBy { it.name.lowercase() } }

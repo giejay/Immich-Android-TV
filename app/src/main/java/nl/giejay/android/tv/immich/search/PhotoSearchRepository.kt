@@ -15,6 +15,11 @@ import javax.inject.Provider
 interface PhotoSearchRepository {
     suspend fun findPhotos(request: PhotoSearchRequest): Either<String, SearchAssetResponseDto>
     suspend fun listPeople(): Either<String, List<Person>>
+    suspend fun listSuggestions(
+        type: String,
+        country: String? = null,
+        state: String? = null,
+    ): Either<String, List<String>>
 }
 
 class ImmichPhotoSearchRepository @Inject constructor(
@@ -24,6 +29,9 @@ class ImmichPhotoSearchRepository @Inject constructor(
         client.get().searchPhotos(request).map { it.assets }
 
     override suspend fun listPeople(): Either<String, List<Person>> = client.get().listPeople()
+
+    override suspend fun listSuggestions(type: String, country: String?, state: String?): Either<String, List<String>> =
+        client.get().searchSuggestions(type, country, state)
 }
 
 @Module

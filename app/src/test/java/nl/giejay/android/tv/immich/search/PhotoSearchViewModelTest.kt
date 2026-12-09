@@ -79,10 +79,28 @@ class PhotoSearchViewModelTest {
         assertThat(repository.requests).isEmpty()
     }
 
+    @Test
+    fun changingAFilterAutomaticallySearchesAfterPause() = runTest {
+        val repository = FakeRepository()
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(media = SearchMedia.VIDEO) }
+        advanceTimeBy(500)
+        runCurrent()
+
+        assertThat(repository.requests).hasSize(1)
+        assertThat(repository.requests.single().type).isEqualTo("VIDEO")
+    }
+
     private class FakeRepository : PhotoSearchRepository {
         val requests = mutableListOf<PhotoSearchRequest>()
 
         override suspend fun listPeople(): Either<String, List<Person>> = Either.Right(emptyList())
+
+        override suspend fun listSuggestions(
+            type: String,
+            country: String?,
+            state: String?,
+        ): Either<String, List<String>> = Either.Right(emptyList())
 
         override suspend fun findPhotos(request: PhotoSearchRequest): Either<String, SearchAssetResponseDto> {
             requests += request

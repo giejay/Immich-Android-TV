@@ -45,6 +45,13 @@ interface ApiService {
     @GET("people")
     suspend fun listPeople(): Response<PeopleResponse>
 
+    @GET("search/suggestions")
+    suspend fun searchSuggestions(
+        @Query("type") type: String,
+        @Query("country") country: String? = null,
+        @Query("state") state: String? = null,
+    ): Response<List<String>>
+
     @PUT("assets/{id}")
     suspend fun updateAsset(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>
 

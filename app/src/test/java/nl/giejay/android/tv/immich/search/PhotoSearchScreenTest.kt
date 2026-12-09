@@ -40,32 +40,24 @@ class PhotoSearchScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun submitsSelectedModeAndShowsEmptyResults() {
+    fun selectsSearchModeFromTheQueryFieldMenu() {
         var state by mutableStateOf(PhotoSearchUiState())
-        var submitted: PhotoSearchMode? = null
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
                 PhotoSearchScreen(
                     state = state,
                     onEdit = { update -> state = state.copy(filters = update(state.filters)) },
-                    onSubmit = {
-                        submitted = state.filters.mode
-                        state = state.copy(searched = true)
-                    },
-                    onClear = {},
+                    onClearFilters = {},
                     onMore = {},
                     onAsset = {},
                 )
             }
         }
 
-        composeRule.onNodeWithText("Search type").performClick()
-        composeRule.onNodeWithText("OCR").performClick()
-        composeRule.onNodeWithText("OCR").assertIsDisplayed()
-        composeRule.onNodeWithText("Search").performClick()
-
-        composeRule.onNodeWithText("No matching photos or videos.").assertIsDisplayed()
-        assertThat(submitted).isEqualTo(PhotoSearchMode.OCR)
+        composeRule.onNodeWithTag("photo_search_in").performClick()
+        composeRule.onNodeWithTag("photo_search_mode_OCR").performClick()
+        composeRule.onNodeWithText("Search in: OCR").assertIsDisplayed()
+        assertThat(state.filters.mode).isEqualTo(PhotoSearchMode.OCR)
     }
 
     @Test
@@ -97,14 +89,12 @@ class PhotoSearchScreenTest {
         val alex = Person("Alex", UUID.fromString("93cb653f-cd39-4e8d-b480-4c5740db443a"))
         val sam = Person("Sam", UUID.fromString("c805b7a4-d261-4cb7-80e9-dd23e4ef1088"))
         var state by mutableStateOf(PhotoSearchUiState(people = listOf(alex, sam)))
-        var submittedPeople = emptySet<UUID>()
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
                 PhotoSearchScreen(
                     state = state,
                     onEdit = { update -> state = state.copy(filters = update(state.filters)) },
-                    onSubmit = { submittedPeople = state.filters.people },
-                    onClear = {},
+                    onClearFilters = {},
                     onMore = {},
                     onAsset = {},
                 )
@@ -119,9 +109,7 @@ class PhotoSearchScreenTest {
         composeRule.onNodeWithText("Alex").performClick()
         composeRule.onNodeWithText("Done").performClick()
         composeRule.onNodeWithText("People (1)").assertIsDisplayed()
-        composeRule.onNodeWithText("Search").performClick()
-
-        assertThat(submittedPeople).containsExactly(sam.id)
+        assertThat(state.filters.people).containsExactly(sam.id)
     }
 
 }

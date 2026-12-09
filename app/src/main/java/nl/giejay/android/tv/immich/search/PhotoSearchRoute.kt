@@ -11,10 +11,23 @@ fun PhotoSearchRoute(viewModel: PhotoSearchViewModel, onAsset: (Asset) -> Unit) 
     PhotoSearchScreen(
         state = state,
         onEdit = viewModel::edit,
-        onSubmit = viewModel::submit,
-        onClear = viewModel::clear,
+        onClearFilters = { viewModel.clearFilters() },
         onMore = viewModel::loadMore,
         onAsset = onAsset,
         onFocusRestored = viewModel::clearRestoredFocus,
     )
+}
+
+private fun PhotoSearchViewModel.clearFilters() {
+    edit { filters ->
+        filters.copy(
+            people = emptySet(),
+            from = "",
+            to = "",
+            country = "",
+            state = "",
+            city = "",
+            media = SearchMedia.ALL,
+        )
+    }
 }

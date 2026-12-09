@@ -7,12 +7,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
-enum class PhotoSearchMode(@StringRes val title: Int) {
-    CONTEXT(R.string.search_context),
-    FILE_NAME(R.string.search_file_name),
-    DESCRIPTION(R.string.search_description),
-    FOLDER(R.string.search_folder),
-    OCR(R.string.search_ocr),
+enum class PhotoSearchMode(@StringRes val title: Int, @StringRes val example: Int) {
+    CONTEXT(R.string.search_context, R.string.search_example_context),
+    FILE_NAME(R.string.search_file_name, R.string.search_example_file_name),
+    DESCRIPTION(R.string.search_description, R.string.search_example_description),
+    FOLDER(R.string.search_folder, R.string.search_example_folder),
+    OCR(R.string.search_ocr, R.string.search_example_ocr),
 }
 
 enum class SearchMedia(@StringRes val title: Int, val apiType: String?) {
@@ -32,6 +32,10 @@ data class PhotoSearchFilters(
     val city: String = "",
     val media: SearchMedia = SearchMedia.ALL,
 ) {
+    fun hasActiveFilters() =
+        people.isNotEmpty() || from.isNotBlank() || to.isNotBlank() || country.isNotBlank() ||
+            state.isNotBlank() || city.isNotBlank() || media != SearchMedia.ALL
+
     fun request(zone: ZoneId): PhotoSearchRequest {
         val start = from.trim().takeIf(String::isNotEmpty)?.let(LocalDate::parse)
         val end = to.trim().takeIf(String::isNotEmpty)?.let(LocalDate::parse)

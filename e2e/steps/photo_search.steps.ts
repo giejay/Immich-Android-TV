@@ -1,7 +1,7 @@
 import { Then, When } from '@cucumber/cucumber'
 import { $ } from '@wdio/globals'
 import { Key } from '@giejay/android-e2e-runner/keys'
-import { byTag, byText, dpadSelect, isFocusedOn, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
+import { byTag, byText, byTextStartingWith, dpadSelect, isFocusedOn, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import assert from 'node:assert/strict'
 import type { ImmichWorld } from '../support/world.js'
 
@@ -17,9 +17,8 @@ When('I open Search from the navigation rail', async () => {
 })
 
 async function enterFileName(fileName: string): Promise<void> {
-  await dpadSelect(byText('Search type'))
-  await dpadSelect(byTag('photo_search_mode_FILE_NAME'))
-  await waitForVisible(byText('File name'))
+  await dpadSelect(byTag('photo_search_in'))
+  await dpadSelect(byTextStartingWith('File name'))
   const querySelector = byTag('photo_search_query')
   await dpadSelect(querySelector)
   const query = await $(querySelector)
@@ -29,7 +28,6 @@ async function enterFileName(fileName: string): Promise<void> {
 
 When('I search for the file name {string}', async (fileName: string) => {
   await enterFileName(fileName)
-  await dpadSelect(byTag('photo_search_submit'))
 })
 
 When('I type the file name {string} without submitting', enterFileName)
