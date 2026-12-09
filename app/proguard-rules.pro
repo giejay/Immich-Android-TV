@@ -33,3 +33,6 @@
 # by fully-qualified name from nav_graph.xml's argType -- all of this breaks silently under R8
 # renaming/shrinking without keeping the whole package intact.
 -keep class nl.giejay.android.tv.immich.shared.prefs.** { *; }
+
+# Keep jxl-coder JNI entry points and custom exception classes raised from native code.
+-keep class com.awxkee.jxlcoder.** { *; }

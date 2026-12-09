@@ -144,6 +144,7 @@ dependencies {
     implementation libs.hilt.android
     implementation libs.glide
     implementation libs.okhttp3.integration
+    implementation libs.jxl.coder
 
     // Google Play Services for identity
     implementation libs.play.services.auth
@@ -160,6 +161,10 @@ dependencies {
 
     ksp libs.glide.ksp
     ksp libs.hilt.compiler
+
+    androidTestImplementation libs.androidx.junit
+    androidTestImplementation libs.androidx.runner
+    androidTestImplementation libs.mockwebserver
 
     // Testing libraries
     testImplementation libs.junit
