@@ -56,7 +56,9 @@ internal fun FilterSideSheet(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
             Surface(
-                modifier = Modifier.fillMaxHeight().width(440.dp),
+                modifier = Modifier.fillMaxHeight().width(
+                    if (panel == PhotoSearchFilterPanel.PLACES) 760.dp else 440.dp,
+                ),
                 color = ImmichTheme.colors.surface,
                 shape = ImmichTheme.shapes.card,
             ) {
@@ -141,35 +143,6 @@ private fun DatePreset.range(): Pair<String, String> {
             val yearStart = today.minusYears(1).withDayOfYear(1)
             yearStart.toString() to yearStart.plusYears(1).minusDays(1).toString()
         }
-    }
-}
-
-@Composable
-private fun PlacesOptions(state: PhotoSearchUiState, onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs)) {
-        item { Text(stringResource(R.string.search_country), color = ImmichTheme.colors.onSurface) }
-        items(state.countries, key = { "country-$it" }) { value ->
-            TvChip(
-                value,
-                state.filters.country == value,
-                { onEdit { it.copy(country = value, state = "", city = "") } },
-                Modifier.fillMaxWidth(),
-            )
-        }
-        item { Text(stringResource(R.string.search_region), color = ImmichTheme.colors.onSurface) }
-        items(state.states, key = { "state-$it" }) { value ->
-            TvChip(
-                value,
-                state.filters.state == value,
-                { onEdit { it.copy(state = value, city = "") } },
-                Modifier.fillMaxWidth(),
-            )
-        }
-        item { Text(stringResource(R.string.search_city), color = ImmichTheme.colors.onSurface) }
-        items(state.cities, key = { "city-$it" }) { value ->
-            TvChip(value, state.filters.city == value, { onEdit { it.copy(city = value) } }, Modifier.fillMaxWidth())
-        }
-        state.placesError?.let { error -> item { SearchLabel(error) } }
     }
 }
 

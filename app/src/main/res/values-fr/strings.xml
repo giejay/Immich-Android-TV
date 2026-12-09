@@ -337,6 +337,11 @@
     <string name="search_country">Pays</string>
     <string name="search_region">Région</string>
     <string name="search_city">Ville</string>
+    <string name="search_place_field_hint">Choisir ou rechercher</string>
+    <string name="search_place_clear_value">Effacer</string>
+    <string name="search_place_no_matches">Aucun lieu correspondant.</string>
+    <string name="search_place_choose_country">Choisissez d’abord un pays.</string>
+    <string name="search_place_type_to_filter_cities">Saisissez au moins deux lettres pour filtrer les villes.</string>
     <string name="search_invalid_date">Saisissez une période valide (AAAA-MM-JJ).</string>
     <string name="search_loading">Recherche en cours…</string>
     <string name="search_no_results">Aucune photo ni vidéo trouvée.</string>

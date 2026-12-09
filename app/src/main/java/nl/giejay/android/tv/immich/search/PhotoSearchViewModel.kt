@@ -86,8 +86,16 @@ class PhotoSearchViewModel @Inject constructor(
             { it },
         )
         val countries = suggestions(repository.listSuggestions("country"))
-        val states = suggestions(repository.listSuggestions("state", country))
-        val cities = suggestions(repository.listSuggestions("city", country, state))
+        val states = if (country.isNullOrBlank()) {
+            emptyList()
+        } else {
+            suggestions(repository.listSuggestions("state", country))
+        }
+        val cities = if (country.isNullOrBlank()) {
+            emptyList()
+        } else {
+            suggestions(repository.listSuggestions("city", country, state))
+        }
         mutableState.update { it.copy(countries = countries, states = states, cities = cities, placesError = error) }
     }
 
