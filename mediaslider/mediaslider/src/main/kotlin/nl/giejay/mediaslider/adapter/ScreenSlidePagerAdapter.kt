@@ -11,8 +11,12 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.viewpager.widget.PagerAdapter
 import com.bumptech.glide.Glide
+import com.bumptech.glide.RequestBuilder
+import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.target.Target
 import com.zeuskartik.mediaslider.R
 import nl.giejay.mediaslider.player.AmlogicSafeRenderersFactory
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
@@ -96,43 +100,81 @@ class ScreenSlidePagerAdapter(private val context: Context,
         return view!!
     }
 
-    private fun loadImageIntoView(imageRootLayout: View,
-                                  imageViewResource: Int,
-                                  position: Int,
-                                  model: SliderItem) {
+    private fun loadImageIntoView(
+        imageRootLayout: View,
+        imageViewResource: Int,
+        position: Int,
+        model: SliderItem,
+    ) {
         imageView = imageRootLayout.findViewById(imageViewResource)
         val progressBar = imageRootLayout.findViewById<ProgressBar>(R.id.mProgressBar)
         if (progressBar != null) {
             progressBars[position] = progressBar
         }
+        val transformation = config.image.glideTransformation.transform(context, config)
+        val hasPreviewFallback = !config.image.isOnlyUseThumbnails && !model.thumbnailUrl.isNullOrBlank()
+        val primaryUrl = if (config.image.isOnlyUseThumbnails) model.thumbnailUrl else model.url
+
         var glideLoader = Glide.with(context)
-            .load(if (config.isOnlyUseThumbnails) model.thumbnailUrl else model.url)
-            .transform(config.glideTransformation.transform(context, config))
-            .listener(object : RequestListener<Drawable> {
-                override fun onLoadFailed(e: GlideException?,
-                                          model: Any?,
-                                          target: com.bumptech.glide.request.target.Target<Drawable>,
-                                          isFirstResource: Boolean): Boolean {
-                    Timber.e(e, "Could not fetch image: %s", model)
-                    hideProgressBar(position)
-                    return false
-                }
-
-                override fun onResourceReady(resource: Drawable,
-                                             model: Any,
-                                             target: com.bumptech.glide.request.target.Target<Drawable>,
-                                             dataSource: com.bumptech.glide.load.DataSource,
-                                             isFirstResource: Boolean): Boolean {
-                    hideProgressBar(position)
-                    return false
-                }
-
-            })
-        if (!config.isOnlyUseThumbnails) {
-            glideLoader = glideLoader.thumbnail(Glide.with(context)
-                .load(model.thumbnailUrl))
+            .load(primaryUrl)
+            .transform(transformation)
+            .listener(
+                createImageListener(
+                    position = position,
+                    hideOnFailure = !hasPreviewFallback,
+                    errorMessage = "Could not fetch image: %s",
+                ),
+            )
+        if (hasPreviewFallback) {
+            glideLoader = glideLoader
+                .thumbnail(createPreviewRequest(model.thumbnailUrl, transformation))
+                .error(
+                    createPreviewRequest(model.thumbnailUrl, transformation).listener(
+                        createImageListener(
+                            position = position,
+                            hideOnFailure = true,
+                            errorMessage = "Could not fetch fallback preview: %s",
+                        ),
+                    ),
+                )
         }
         glideLoader.into(imageView!!)
+    }
+
+    private fun createPreviewRequest(
+        thumbnailUrl: String?,
+        transformation: BitmapTransformation,
+    ): RequestBuilder<Drawable> =
+        Glide.with(context)
+            .load(thumbnailUrl)
+            .transform(transformation)
+
+    private fun createImageListener(
+        position: Int,
+        hideOnFailure: Boolean,
+        errorMessage: String,
+    ): RequestListener<Drawable> = object : RequestListener<Drawable> {
+        override fun onLoadFailed(
+            e: GlideException?,
+            model: Any?,
+            target: Target<Drawable>,
+            isFirstResource: Boolean,
+        ): Boolean {
+            Timber.e(e, errorMessage, model)
+            if (hideOnFailure) hideProgressBar(position)
+            return false
+        }
+
+        override fun onResourceReady(
+            resource: Drawable,
+            model: Any,
+            target: Target<Drawable>,
+            dataSource: DataSource,
+            isFirstResource: Boolean,
+        ): Boolean {
+            hideProgressBar(position)
+            return false
+        }
     }
 
     override fun getCount(): Int {

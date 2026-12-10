@@ -35,7 +35,6 @@ import nl.giejay.mediaslider.adapter.ScreenSlidePagerAdapter
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
-import nl.giejay.mediaslider.plugin.MetadataViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPlugin
 import nl.giejay.mediaslider.plugin.SliderViewPluginContext
 import nl.giejay.mediaslider.util.FixedSpeedScroller
@@ -78,8 +77,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
     private var pagerAdapter: ScreenSlidePagerAdapter? = null
     private var loading = false
     private val ioScope = CoroutineScope(Job() + Dispatchers.IO)
-    private data class ViewPluginEntry(val plugin: SliderViewPlugin<Any?>, val state: Any?)
-    private val viewPlugins = mutableListOf<ViewPluginEntry>()
+    private val viewPlugins = mutableListOf<SliderViewPlugin>()
     private val viewPluginContext by lazy {
         SliderViewPluginContext(
             context,
@@ -94,7 +92,14 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
         val playButton: View = findViewById(R.id.playPause)
         mPager = findViewById(R.id.pager)
-        controller = MediaSliderController(context, mainHandler, mPager, playButton, this)
+        controller = MediaSliderController(
+            context = context,
+            mainHandler = mainHandler,
+            pager = mPager,
+            playButtonView = playButton,
+            controllerRootView = this,
+            onShuffleItems = ::shuffleItems,
+        )
         playButton.setOnClickListener { controller.toggleSlideshow(true) }
     }
 
@@ -128,12 +133,8 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
     open fun loadMediaSliderView(config: MediaSliderConfiguration) {
         this.config = config
-
-        config.viewPlugins.forEach { plugin ->
-            @Suppress("UNCHECKED_CAST")
-            val typedPlugin = plugin as SliderViewPlugin<Any?>
-            viewPlugins.add(ViewPluginEntry(typedPlugin, typedPlugin.createState(viewPluginContext, config)))
-        }
+        viewPlugins.clear()
+        viewPlugins.addAll(config.viewPlugins)
 
         val listener: ExoPlayerListener = object : ExoPlayerListener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -149,18 +150,19 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
             }
         }
         controller.initialize(config)
-        viewPlugins.forEach { it.plugin.attachView(viewPluginContext.rootView, it.state) }
-        viewPlugins.forEach { it.plugin.onLoadConfig(viewPluginContext, config, it.state) }
+        viewPlugins.forEach { it.attachView(viewPluginContext.rootView) }
+        viewPlugins.forEach { it.onLoadConfig(viewPluginContext, config) }
         initViewsAndSetAdapter(listener)
     }
 
     private fun setStartPosition() {
-        if (config.startPosition >= 0) {
-            if (config.startPosition > config.items.size) {
+        val start = config.playback.startPosition
+        if (start >= 0) {
+            if (start > config.items.size) {
                 mPager.currentItem = (config.items.size - 1)
                 return
             }
-            mPager.currentItem = config.startPosition
+            mPager.currentItem = start
         } else {
             mPager.currentItem = 0
         }
@@ -178,10 +180,14 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
         )
 
         try {
-            if (config.enableSlideAnimation && config.animationSpeedMillis > 0) {
+            if (config.effects.enableSlideAnimation && config.effects.animationSpeedMillis > 0) {
                 val mScroller: Field = ViewPager::class.java.getDeclaredField("mScroller")
                 mScroller.isAccessible = true
-                val scroller = FixedSpeedScroller(mPager.context, DecelerateInterpolator(0.75F), config.animationSpeedMillis)
+                val scroller = FixedSpeedScroller(
+                    mPager.context,
+                    DecelerateInterpolator(0.75F),
+                    config.effects.animationSpeedMillis,
+                )
                 mScroller.set(mPager, scroller)
             }
         } catch (e: Exception) {
@@ -210,8 +216,8 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                 val sliderItem = config.items[sliderItemIndex]
                 val mainItem = sliderItem.mainItem
 
-                viewPlugins.forEach { entry ->
-                    entry.plugin.onPageSettled(viewPluginContext, config, sliderItem, sliderItemIndex, mainHandler, entry.state)
+                viewPlugins.forEach { plugin ->
+                    plugin.onPageSettled(viewPluginContext, config, sliderItem, sliderItemIndex, mainHandler)
                 }
 
                 config.onAssetSelected(sliderItem)
@@ -229,7 +235,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                     if (player.playbackState == Player.STATE_IDLE && sliderItem.url != null) {
                         prepareMedia(sliderItem.url!!, player, defaultExoFactory)
                     }
-                    if (!config.isVideoSoundEnable) {
+                    if (!config.playback.isVideoSoundEnable) {
                         player.volume = 0f
                     }
                     player.playWhenReady = true
@@ -241,17 +247,19 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                         controller.startTimerNextAsset()
                         val viewTag = mPager.findViewWithTag<ViewGroup>("view$sliderItemIndex") ?: return
                         val touchImageView = viewTag.children.first() as? TouchImageView
-                        if (touchImageView != null && config.zoomAndScrollPanorama && config.interval >= 10 && mainItem.isPanorama) {
-                            touchImageView.zoomAndScrollPanorama(config, sliderItem)
-                        } else if (touchImageView != null && config.zoomAndScrollPanorama && !mainItem.isPanorama) {
-                            touchImageView.zoomAndPanEffect(config, sliderItem)
+                        if (touchImageView != null && config.effects.zoomAndScrollPanorama) {
+                            if (config.playback.interval >= 10 && mainItem.isPanorama) {
+                                touchImageView.zoomAndScrollPanorama(config, sliderItem)
+                            } else if (!mainItem.isPanorama) {
+                                touchImageView.zoomAndPanEffect(config, sliderItem)
+                            }
                         }
                     }
                 }
             }
 
             override fun onPageSelected(i: Int) {
-                viewPlugins.forEach { it.plugin.onPageSelected(viewPluginContext, i, it.state) }
+                viewPlugins.forEach { it.onPageSelected(viewPluginContext, i) }
                 if (!controller.isControllerVisible) {
                     controller.restorePagerFocus()
                 }
@@ -266,7 +274,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
     fun onDestroy() {
         ioScope.cancel()
-        viewPlugins.forEach { it.plugin.onDestroy(viewPluginContext, it.state) }
+        viewPlugins.forEach { it.onDestroy(viewPluginContext) }
         controller.onDestroy()
     }
 
@@ -301,7 +309,37 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
     protected fun currentItem(): SliderItemViewHolder = config.items[mPager.currentItem]
     protected fun currentItemType(): SliderItemType = currentItem().type
 
+    fun currentSlideIndex(): Int = mPager.currentItem
+
+    fun isSlideshowPlaying(): Boolean = controller.slideShowPlaying
+
     fun isControllerVisible(): Boolean = controller.isControllerVisible
+
+    fun setExternalOverlayActive(active: Boolean) {
+        mPager.isFocusable = !active
+        mPager.isFocusableInTouchMode = !active
+        mPager.descendantFocusability = if (active) FOCUS_BLOCK_DESCENDANTS else FOCUS_AFTER_DESCENDANTS
+        if (!active) controller.restorePagerFocus()
+    }
+
+    fun shuffleItems() {
+        val currentList = config.items
+        if (currentList.size <= 1) return
+        val currentIndex = mPager.currentItem
+        val currentItem = currentList.getOrNull(currentIndex)
+        val remaining = currentList.filterIndexed { idx, _ -> idx != currentIndex }.shuffled()
+        val reordered = if (currentItem != null) listOf(currentItem) + remaining else currentList.shuffled()
+        if (controller.slideShowPlaying) controller.cancelNextAssetTimer()
+        config.items = reordered
+        pagerAdapter?.setItems(reordered)
+        config.playback = config.playback.copy(startPosition = 0)
+        mPager.setCurrentItem(0, false)
+        viewPlugins.forEach { it.onPageSettled(viewPluginContext, config, reordered[0], 0, mainHandler) }
+        controller.configureController(reordered[0], 0)
+        if (controller.slideShowPlaying && currentItemType() == SliderItemType.IMAGE) {
+            controller.startTimerNextAsset()
+        }
+    }
 
     /** Delegates to [MediaSliderController.toggleSlideshow]. Part of the public API for external callers. */
     open fun toggleSlideshow(showPlayIndicator: Boolean) = controller.toggleSlideshow(showPlayIndicator)

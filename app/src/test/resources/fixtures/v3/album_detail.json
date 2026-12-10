@@ -1,0 +1,12 @@
+{
+  "id": "album-1",
+  "albumName": "Summer in Italy",
+  "description": "Amalfi Coast trip",
+  "albumThumbnailAssetId": "asset-101",
+  "createdAt": "2026-07-01T10:00:00.000Z",
+  "updatedAt": "2026-07-15T18:30:00.000Z",
+  "endDate": "2026-07-14T21:00:00.000Z",
+  "assetCount": 2,
+  "shared": true,
+  "assets": []
+}

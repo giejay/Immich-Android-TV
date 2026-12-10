@@ -12,6 +12,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph
 import androidx.navigation.fragment.NavHostFragment
 import arrow.core.getOrElse
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -20,26 +21,13 @@ import nl.giejay.android.tv.immich.api.ApiClientConfig
 import nl.giejay.android.tv.immich.home.HomeFragmentDirections
 import nl.giejay.android.tv.immich.homescreenchannels.ChannelDeepLinks
 import nl.giejay.android.tv.immich.homescreenchannels.DeepLinkTarget
-import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
-import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ANIMATION_SPEED
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_DPAD_SEEK_IN_VIDEO
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_GLIDE_TRANSFORMATION
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_HEIGHT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MAX_CUT_OFF_WIDTH
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ONLY_USE_THUMBNAILS
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_PAN_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_SHOW_DATE_TOP_LEFT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_EFFECT
-import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ZOOM_SCROLL_PANORAMAS
 import nl.giejay.android.tv.immich.shared.util.toSliderItem
 import nl.giejay.android.tv.immich.shared.viewmodel.KeyEventsViewModel
 import nl.giejay.android.tv.immich.slider.ImmichMediaSliderArgs
-import nl.giejay.mediaslider.adapter.AlignOption
-import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
 import timber.log.Timber
@@ -48,6 +36,7 @@ import timber.log.Timber
 /**
  * FragmentActivity that displays the various fragments
  */
+@AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     private lateinit var keyEventsModel: KeyEventsViewModel
     private lateinit var navGraph: NavGraph
@@ -67,17 +56,10 @@ class MainActivity : FragmentActivity() {
         navController = navHostFragment.navController
         navGraph = navController.navInflater.inflate(R.navigation.nav_graph)
 
-        if(!PreferenceManager.hasMetaDataForScreen(MetaDataScreen.VIEWER, AlignOption.RIGHT) || !PreferenceManager.hasMetaDataForScreen(MetaDataScreen.SCREENSAVER, AlignOption.RIGHT)){
-            // first time using the customizer, do a migration
-            val viewMetaDataFromOldPrefs = PreferenceManager.getViewMetaDataFromOldPrefs()
-            val screenSaverMetaDataFromOldPrefs = PreferenceManager.getScreenSaverMetaDataFromOldPrefs()
-            PreferenceManager.saveMetaData(AlignOption.RIGHT, MetaDataScreen.VIEWER, viewMetaDataFromOldPrefs)
-            PreferenceManager.saveMetaData(AlignOption.RIGHT, MetaDataScreen.SCREENSAVER, screenSaverMetaDataFromOldPrefs)
-        }
-
         // guarded so a process-restore recreation (savedInstanceState != null) doesn't
         // re-fetch and re-push a deep-linked asset into the slider a second time
         if (savedInstanceState == null) {
+            applyDebugE2eLaunchExtras(intent)
             loadDeepLinkOrStartingPage(intent.data)
         }
     }
@@ -89,7 +71,18 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        applyDebugE2eLaunchExtras(intent)
         loadDeepLinkOrStartingPage(intent.data)
+    }
+
+    private fun applyDebugE2eLaunchExtras(launchIntent: Intent?) {
+        if (!BuildConfig.DEBUG || launchIntent == null) return
+        val host = launchIntent.getStringExtra(EXTRA_E2E_HOST_NAME)?.trim().orEmpty()
+        val apiKey = launchIntent.getStringExtra(EXTRA_E2E_API_KEY)?.trim().orEmpty()
+        if (host.isNotEmpty() && apiKey.isNotEmpty()) {
+            PreferenceManager.save(HOST_NAME, host)
+            PreferenceManager.save(API_KEY, apiKey)
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -135,26 +128,8 @@ class MainActivity : FragmentActivity() {
                 }
                 return@launch
             }
-            val config = MediaSliderConfiguration(
-                startPosition = 0,
-                interval = PreferenceManager.get(SLIDER_INTERVAL),
-                isOnlyUseThumbnails = PreferenceManager.get(SLIDER_ONLY_USE_THUMBNAILS),
-                isVideoSoundEnable = true,
+            val config = buildViewerSliderConfig(
                 items = listOf(SliderItemViewHolder(asset.toSliderItem())),
-                loadMore = null,
-                animationSpeedMillis = PreferenceManager.get(SLIDER_ANIMATION_SPEED),
-                maxCutOffHeight = PreferenceManager.get(SLIDER_MAX_CUT_OFF_HEIGHT),
-                maxCutOffWidth = PreferenceManager.get(SLIDER_MAX_CUT_OFF_WIDTH),
-                glideTransformation = PreferenceManager.get(SLIDER_GLIDE_TRANSFORMATION),
-                gradiantOverlay = false,
-                enableSlideAnimation = PreferenceManager.get(SCREENSAVER_ANIMATE_ASSET_SLIDE),
-                metaDataConfig = PreferenceManager.getAllMetaData(MetaDataScreen.VIEWER),
-                zoomAndScrollPanorama = PreferenceManager.get(SLIDER_ZOOM_SCROLL_PANORAMAS),
-                zoomEffectPercent = PreferenceManager.get(SLIDER_ZOOM_EFFECT),
-                panEffectPercent = PreferenceManager.get(SLIDER_PAN_EFFECT),
-                useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
-                dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
-                showDateTopLeft = PreferenceManager.get(SLIDER_SHOW_DATE_TOP_LEFT)
             )
             withContext(Dispatchers.Main) {
                 ViewModelProvider(this@MainActivity)[MediaSliderViewModel::class.java].configuration = config
@@ -189,5 +164,10 @@ class MainActivity : FragmentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         Timber.i("Main activity got destroyed")
+    }
+
+    companion object {
+        const val EXTRA_E2E_HOST_NAME = "e2e_host_name"
+        const val EXTRA_E2E_API_KEY = "e2e_api_key"
     }
 }

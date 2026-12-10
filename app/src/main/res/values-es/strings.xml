@@ -144,6 +144,8 @@
     <string name="slide_animation_speed_desc">Velocidad de la animación de deslizamiento en milisegundos</string>
     <string name="show_description_slideshow">Mostrar descripción</string>
     <string name="show_description_slideshow_desc">Muestra la descripción del elemento en la presentación</string>
+    <string name="show_progress_bar_slideshow">Mostrar barra de progreso</string>
+    <string name="show_progress_bar_slideshow_desc">Muestra una barra de progreso inferior durante la presentación</string>
     <string name="show_media_count_slideshow">Mostrar contador de elementos</string>
     <string name="show_media_count_slideshow_desc">Muestra el número total de elementos y el elemento seleccionado</string>
     <string name="show_date_slideshow">Mostrar fecha</string>
@@ -319,4 +321,8 @@
     <string name="favorite_removed">Quitado de favoritos</string>
     <string name="favorite_add_failed">No se ha podido añadir a favoritos</string>
     <string name="favorite_remove_failed">No se ha podido quitar de favoritos</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d subcarpeta</item>
+        <item quantity="other">%d subcarpetas</item>
+    </plurals>
 </resources>

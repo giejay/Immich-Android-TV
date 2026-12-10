@@ -1,0 +1,29 @@
+[
+  {
+    "id": "memory-1",
+    "type": "on_this_day",
+    "createdAt": "2026-12-01T00:00:00.000Z",
+    "updatedAt": "2026-12-01T00:00:00.000Z",
+    "memoryAt": "2026-12-01T00:00:00.000Z",
+    "isSaved": false,
+    "data": {
+      "year": 2023
+    },
+    "assets": [
+      {
+        "id": "asset-mem-1",
+        "type": "IMAGE",
+        "deviceAssetId": null,
+        "fileCreatedAt": "2023-12-01T11:20:00.000Z",
+        "fileModifiedAt": "2023-12-01T11:20:00.000Z",
+        "originalPath": "/upload/2023/12/mem.jpg",
+        "originalFileName": "mem.jpg",
+        "isFavorite": false,
+        "albumName": null,
+        "exifInfo": null,
+        "people": [],
+        "tags": []
+      }
+    ]
+  }
+]

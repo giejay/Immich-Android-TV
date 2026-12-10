@@ -7,16 +7,17 @@ import arrow.core.getOrElse
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetResponse
-import nl.giejay.android.tv.immich.api.model.Folder
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
+import nl.giejay.android.tv.immich.api.model.PeopleResponse
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.UpdateAssetRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
 import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
 import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.api.model.toTimelineAssets
+import nl.giejay.android.tv.immich.api.serializer.ApiJson
 import nl.giejay.android.tv.immich.api.service.ApiService
 import nl.giejay.android.tv.immich.api.util.ApiUtil.executeAPICall
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
@@ -29,8 +30,9 @@ import nl.giejay.android.tv.immich.shared.prefs.SHOW_PARTNER_PHOTOS_IN_TIMELINE
 import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_PERIOD_DAYS
 import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_YEARS_BACK
 import nl.giejay.android.tv.immich.shared.util.Utils.pmap
+import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -80,8 +82,14 @@ internal fun buildListAssetsSearchRequest(
     // "timeline" reproduces pre-v3 default for normal browsing; album-scoped search
     // omits it so archived-in-album assets keep showing (VIS-02)
     visibility = if (albumIds.isEmpty()) "timeline" else null,
-    isFavorite = isFavorite
+    isFavorite = resolveIsFavorite(isFavorite)
 )
+
+// Immich's /search/metadata and /search/random treat `"isFavorite": false` as "non-favorites only",
+// actively excluding favorited assets; omitting the field returns both favorites and non-favorites.
+internal fun resolveIsFavorite(favoritesOnly: Boolean): Boolean? {
+    return if (favoritesOnly) true else null
+}
 
 // internal so app/src/test can call it directly without instantiating ApiClient/Retrofit.
 // Server default for withPartners is false/omitted, so only send true when the user opted in -
@@ -121,7 +129,7 @@ class ApiClient(private val config: ApiClientConfig) {
 
     private val retrofit = Retrofit.Builder()
         .client(ApiClientFactory.getClient(config.disableSslVerification, config.apiKey, config.debugMode))
-        .addConverterFactory(GsonConverterFactory.create())
+        .addConverterFactory(ApiJson.asConverterFactory("application/json".toMediaType()))
         .baseUrl("${config.hostName}/api/")
         .build()
 
@@ -139,8 +147,17 @@ class ApiClient(private val config: ApiClientConfig) {
         return executeAPICall(200) { service.getAlbum(albumId) }
     }
 
-    suspend fun listPeople():Either<String, List<Person>> {
+    suspend fun listPeople(): Either<String, List<Person>> {
         return executeAPICall(200) { service.listPeople() }.map { response -> response.people.filter { !it.name.isNullOrBlank() } }
+    }
+
+    suspend fun listPeopleResponse(withHidden: Boolean? = null): Either<String, PeopleResponse> {
+        return executeAPICall(200) { service.listPeople(withHidden) }
+    }
+
+    /** Total assets a person appears in; used for the "1,204 photos" caption in People. */
+    suspend fun getPersonPhotoCount(personId: String): Either<String, Int> {
+        return executeAPICall(200) { service.getPersonStatistics(personId) }.map { it.count }
     }
 
     /** Users who share their library with the signed-in user, sorted by name. */
@@ -167,7 +184,7 @@ class ApiClient(private val config: ApiClientConfig) {
                     size = size,
                     albumIds = listOf(albumId),
                     type = if (contentType == ContentType.ALL) null else contentType.toString(),
-                    isFavorite = isFavorite
+                    isFavorite = resolveIsFavorite(isFavorite)
                 ))
             }
 
@@ -187,22 +204,36 @@ class ApiClient(private val config: ApiClientConfig) {
         return Either.Right(AssetResponse(allAssets.filter(excludeByTag()), false))
     }
 
-    suspend fun recentAssets(page: Int, pageCount: Int, contentType: ContentType, isFavorite: Boolean = false): Either<String, AssetResponse> {
+    suspend fun recentAssets(
+        page: Int,
+        pageCount: Int,
+        contentType: ContentType,
+        isFavorite: Boolean = false,
+        monthsBack: Int = PreferenceManager.get(RECENT_ASSETS_MONTHS_BACK),
+    ): Either<String, AssetResponse> {
         val now = LocalDateTime.now()
         return listAssets(page, pageCount, true, "desc", isFavorite = isFavorite,
-            contentType = contentType, fromDate = now.minusMonths(PreferenceManager.get(RECENT_ASSETS_MONTHS_BACK).toLong()), endDate = now)
+            contentType = contentType, fromDate = now.minusMonths(monthsBack.toLong()), endDate = now)
             .map { it.copy(assets = it.assets.shuffled()) }
     }
 
-    suspend fun similarAssets(page: Int, pageCount: Int, contentType: ContentType, isFavorite: Boolean = false): Either<String, AssetResponse> {
+    suspend fun similarAssets(
+        page: Int,
+        pageCount: Int,
+        contentType: ContentType,
+        isFavorite: Boolean = false,
+        yearsBack: Int = PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK),
+        periodDays: Int = PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS),
+    ): Either<String, AssetResponse> {
         val now = LocalDateTime.now()
-        val map: List<Either<String, AssetResponse>> = (0 until PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK)).toList().map {
+        val halfPeriod = (periodDays / 2).toLong()
+        val map: List<Either<String, AssetResponse>> = (0 until yearsBack).toList().map {
             listAssets(page,
                 pageCount,
                 true,
                 "desc",
-                fromDate = now.minusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong()),
-                endDate = now.plusDays((PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS) / 2).toLong()).minusYears(it.toLong()),
+                fromDate = now.minusDays(halfPeriod).minusYears(it.toLong()),
+                endDate = now.plusDays(halfPeriod).minusYears(it.toLong()),
                 contentType = contentType,
                 isFavorite = isFavorite)
         }
@@ -254,33 +285,11 @@ class ApiClient(private val config: ApiClientConfig) {
         asset.tags?.none { t -> t.name == "exclude_immich_tv" } ?: true
     }
 
-    suspend fun listFolders(): Either<String, Folder> {
+    /** Folder paths exactly as the server reports them; folding them into a tree is the caller's job. */
+    suspend fun listFolderPaths(): Either<String, List<String>> {
         return executeAPICall(200) {
             service.getUniquePaths()
-        }.map { paths ->
-            return Either.Right(createRootFolder(Folder("", mutableListOf(), null), paths))
         }
-    }
-
-    private fun createRootFolder(parent: Folder, paths: List<String>): Folder {
-        paths.forEach { path ->
-            val directories = path.split("/")
-            createFolders(directories, parent)
-        }
-        return parent
-    }
-
-    private fun createFolders(paths: List<String>, currentParent: Folder): Folder {
-        if (paths.isEmpty()) {
-            return currentParent
-        }
-        val createdChild = Folder(paths.first(), mutableListOf(), currentParent)
-        val alreadyOwnedChild = currentParent.hasPath(paths.first())
-        if (alreadyOwnedChild != null) {
-            return createFolders(paths.drop(1), alreadyOwnedChild)
-        }
-        currentParent.children.add(createdChild)
-        return createFolders(paths.drop(1), createdChild)
     }
 
     suspend fun listAssetsForFolder(folder: String): Either<String, List<Asset>> {
@@ -300,10 +309,17 @@ class ApiClient(private val config: ApiClientConfig) {
     }
 
     /** @param userId another user's (partner's) timeline; null for the signed-in user's own. */
-    suspend fun getTimeBuckets(userId: String? = null): Either<String, List<TimeBucketSummary>> =
+    suspend fun getTimeBuckets(
+        userId: String? = null,
+        showPartnerPhotos: Boolean = if (PreferenceManager.isInitialized()) {
+            PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)
+        } else {
+            SHOW_PARTNER_PHOTOS_IN_TIMELINE.defaultValue
+        },
+    ): Either<String, List<TimeBucketSummary>> =
         executeAPICall(200) {
             service.getTimeBuckets(
-                withPartners = resolveTimelineWithPartners(userId, PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)),
+                withPartners = resolveTimelineWithPartners(userId, showPartnerPhotos),
                 userId = userId
             )
         }
@@ -314,11 +330,19 @@ class ApiClient(private val config: ApiClientConfig) {
      * V1 gap: [excludeByTag] / EXCLUDE_ASSETS_IN_ALBUM cannot apply here — bucket responses
      * omit tags and album membership. Filtering those requires a follow-up ID set cross-check.
      */
-    suspend fun getTimeBucket(timeBucket: String, userId: String? = null): Either<String, List<TimelineAsset>> =
+    suspend fun getTimeBucket(
+        timeBucket: String,
+        userId: String? = null,
+        showPartnerPhotos: Boolean = if (PreferenceManager.isInitialized()) {
+            PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)
+        } else {
+            SHOW_PARTNER_PHOTOS_IN_TIMELINE.defaultValue
+        },
+    ): Either<String, List<TimelineAsset>> =
         executeAPICall(200) {
             service.getTimeBucket(
                 timeBucket,
-                withPartners = resolveTimelineWithPartners(userId, PreferenceManager.get(SHOW_PARTNER_PHOTOS_IN_TIMELINE)),
+                withPartners = resolveTimelineWithPartners(userId, showPartnerPhotos),
                 userId = userId
             )
         }.map { it.toTimelineAssets() }

@@ -6,6 +6,7 @@ its HTML source, with the design tokens. Direction C, "Bento", is the first them
 (A) and Gallery (B) must be addable later without touching screens.
 
 Engineering rules that apply to all of this live in [AGENTS.md](../../AGENTS.md).
+Slice-by-slice progress tracker and detailed implementation specs for remaining phases live in [roadmap.md](roadmap.md).
 
 ## Goals
 
@@ -187,6 +188,33 @@ injectable preferences facade; ViewModels are `@HiltViewModel` and depend on sma
 `var`s. Group into small immutable data classes (`PlaybackConfig`, `ImageConfig`, `EffectsConfig`)
 when the overlay change touches it anyway.
 
+## D-pad focus rules
+
+Every screen follows the same three rules; `AppScaffoldFocusTest`, `BentoHomeScreenTest`,
+`SettingsHubFocusTest` and the e2e `navigation`, `content_focus` and `settings_navigation` features
+pin them.
+
+1. **Entering a menu lands on its selected item**, never on the item geometrically nearest to where
+   focus came from. Use `Modifier.focusEntryTarget { requesterOfSelected }` on the menu (nav rail,
+   top bar, settings categories).
+2. **Entering content returns to the item focused there last**, else its first item:
+   `Modifier.focusMemory(firstItem)` (Bento home, Appearance), `PaneFocusState` where a pane also
+   moves focus itself (settings prefs), and `FocusPreservingHost` for View-based section fragments.
+   Grids inside a lazy container target the entry item explicitly with
+   `Modifier.focusEntryTarget { firstItem }` (`AlbumsScreen`, `PeopleScreen`, the asset feeds), since
+   the lazy layout is a focus group of its own.
+   A content screen never requests focus on first composition: that would take the D-pad away from
+   the nav rail the moment the section opens.
+   Don't use Compose's `focusRestorer` for this: in the shell it fell back to the nearest item on
+   first entry. Both helpers redirect only D-pad entries; an explicit `requestFocus` keeps its target.
+3. **When content is replaced under the focused item** (drill-down, collapse), the ViewModel says
+   where focus goes next (`PaneFocusRequest`) and the screen moves it there; focus is never left to
+   wherever Compose re-homes it.
+
+**`ScreenLinkPref`** (new `Pref` type): a pref that opens another `PrefScreen`. Replaces
+`ActionPref` lambdas that navigated to a settings screen by key; the Compose settings hub opens the
+target in place, so its `onClick` answers `false` and the renderer does the navigation.
+
 ## Cautionary example: the timeline package
 
 The timeline was largely generated and lightly reviewed. It works, but it is the hardest part of
@@ -226,23 +254,29 @@ open a photo, return to the same position). Until then: bug fixes only, no new f
 
 Each phase is one or a few PRs and leaves the app shippable.
 
-0. **Guardrails.** AGENTS.md (done), detekt with a baseline for existing code (done), Roborazzi, MockWebServer contract tests with
+0. **Guardrails** *(done).* AGENTS.md, detekt with a baseline for existing code, Roborazzi, MockWebServer contract tests with
    recorded Immich v3 fixtures, kotlinx.serialization + Hilt set up, P1, P2.
-1. **Overlay model.** P3 (`JsonPref<T>` on kotlinx.serialization), P4 for the overlay plugin, P5,
+1. **Overlay model** *(done).* P3 (`JsonPref<T>` on kotlinx.serialization), P4 for the overlay plugin, P5,
    migration + tests, `OverlayViewPlugin` in the current slider. Users see the same overlay as
    before, now coming from the new model.
-2. **Compose foundation.** Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base
+2. **Compose foundation** *(done).* Compose for TV dependency, `ThemeTokens`/`AppTheme`/Bento, base
    components, Roborazzi baselines. First Compose screen: the overlay editor (self-contained,
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
-3. **Shell and home.** P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
-   The Leanback home stays available as "Classic" until phase 4 is done.
-4. **Screens.** Albums, Album details, Folders, People, Photos/Random/Recent/Seasonal grids,
-   Settings (a Compose renderer over the existing `PrefScreen` trees — exhaustive `when` over the
-   sealed `Pref` types).
-   4b. **Timeline rebuild** — see "Cautionary example" above.
+3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
+4. **Screens** *(in progress — see [roadmap.md](roadmap.md)).* Albums (#318), Album details (#319),
+   People + Person assets (#320), the asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) with
+   `Partners` (#321) and the two-pane `Folders` screen (#322, which also deleted `FolderFragment`
+   and the `Folder` tree model) are done, along with the inline Settings hub (#314). #321 also deleted
+   `ThemeId.CLASSIC`, `ClassicHomeFragment` and the Leanback settings dialogs, so no theme checks or
+   dual Leanback paths may come back: every remaining slice **deletes** the legacy fragment of the
+   screen it migrates ([roadmap.md](roadmap.md) has the per-slice detail):
+   - **Slice 4b (NEXT):** `TimelineScreen` Compose rebuild + delete legacy `TimelineFragment`,
+     `VerticalCardGridFragment`, `GridFragment` and `SectionFragmentHost` — see "Cautionary example"
+     above. (`TimelineFragment` is `VerticalCardGridFragment`'s last subclass, which is why those two
+     outlived slice 4.5.)
 5. **Slideshow chrome.** Controls bar, details panel, `SliderStyle` from the theme. P4 and P8
    while in there.
-6. **Second theme.** Gallery or Ambient — the real test of the framework. Remove "Classic".
+6. **Second theme.** Gallery or Ambient — the real test of the framework.
 
 ## Decisions
 

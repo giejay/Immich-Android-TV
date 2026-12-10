@@ -1,0 +1,108 @@
+package nl.giejay.android.tv.immich.overlay
+
+import com.google.common.truth.Truth.assertThat
+import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
+import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_OVERLAY_LAYOUT
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_USES_SLIDER_OVERLAY
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_OVERLAY_LAYOUT
+import nl.giejay.mediaslider.model.MetaDataType
+import nl.giejay.mediaslider.overlay.FieldSize
+import nl.giejay.mediaslider.overlay.OverlayField
+import nl.giejay.mediaslider.overlay.OverlayLayout
+import nl.giejay.mediaslider.overlay.OverlayVisibility
+import nl.giejay.mediaslider.overlay.OverlayZone
+import nl.giejay.mediaslider.overlay.Readability
+import nl.giejay.mediaslider.overlay.TextScale
+import org.junit.Test
+
+class OverlayEditorViewModelTest {
+
+    @Test
+    fun initializeLoadsLayoutAndIsIdempotent() {
+        val customLayout = OverlayLayout(
+            zones = mapOf(
+                OverlayZone.BOTTOM_LEFT to listOf(OverlayField(MetaDataType.CITY, FieldSize.LARGE)),
+            ),
+        )
+        val prefs = FakeAppPreferences(
+            mapOf(SLIDER_OVERLAY_LAYOUT.key() to customLayout),
+        )
+        val viewModel = OverlayEditorViewModel(prefs)
+
+        viewModel.initialize(MetaDataScreen.VIEWER)
+        assertThat(viewModel.uiState.value.screen).isEqualTo(MetaDataScreen.VIEWER)
+        assertThat(viewModel.uiState.value.layout).isEqualTo(customLayout)
+
+        viewModel.onAction(OverlayEditorAction.SelectZone(OverlayZone.TOP_LEFT))
+        // Re-calling initialize (e.g. on view recreation) must preserve current editor selection.
+        viewModel.initialize(MetaDataScreen.SCREENSAVER)
+        assertThat(viewModel.uiState.value.screen).isEqualTo(MetaDataScreen.VIEWER)
+        assertThat(viewModel.uiState.value.selectedZone).isEqualTo(OverlayZone.TOP_LEFT)
+    }
+
+    @Test
+    fun addMoveCycleSizeAndRemovePersistToPreferences() {
+        val prefs = FakeAppPreferences(
+            mapOf(SLIDER_OVERLAY_LAYOUT.key() to OverlayLayout()),
+        )
+        val viewModel = OverlayEditorViewModel(prefs)
+        viewModel.initialize(MetaDataScreen.VIEWER)
+
+        viewModel.onAction(OverlayEditorAction.SelectZone(OverlayZone.BOTTOM_LEFT))
+        viewModel.onAction(OverlayEditorAction.AddField(MetaDataType.CITY))
+        viewModel.onAction(OverlayEditorAction.AddField(MetaDataType.DATE))
+
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone).containsExactly(
+            OverlayField(MetaDataType.CITY, FieldSize.MEDIUM),
+            OverlayField(MetaDataType.DATE, FieldSize.MEDIUM),
+        ).inOrder()
+        assertThat(viewModel.uiState.value.availableFieldTypes).doesNotContain(MetaDataType.CITY)
+
+        // Move DATE up (index 1 -> 0) and ignore out-of-bounds moves.
+        viewModel.onAction(OverlayEditorAction.MoveField(MetaDataType.DATE, -1))
+        viewModel.onAction(OverlayEditorAction.MoveField(MetaDataType.DATE, -1))
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone.map { it.type })
+            .containsExactly(MetaDataType.DATE, MetaDataType.CITY).inOrder()
+
+        // Cycle size: MEDIUM -> LARGE -> HEADLINE -> SMALL
+        viewModel.onAction(OverlayEditorAction.CycleFieldSize(MetaDataType.CITY))
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone[1].size).isEqualTo(FieldSize.LARGE)
+        viewModel.onAction(OverlayEditorAction.CycleFieldSize(MetaDataType.CITY))
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone[1].size).isEqualTo(FieldSize.HEADLINE)
+        viewModel.onAction(OverlayEditorAction.CycleFieldSize(MetaDataType.CITY))
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone[1].size).isEqualTo(FieldSize.SMALL)
+
+        viewModel.onAction(OverlayEditorAction.RemoveField(MetaDataType.DATE))
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone)
+            .containsExactly(OverlayField(MetaDataType.CITY, FieldSize.SMALL))
+        assertThat(prefs.get(SLIDER_OVERLAY_LAYOUT)).isEqualTo(viewModel.uiState.value.layout)
+    }
+
+    @Test
+    fun styleOptionsScreensaverReuseAndResetPersistCorrectly() {
+        val prefs = FakeAppPreferences()
+        val viewModel = OverlayEditorViewModel(prefs)
+        viewModel.initialize(MetaDataScreen.SCREENSAVER)
+
+        viewModel.onAction(OverlayEditorAction.SetTextScale(TextScale.L))
+        viewModel.onAction(OverlayEditorAction.SetReadability(Readability.GLASS))
+        viewModel.onAction(OverlayEditorAction.SetVisibility(OverlayVisibility.ON_PAUSE))
+        viewModel.onAction(OverlayEditorAction.SetScreensaverUsesSliderOverlay(true))
+
+        val saved = prefs.get(SCREENSAVER_OVERLAY_LAYOUT)
+        assertThat(saved.textScale).isEqualTo(TextScale.L)
+        assertThat(saved.readability).isEqualTo(Readability.GLASS)
+        assertThat(saved.visibility).isEqualTo(OverlayVisibility.ON_PAUSE)
+        assertThat(prefs.get(SCREENSAVER_USES_SLIDER_OVERLAY)).isTrue()
+
+        viewModel.onAction(OverlayEditorAction.ResetToDefaults)
+        assertThat(prefs.get(SCREENSAVER_OVERLAY_LAYOUT))
+            .isEqualTo(OverlayLayoutMigration.defaultScreensaverLayout())
+
+        // Switching to VIEWER loads viewer prefs independently.
+        viewModel.onAction(OverlayEditorAction.SelectScreen(MetaDataScreen.VIEWER))
+        assertThat(viewModel.uiState.value.screen).isEqualTo(MetaDataScreen.VIEWER)
+        assertThat(viewModel.uiState.value.layout).isEqualTo(prefs.get(SLIDER_OVERLAY_LAYOUT))
+    }
+}

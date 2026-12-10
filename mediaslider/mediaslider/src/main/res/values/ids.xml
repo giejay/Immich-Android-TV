@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="slideshow_controls_bar" type="id" />
+    <item name="slider_ctrl_prev" type="id" />
+    <item name="slider_ctrl_play_pause" type="id" />
+    <item name="slider_ctrl_next" type="id" />
+    <item name="slider_ctrl_mute" type="id" />
+    <item name="slider_ctrl_external" type="id" />
+    <item name="slider_ctrl_interval" type="id" />
+    <item name="slider_ctrl_shuffle" type="id" />
+    <item name="slider_ctrl_details" type="id" />
+    <item name="slider_ctrl_favorite" type="id" />
+    <item name="slider_ctrl_overlay" type="id" />
+    <item name="slider_ctrl_seekbar" type="id" />
+</resources>

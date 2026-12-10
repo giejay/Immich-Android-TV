@@ -5,6 +5,7 @@ import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.PeopleResponse
+import nl.giejay.android.tv.immich.api.model.PersonStatistics
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
 import nl.giejay.android.tv.immich.api.model.TimeBucketAssetsResponse
@@ -36,7 +37,10 @@ interface ApiService {
     suspend fun getAsset(@Path("id") id: String): Response<Asset>
 
     @GET("people")
-    suspend fun listPeople(): Response<PeopleResponse>
+    suspend fun listPeople(@Query("withHidden") withHidden: Boolean? = null): Response<PeopleResponse>
+
+    @GET("people/{id}/statistics")
+    suspend fun getPersonStatistics(@Path("id") id: String): Response<PersonStatistics>
 
     @PUT("assets/{id}")
     suspend fun updateAsset(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>

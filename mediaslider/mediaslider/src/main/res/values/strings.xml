@@ -21,8 +21,14 @@
     <string name="slideshow">Slideshow</string>
 
     <string name="media_mute">Mute</string>
+    <string name="media_unmute">Unmute</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
+    <string name="slider_controls_interval_seconds">%1$d s</string>
+    <string name="slider_controls_interval">Slide interval</string>
+    <string name="slider_controls_shuffle">Shuffle</string>
+    <string name="slider_controls_details">Details</string>
+    <string name="slider_controls_overlay">Overlay</string>
     <string name="open_in_external_player">Open in external player</string>
     <string name="no_external_player_found">No external player found</string>
     <string name="story_progress_count">%1$d/%2$d</string>

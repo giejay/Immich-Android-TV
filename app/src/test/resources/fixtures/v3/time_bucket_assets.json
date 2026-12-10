@@ -1,0 +1,13 @@
+{
+  "id": ["asset-101", "asset-102"],
+  "ownerId": ["user-1", "user-1"],
+  "ratio": [1.3333, 0.5625],
+  "isFavorite": [true, false],
+  "visibility": ["timeline", "timeline"],
+  "isTrashed": [false, false],
+  "isImage": [true, false],
+  "thumbhash": ["1QcSHQRnh493V4dIh4eXh1h4kJUI", null],
+  "fileCreatedAt": ["2026-07-04T14:30:00.000Z", "2026-07-03T09:15:00.123"],
+  "localOffsetHours": [2.0, 2.0],
+  "duration": [null, 14500]
+}

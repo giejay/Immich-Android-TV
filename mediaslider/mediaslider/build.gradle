@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
     compileSdk 37
@@ -47,6 +48,8 @@ dependencies {
     implementation(libs.timber)
     implementation libs.androidx.core.ktx
     testImplementation libs.junit
+    testImplementation libs.truth
+    testImplementation libs.kotlinx.coroutines.test
     androidTestImplementation libs.androidx.runner
     androidTestImplementation libs.androidx.espresso.core
     implementation libs.glide
@@ -55,6 +58,6 @@ dependencies {
     implementation libs.androidx.media3.exoplayer.dash
     implementation libs.androidx.media3.ui
     implementation libs.androidx.constraintlayout
-    implementation libs.gson
+    implementation libs.kotlinx.serialization.json
     implementation libs.nextlib.media3ext
 }

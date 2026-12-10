@@ -1,11 +1,10 @@
 package nl.giejay.android.tv.immich.api.util
 
 import arrow.core.Either
-import com.google.gson.Gson
 import nl.giejay.android.tv.immich.api.model.ImmichErrorResponse
 import nl.giejay.android.tv.immich.api.model.toDisplayMessage
+import nl.giejay.android.tv.immich.api.serializer.ApiJson
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
-import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import retrofit2.HttpException
 import retrofit2.Response
@@ -14,43 +13,72 @@ import java.util.UUID
 
 object ApiUtil {
 
-    fun getThumbnailUrl(assetId: String?, format: String, loadEdited: Boolean = false, includeApiKey: Boolean = false): String? {
-        return assetId?.let {
-            val base = "${hostName().lowercase()}/api/assets/${it}/thumbnail?size=${format}&edited=${loadEdited}"
-            // api key is added here for home screen channel poster art, since the launcher fetches it
-            // in its own process, without our OkHttp interceptor
-            if (includeApiKey) "${base}&apiKey=${PreferenceManager.get(API_KEY)}" else base
-        }
+    fun getThumbnailUrl(
+        assetId: String?,
+        format: String,
+        loadEdited: Boolean = false,
+        includeApiKey: Boolean = false,
+    ): String? = getThumbnailUrl(
+        hostName = hostName(),
+        assetId = assetId,
+        format = format,
+        loadEdited = loadEdited,
+        // api key is added here for home screen channel poster art, since the launcher fetches it
+        // in its own process, without our OkHttp interceptor
+        apiKey = if (includeApiKey) PreferenceManager.get(API_KEY) else null,
+    )
+
+    fun getThumbnailUrl(
+        hostName: String,
+        assetId: String?,
+        format: String,
+        loadEdited: Boolean = false,
+        apiKey: String? = null,
+    ): String? {
+        if (hostName.isBlank() || assetId.isNullOrBlank()) return null
+        val base = "${hostName.lowercase()}/api/assets/$assetId/thumbnail?size=$format&edited=$loadEdited"
+        return if (!apiKey.isNullOrBlank()) "$base&apiKey=$apiKey" else base
     }
 
     private fun hostName(): String {
         return PreferenceManager.hostName
     }
 
-    fun getFileUrl(assetId: String?, type: String, forceOriginal: Boolean = false, loadEdited: Boolean = false): String? {
-        if(forceOriginal){
-            return assetId?.let {
-                // api key is added here if the user wants to open a video in an external video player, since the external player will not have access to the api key otherwise
-                "${hostName().lowercase()}/api/assets/${it}/original?apiKey=${PreferenceManager.get(API_KEY)}"
-            }
+    fun getFileUrl(
+        hostName: String,
+        assetId: String?,
+        type: String,
+        forceOriginal: Boolean = false,
+        loadEdited: Boolean = false,
+        apiKey: String? = null,
+    ): String? {
+        if (hostName.isBlank() || assetId.isNullOrBlank()) return null
+        val host = hostName.lowercase()
+        val resolvedApiKey = apiKey ?: if ((forceOriginal || type == "VIDEO") && PreferenceManager.isInitialized()) {
+            PreferenceManager.get(API_KEY)
+        } else {
+            ""
         }
-        return when (type) {
-            "VIDEO" ->
-                assetId?.let {
-                    // api key is added here if the user wants to open a video in an external video player, since the external player will not have access to the api key otherwise
-                    "${hostName().lowercase()}/api/assets/${it}/video/playback?apiKey=${PreferenceManager.get(API_KEY)}"
-                }
-
-            else ->
-                assetId?.let {
-                    "${hostName().lowercase()}/api/assets/${it}/original?edited=${loadEdited}"
-                }
-
+        return when {
+            forceOriginal -> "$host/api/assets/$assetId/original?apiKey=$resolvedApiKey"
+            type == "VIDEO" -> "$host/api/assets/$assetId/video/playback?apiKey=$resolvedApiKey"
+            else -> "$host/api/assets/$assetId/original?edited=$loadEdited"
         }
     }
 
-    fun getPersonThumbnail(personId: UUID): String {
-        return "${hostName().lowercase()}/api/people/$personId/thumbnail"
+    fun getFileUrl(
+        assetId: String?,
+        type: String,
+        forceOriginal: Boolean = false,
+        loadEdited: Boolean = false,
+    ): String? = getFileUrl(hostName(), assetId, type, forceOriginal, loadEdited)
+
+    fun getPersonThumbnail(personId: UUID): String =
+        getPersonThumbnail(hostName(), personId.toString()).orEmpty()
+
+    fun getPersonThumbnail(hostName: String, personId: String): String? {
+        if (hostName.isBlank()) return null
+        return "${hostName.lowercase()}/api/people/$personId/thumbnail"
     }
 
     suspend fun <T> executeAPICall(expectedStatus: Int, handler: suspend () -> Response<T>): Either<String, T> {
@@ -91,7 +119,7 @@ object ApiUtil {
     private fun parseErrorBodySafely(body: String?): ImmichErrorResponse? {
         if (body.isNullOrBlank()) return null
         return try {
-            Gson().fromJson(body, ImmichErrorResponse::class.java)
+            ApiJson.decodeFromString<ImmichErrorResponse>(body)
         } catch (e: Exception) {
             Timber.w(e, "Could not parse structured error response, falling back to raw message")
             null

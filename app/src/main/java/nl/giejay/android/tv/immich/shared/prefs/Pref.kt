@@ -2,6 +2,8 @@ package nl.giejay.android.tv.immich.shared.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.navigation.NavController
 import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
@@ -9,227 +11,256 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import androidx.preference.SeekBarPreference
-import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager.sharedPreference
 
+sealed class PrefScreen(
+    @StringRes val titleRes: Int,
+    val key: String,
+    val children: List<PrefCategory>,
+    val onViewCreated: (PreferenceManager) -> Unit = {},
+) {
+    open fun resolveTitle(context: Context): String =
+        if (titleRes != 0) context.getString(titleRes) else ""
 
-sealed class PrefScreen(val title: String, val key: String, val children: List<PrefCategory>, val onViewCreated: (PreferenceManager) -> Unit = {}) {
-    fun findByKey(key: String): Pref<*, *, *>? {
-        return children.firstNotNullOfOrNull { it.findByKey(key) }
-    }
+    fun findByKey(key: String): Pref<*, *, *>? =
+        children.firstNotNullOfOrNull { it.findByKey(key) }
 }
 
-data class PrefCategory(val title: String, val children: List<Pref<*, *, *>>) {
-    fun findByKey(key: String): Pref<*, *, *>? {
-        return children.find { it.key() == key }
-    }
+data class PrefCategory(
+    @StringRes val titleRes: Int = 0,
+    val children: List<Pref<*, *, *>>,
+) {
+    fun resolveTitle(context: Context): String =
+        if (titleRes != 0) context.getString(titleRes) else ""
+
+    fun findByKey(key: String): Pref<*, *, *>? =
+        children.find { it.key() == key }
 }
 
-sealed class Pref<T, PREF : Preference, PREFTYPE>(val defaultValue: T, val title: String, val summary: String) {
+sealed class Pref<T, PREF : Preference, PREFTYPE>(
+    val defaultValue: T,
+    @StringRes val titleRes: Int = 0,
+    @StringRes val summaryRes: Int = 0,
+) {
     abstract fun getValue(sharedPreferences: SharedPreferences): T
 
-    open fun key() = javaClass.simpleName.lowercase()
+    open fun key(): String = javaClass.simpleName.lowercase()
+
     abstract fun save(sharedPreferences: SharedPreferences, value: T)
+
+    @Suppress("UNCHECKED_CAST")
     open fun fromPrefValue(prefValue: PREFTYPE): T {
-        // by default stored pref value and the type of the Pref is the same, but it can differ with for example ListPreferences<Int>
-        // stored by String values
+        // Stored pref value and the Pref type match by default, except e.g. IntListPref (stored as String).
         return prefValue as T
     }
 
-    open fun onClick(context: Context, controller: NavController): Boolean {
-        // can be implemented by children
-        return false
-    }
+    open fun onClick(context: Context, controller: NavController): Boolean = false
 
+    @Suppress("UNCHECKED_CAST")
     open fun toPrefValue(value: T): PREFTYPE = value as PREFTYPE
+
+    open fun resolveTitle(context: Context): String =
+        if (titleRes != 0) context.getString(titleRes) else ""
+
+    open fun resolveSummary(context: Context): String =
+        if (summaryRes != 0) context.getString(summaryRes) else ""
 
     open fun createPreference(context: Context): PREF {
         val createPref = createPref(context)
         createPref.key = key()
-        createPref.title = title
+        createPref.title = resolveTitle(context)
         createPref.setDefaultValue(toPrefValue(defaultValue))
-        createPref.summary = summary
+        createPref.summary = resolveSummary(context)
         return createPref
     }
 
     abstract fun createPref(context: Context): PREF
 }
 
-sealed class NotUserEditableStringPref(title: String, summary: String) : Pref<String, Preference, String>("", title, summary) {
+sealed class NotUserEditableStringPref(
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+) : Pref<String, Preference, String>("", titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: String) {
-        sharedPreference.edit().putString(key(), value).apply()
+        sharedPreferences.edit().putString(key(), value).apply()
     }
 
-    override fun createPref(context: Context): Preference {
-        return Preference(context)
-    }
+    override fun createPref(context: Context): Preference = Preference(context)
 
-    override fun getValue(sharedPreferences: SharedPreferences): String {
-        return ""
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): String = ""
 }
 
-open class ActionPref(val keyOverride: String? = null, title: String, summary: String, val onClick: (Context, NavController) -> Boolean) : Pref<String, Preference, String>("",
-    title,
-    summary) {
-    override fun key(): String {
-        return keyOverride ?: super.key()
-    }
+open class ActionPref(
+    val keyOverride: String? = null,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+    val onClick: (Context, NavController) -> Boolean,
+) : Pref<String, Preference, String>("", titleRes, summaryRes) {
+    override fun key(): String = keyOverride ?: super.key()
+
     override fun save(sharedPreferences: SharedPreferences, value: String) {
-
+        // Action items do not persist state unless overridden (e.g. USER_ID).
     }
 
-    override fun getValue(sharedPreferences: SharedPreferences): String {
-        return ""
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): String = ""
 
-    override fun onClick(context: Context, controller: NavController): Boolean {
-        return onClick.invoke(context, controller)
-    }
+    override fun onClick(context: Context, controller: NavController): Boolean =
+        onClick.invoke(context, controller)
 
-    override fun createPref(context: Context): Preference {
-        val preference = Preference(context)
-        preference.key = key()
-        return preference
-    }
+    override fun createPref(context: Context): Preference =
+        Preference(context).apply { key = key() }
 }
 
-sealed class EnumPref<T>(defaultValue: T, title: String, summary: String,
-                         val titlesResourceId: Int, val valuesResourceId: Int) : Pref<T, ListPreference, String>
-    (defaultValue, title, summary) where T : Enum<T> {
+/**
+ * Opens another [PrefScreen]. The Compose settings hub renders [target] in place as a drill-down;
+ * [key] must equal the target screen's key.
+ */
+class ScreenLinkPref(
+    key: String,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+    val target: () -> PrefScreen,
+) : ActionPref(
+    keyOverride = key,
+    titleRes = titleRes,
+    summaryRes = summaryRes,
+    onClick = { _, _ -> false },
+)
+
+sealed class EnumPref<T>(
+    defaultValue: T,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+    @ArrayRes val titlesResourceId: Int,
+    @ArrayRes val valuesResourceId: Int,
+) : Pref<T, ListPreference, String>(defaultValue, titleRes, summaryRes) where T : Enum<T> {
     override fun save(sharedPreferences: SharedPreferences, value: T) {
         sharedPreferences.edit().putString(key(), value.toString()).apply()
     }
 
-    override fun toPrefValue(value: T): String {
-        return value.toString()
-    }
+    override fun toPrefValue(value: T): String = value.toString()
 
-    override fun getValue(sharedPreferences: SharedPreferences): T {
-        return fromPrefValue(sharedPreferences.getString(key(), toPrefValue(defaultValue))!!)
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): T =
+        fromPrefValue(sharedPreferences.getString(key(), toPrefValue(defaultValue))!!)
 
     abstract override fun fromPrefValue(prefValue: String): T
 
-    override fun createPref(context: Context): ListPreference {
-        val listPreference = ListPreference(context)
-        listPreference.setEntries(titlesResourceId)
-        listPreference.dialogTitle = summary
-        listPreference.setEntryValues(valuesResourceId)
-        return listPreference
-    }
+    override fun createPref(context: Context): ListPreference =
+        ListPreference(context).apply {
+            setEntries(titlesResourceId)
+            dialogTitle = resolveSummary(context)
+            setEntryValues(valuesResourceId)
+        }
 }
 
-sealed class EnumByTitlePref<T>(defaultValue: T, title: String, summary: String)  : Pref<T, ListPreference, String>(defaultValue, title, summary) where T : Enum<T>, T : EnumWithTitle {
+sealed class EnumByTitlePref<T>(
+    defaultValue: T,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+) : Pref<T, ListPreference, String>(defaultValue, titleRes, summaryRes) where T : Enum<T>, T : EnumWithTitle {
     override fun save(sharedPreferences: SharedPreferences, value: T) {
         sharedPreferences.edit().putString(key(), value.toString()).apply()
     }
 
-    override fun toPrefValue(value: T): String {
-        return value.toString()
-    }
+    override fun toPrefValue(value: T): String = value.toString()
 
     abstract override fun fromPrefValue(prefValue: String): T
 
-    override fun getValue(sharedPreferences: SharedPreferences): T {
-        return fromPrefValue(sharedPreferences.getString(key(), toPrefValue(defaultValue))!!)
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): T =
+        fromPrefValue(sharedPreferences.getString(key(), toPrefValue(defaultValue))!!)
 
     abstract fun getEnumEntries(): Array<T>
 
-    override fun createPref(context: Context): ListPreference {
-        val listPreference = ListPreference(context)
-        listPreference.entries = getEnumEntries().map { it.getTitle() }.toTypedArray()
-        listPreference.dialogTitle = summary
-        listPreference.entryValues = getEnumEntries().map { it.toString() }.toTypedArray()
-        return listPreference
-    }
+    override fun createPref(context: Context): ListPreference =
+        ListPreference(context).apply {
+            val enumEntries = getEnumEntries()
+            entries = enumEntries.map { it.getTitle(context) }.toTypedArray()
+            dialogTitle = resolveSummary(context)
+            entryValues = enumEntries.map { it.toString() }.toTypedArray()
+        }
 }
 
-sealed class BooleanPref(defaultValue: Boolean, title: String, summary: String) : Pref<Boolean, CheckBoxPreference, Boolean>(defaultValue,
-    title,
-    summary) {
+sealed class BooleanPref(
+    defaultValue: Boolean,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+) : Pref<Boolean, CheckBoxPreference, Boolean>(defaultValue, titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: Boolean) {
-        sharedPreference.edit().putBoolean(key(), value).apply()
+        sharedPreferences.edit().putBoolean(key(), value).apply()
     }
 
-    override fun createPref(context: Context): CheckBoxPreference {
-        return CheckBoxPreference(context)
-    }
+    override fun createPref(context: Context): CheckBoxPreference = CheckBoxPreference(context)
 
-    override fun getValue(sharedPreferences: SharedPreferences): Boolean {
-        return sharedPreferences.getBoolean(key(), defaultValue)
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): Boolean =
+        sharedPreferences.getBoolean(key(), defaultValue)
 }
 
-sealed class StringPref(defaultValue: String, title: String, summary: String) : Pref<String, EditTextPreference, String>(defaultValue,
-    title,
-    summary) {
+sealed class StringPref(
+    defaultValue: String,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+) : Pref<String, EditTextPreference, String>(defaultValue, titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: String) {
-        sharedPreference.edit().putString(key(), value).apply()
+        sharedPreferences.edit().putString(key(), value).apply()
     }
 
-    override fun createPref(context: Context): EditTextPreference {
-        return EditTextPreference(context)
-    }
+    override fun createPref(context: Context): EditTextPreference = EditTextPreference(context)
 
-    override fun getValue(sharedPreferences: SharedPreferences): String {
-        return sharedPreferences.getString(key(), defaultValue)!!
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): String =
+        sharedPreferences.getString(key(), defaultValue) ?: defaultValue
 }
 
-sealed class StringSetPref(defaultValue: Set<String>, title: String, summary: String) : Pref<Set<String>, Preference, Set<String>>(defaultValue,
-    title,
-    summary) {
+sealed class StringSetPref(
+    defaultValue: Set<String>,
+    @StringRes titleRes: Int = 0,
+    @StringRes summaryRes: Int = 0,
+) : Pref<Set<String>, Preference, Set<String>>(defaultValue, titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: Set<String>) {
-        sharedPreference.edit().putStringSet(key(), value).apply()
+        sharedPreferences.edit().putStringSet(key(), value.toSet()).apply()
     }
 
-    override fun createPref(context: Context): Preference {
-        return Preference(context)
-    }
+    override fun createPref(context: Context): Preference = Preference(context)
 
-    override fun getValue(sharedPreferences: SharedPreferences): Set<String> {
-        return sharedPreferences.getStringSet(key(), defaultValue)!!
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): Set<String> =
+        sharedPreferences.getStringSet(key(), defaultValue)?.toSet() ?: defaultValue
 }
 
-sealed class IntSeekbarPref(defaultValue: Int, title: String, summary: String) : Pref<Int, SeekBarPreference, Int>(defaultValue, title, summary) {
+sealed class IntSeekbarPref(
+    defaultValue: Int,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+) : Pref<Int, SeekBarPreference, Int>(defaultValue, titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: Int) {
-        sharedPreference.edit().putInt(key(), value).apply()
+        sharedPreferences.edit().putInt(key(), value).apply()
     }
 
-    override fun createPref(context: Context): SeekBarPreference {
-        return SeekBarPreference(context)
-    }
+    override fun createPref(context: Context): SeekBarPreference = SeekBarPreference(context)
 
-    override fun getValue(sharedPreferences: SharedPreferences): Int {
-        return sharedPreferences.getInt(key(), defaultValue)
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): Int =
+        sharedPreferences.getInt(key(), defaultValue)
 }
 
-sealed class IntListPref(defaultValue: Int, title: String, summary: String,
-                         val titlesResourceId: Int, val valuesResourceId: Int) : Pref<Int, ListPreference, String>(defaultValue, title, summary) {
+sealed class IntListPref(
+    defaultValue: Int,
+    @StringRes titleRes: Int,
+    @StringRes summaryRes: Int,
+    @ArrayRes val titlesResourceId: Int,
+    @ArrayRes val valuesResourceId: Int,
+) : Pref<Int, ListPreference, String>(defaultValue, titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: Int) {
-        sharedPreference.edit().putString(key(), value.toString()).apply()
+        sharedPreferences.edit().putString(key(), value.toString()).apply()
     }
 
-    override fun toPrefValue(value: Int): String {
-        return value.toString()
-    }
+    override fun toPrefValue(value: Int): String = value.toString()
 
-    override fun fromPrefValue(prefValue: String): Int {
-        return prefValue.toInt()
-    }
+    override fun fromPrefValue(prefValue: String): Int = prefValue.toInt()
 
-    override fun createPref(context: Context): ListPreference {
-        val listPreference = ListPreference(context)
-        listPreference.setEntries(titlesResourceId)
-        listPreference.dialogTitle = summary
-        listPreference.setEntryValues(valuesResourceId)
-        return listPreference
-    }
+    override fun createPref(context: Context): ListPreference =
+        ListPreference(context).apply {
+            setEntries(titlesResourceId)
+            dialogTitle = resolveSummary(context)
+            setEntryValues(valuesResourceId)
+        }
 
-    override fun getValue(sharedPreferences: SharedPreferences): Int {
-        return sharedPreferences.getString(key(), defaultValue.toString())!!.toInt()
-    }
+    override fun getValue(sharedPreferences: SharedPreferences): Int =
+        (sharedPreferences.getString(key(), defaultValue.toString()) ?: defaultValue.toString()).toInt()
 }

@@ -6,15 +6,15 @@ import androidx.constraintlayout.widget.ConstraintLayout
 /**
  * Utility base plugin for rendering custom content in the top-right slider slot.
  */
-abstract class TopRightSlotViewPlugin : SliderViewPlugin<Any?> {
+abstract class TopRightSlotViewPlugin : SliderViewPlugin {
     private var mountedView: View? = null
 
-    final override fun attachView(rootView: ConstraintLayout, state: Any?) {
+    final override fun attachView(rootView: ConstraintLayout) {
         val customView = createView(rootView)
         mountedView = customView
         val params = ConstraintLayout.LayoutParams(
             ConstraintLayout.LayoutParams.WRAP_CONTENT,
-            ConstraintLayout.LayoutParams.WRAP_CONTENT
+            ConstraintLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
             topToTop = ConstraintLayout.LayoutParams.PARENT_ID
             endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
@@ -22,7 +22,7 @@ abstract class TopRightSlotViewPlugin : SliderViewPlugin<Any?> {
         rootView.addView(customView, params)
     }
 
-    final override fun onDestroy(context: SliderViewPluginContext, state: Any?) {
+    final override fun onDestroy(context: SliderViewPluginContext) {
         mountedView?.let { view ->
             (view.parent as? ConstraintLayout)?.removeView(view)
         }
@@ -34,4 +34,3 @@ abstract class TopRightSlotViewPlugin : SliderViewPlugin<Any?> {
 
     open fun onSlotDestroyed() {}
 }
-

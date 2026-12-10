@@ -1,0 +1,110 @@
+package nl.giejay.mediaslider.overlay
+
+import kotlinx.serialization.Serializable
+import nl.giejay.mediaslider.model.MetaDataType
+
+private const val SMALL_TEXT_SP = 14f
+private const val MEDIUM_TEXT_SP = 18f
+private const val LARGE_TEXT_SP = 26f
+private const val HEADLINE_TEXT_SP = 44f
+private const val SCALE_SMALL = 0.85f
+private const val SCALE_MEDIUM = 1.0f
+private const val SCALE_LARGE = 1.2f
+private const val SCALE_XLARGE = 1.45f
+private const val SMALL_FONT_MAX_SP = 16
+private const val MEDIUM_FONT_MAX_SP = 20
+private const val LARGE_FONT_MAX_SP = 32
+
+/** Five screen regions where photo metadata fields can be placed. */
+@Serializable
+enum class OverlayZone {
+    TOP_LEFT,
+    TOP_RIGHT,
+    BOTTOM_LEFT,
+    BOTTOM_CENTER,
+    BOTTOM_RIGHT,
+}
+
+/** Semantic font size tiers replacing raw integer font sizes. */
+@Serializable
+enum class FieldSize(val sp: Float) {
+    SMALL(SMALL_TEXT_SP),
+    MEDIUM(MEDIUM_TEXT_SP),
+    LARGE(LARGE_TEXT_SP),
+    HEADLINE(HEADLINE_TEXT_SP),
+    ;
+
+    companion object {
+        fun fromLegacyFontSize(fontSize: Int): FieldSize = when {
+            fontSize <= SMALL_FONT_MAX_SP -> SMALL
+            fontSize <= MEDIUM_FONT_MAX_SP -> MEDIUM
+            fontSize <= LARGE_FONT_MAX_SP -> LARGE
+            else -> HEADLINE
+        }
+
+        fun defaultFor(type: MetaDataType): FieldSize =
+            if (type == MetaDataType.CLOCK) HEADLINE else MEDIUM
+    }
+}
+
+/** Global multiplier applied to every field's [FieldSize]. */
+@Serializable
+enum class TextScale(val factor: Float) {
+    S(SCALE_SMALL),
+    M(SCALE_MEDIUM),
+    L(SCALE_LARGE),
+    XL(SCALE_XLARGE),
+}
+
+/** Background/contrast treatment behind overlay text. */
+@Serializable
+enum class Readability {
+    SHADOW,
+    GLASS,
+    NONE,
+}
+
+/** When the photo overlay is shown during playback. */
+@Serializable
+enum class OverlayVisibility {
+    ALWAYS,
+    ON_PAUSE,
+    NEVER,
+}
+
+/** Single metadata field placed inside an [OverlayZone]. */
+@Serializable
+data class OverlayField(
+    val type: MetaDataType,
+    val size: FieldSize = FieldSize.defaultFor(type),
+)
+
+/** Complete zone-based photo overlay configuration for slideshow or screensaver. */
+@Serializable
+data class OverlayLayout(
+    val zones: Map<OverlayZone, List<OverlayField>> = emptyMap(),
+    val textScale: TextScale = TextScale.M,
+    val readability: Readability = Readability.SHADOW,
+    val visibility: OverlayVisibility = OverlayVisibility.ALWAYS,
+) {
+    val hasAnyFields: Boolean
+        get() = visibility != OverlayVisibility.NEVER && zones.values.any { it.isNotEmpty() }
+
+    val hasBottomFields: Boolean
+        get() = listOf(OverlayZone.BOTTOM_LEFT, OverlayZone.BOTTOM_CENTER, OverlayZone.BOTTOM_RIGHT)
+            .any { !zones[it].isNullOrEmpty() }
+
+    fun fieldsIn(zone: OverlayZone): List<OverlayField> = zones[zone].orEmpty()
+
+    fun withoutField(type: MetaDataType): OverlayLayout =
+        copy(
+            zones = zones.mapValues { (_, fields) -> fields.filter { it.type != type } }
+                .filterValues { it.isNotEmpty() },
+        )
+}
+
+/** Current slide index and total item count for resolving positional fields like [MetaDataType.MEDIA_COUNT]. */
+data class SlidePosition(
+    val index: Int,
+    val totalCount: Int,
+)

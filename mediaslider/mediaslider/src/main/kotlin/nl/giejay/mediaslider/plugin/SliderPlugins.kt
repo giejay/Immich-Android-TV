@@ -3,39 +3,19 @@ package nl.giejay.mediaslider.plugin
 import android.content.Context
 import android.os.Handler
 import android.view.KeyEvent
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageButton
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import com.zeuskartik.mediaslider.R
 import kotlinx.coroutines.CoroutineScope
-import nl.giejay.mediaslider.adapter.MetaDataAdapter
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.view.MediaSliderController
 
-enum class ControllerButtonPlacement {
-    START,
-    END,
-    LEFT_OF,
-    RIGHT_OF
-}
-
-data class ControllerButtonSpec(
-    val button: ImageButton,
-    val placement: ControllerButtonPlacement,
-    val anchorViewId: Int? = null
-)
-
 enum class SliderKeyEventResult {
     UNHANDLED,
     HANDLED_CONTINUE,
     HANDLED_CONSUME,
-    DISPATCH_TO_SUPER
+    DISPATCH_TO_SUPER,
 }
 
 data class SliderKeyEventState(
@@ -43,7 +23,7 @@ data class SliderKeyEventState(
     val isSlideshowPlaying: Boolean,
     val currentItemType: SliderItemType?,
     val controller: MediaSliderController,
-    val config: MediaSliderConfiguration
+    val config: MediaSliderConfiguration,
 )
 
 interface SliderKeyEventPlugin {
@@ -60,25 +40,27 @@ data class SliderViewPluginContext(
     val rootView: ConstraintLayout,
     val controller: MediaSliderController,
     val ioScope: CoroutineScope,
-    val currentItemProvider: () -> SliderItemViewHolder
+    val currentItemProvider: () -> SliderItemViewHolder,
 )
 
-interface SliderViewPlugin<T> {
-    fun createState(context: SliderViewPluginContext, config: MediaSliderConfiguration): T? = null
-    fun attachView(rootView: ConstraintLayout, state: T?) {}
-    fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration, state: T?) {}
+/**
+ * Plugin that mounts and updates custom views in the slider's plugin layer (ADR 0002).
+ * Implementations keep per-session state and view references as private fields.
+ */
+interface SliderViewPlugin {
+    fun attachView(rootView: ConstraintLayout) {}
+    fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration) {}
     fun onPageSettled(
         context: SliderViewPluginContext,
         config: MediaSliderConfiguration,
         sliderItem: SliderItemViewHolder,
         sliderItemIndex: Int,
         handler: Handler,
-        state: T?
     ) {
     }
 
-    fun onPageSelected(context: SliderViewPluginContext, sliderItemIndex: Int, state: T?) {}
-    fun onDestroy(context: SliderViewPluginContext, state: T?) {}
+    fun onPageSelected(context: SliderViewPluginContext, sliderItemIndex: Int) {}
+    fun onDestroy(context: SliderViewPluginContext) {}
 }
 
 data class ControllerPluginContext(
@@ -89,34 +71,27 @@ data class ControllerPluginContext(
     val sliderItemIndex: Int,
     val isVideo: Boolean,
     val hasSecondaryItem: Boolean,
-    val controller: MediaSliderController
+    val controller: MediaSliderController,
 )
 
 interface SliderControllerPlugin {
-    fun provideControllerButton(context: ControllerPluginContext): ControllerButtonSpec? = null
-
-    fun createDefaultControllerButton(
-        context: ControllerPluginContext,
-        @StringRes contentDescriptionRes: Int,
-        @DrawableRes iconRes: Int
-    ): ImageButton {
-        val row = context.rootView.findViewById<ViewGroup>(R.id.media_controller_button_row)
-        return (LayoutInflater.from(context.context).inflate(R.layout.controller_plugin_button, row, false) as ImageButton).apply {
-            id = View.generateViewId()
-            tag = "controller_plugin_button"
-            contentDescription = context.context.getString(contentDescriptionRes)
-            setImageResource(iconRes)
-        }
+    fun onConfigureController(context: ControllerPluginContext) {}
+    fun onControllerVisibilityChanged(
+        isVisible: Boolean,
+        rootView: View,
+        controller: MediaSliderController,
+        config: MediaSliderConfiguration,
+    ) {
     }
 
-    fun onConfigureController(context: ControllerPluginContext) {}
-    fun onControllerVisibilityChanged(isVisible: Boolean, rootView: View, controller: MediaSliderController, config: MediaSliderConfiguration) {}
+    fun onVideoStateChanged(isPlaying: Boolean, isMuted: Boolean) {}
+
     fun onAssetTimerStarted(
         intervalMs: Long,
         controller: MediaSliderController,
         config: MediaSliderConfiguration,
         context: Context,
-        handler: Handler
+        handler: Handler,
     ) {
     }
 
@@ -125,16 +100,10 @@ interface SliderControllerPlugin {
         controller: MediaSliderController,
         config: MediaSliderConfiguration,
         context: Context,
-        handler: Handler
+        handler: Handler,
     ) {
     }
 
     fun onSlideShowStopped(controller: MediaSliderController, handler: Handler) {}
     fun onDestroy(controller: MediaSliderController) {}
 }
-
-data class MetadataRenderState(
-    val leftAdapter: MetaDataAdapter,
-    val rightAdapter: MetaDataAdapter
-)
-

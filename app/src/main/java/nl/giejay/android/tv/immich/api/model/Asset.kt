@@ -1,37 +1,55 @@
 package nl.giejay.android.tv.immich.api.model
 
+import kotlinx.serialization.Serializable
+import nl.giejay.android.tv.immich.api.serializer.DateSerializer
 import java.util.Date
 
+@Serializable
 data class AssetExifInfo(
-    val description: String?,
-    val orientation: Int?,
-    val exifImageWidth: Int?,
-    val exifImageHeight: Int?,
-    val city: String?,
-    val country: String?,
-    val dateTimeOriginal: Date?,
-    val make: String?,
-    val model: String?
+    val description: String? = null,
+    val orientation: Int? = null,
+    val exifImageWidth: Int? = null,
+    val exifImageHeight: Int? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val country: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    @Serializable(with = DateSerializer::class)
+    val dateTimeOriginal: Date? = null,
+    val make: String? = null,
+    val model: String? = null,
+    val lensModel: String? = null,
+    val fNumber: Double? = null,
+    val focalLength: Double? = null,
+    val exposureTime: String? = null,
+    val iso: Int? = null,
+    val fileSizeInByte: Long? = null,
 )
 
+@Serializable
 data class Tag(
-    val color: String?,
+    val color: String? = null,
+    @Serializable(with = DateSerializer::class)
     val createdAt: Date,
     val name: String,
-    val value: String
+    val value: String = "",
 )
 
+@Serializable
 data class Asset(
     val id: String,
     val type: String,
-    val deviceAssetId: String?,
-    val exifInfo: AssetExifInfo?,
+    val deviceAssetId: String? = null,
+    val exifInfo: AssetExifInfo? = null,
+    @Serializable(with = DateSerializer::class)
     val fileCreatedAt: Date? = null,
-    val fileModifiedAt: Date?,
-    val albumName: String?,
-    val people: List<Person>?,
-    val tags: List<Tag>?,
-    val originalPath: String?,
-    val originalFileName: String?,
-    val isFavorite: Boolean = false
+    @Serializable(with = DateSerializer::class)
+    val fileModifiedAt: Date? = null,
+    val albumName: String? = null,
+    val people: List<Person>? = null,
+    val tags: List<Tag>? = null,
+    val originalPath: String? = null,
+    val originalFileName: String? = null,
+    val isFavorite: Boolean = false,
 )
