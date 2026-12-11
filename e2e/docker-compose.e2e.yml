@@ -27,7 +27,7 @@ services:
       retries: 20
 
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v2.4.1}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.4.2}
     environment:
       DB_HOSTNAME: database
       DB_USERNAME: postgres
