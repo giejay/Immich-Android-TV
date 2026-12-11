@@ -11,6 +11,7 @@ import androidx.leanback.widget.GuidedActionEditText
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addAction
@@ -41,7 +42,7 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
     private val ACTION_DEBUG_MODE = 3L
     private val ACTION_CONTINUE = 4L
     private val pinger = ServerPinger()
-    private var checkingServer = false
+    private var serverCheck: Job? = null
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): GuidanceStylist.Guidance {
         val icon: Drawable = requireContext().getDrawable(R.drawable.icon)!!
@@ -116,19 +117,13 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
     }
 
     private fun checkServerThenSignIn(entry: AuthSettings) {
-        if (checkingServer) return
-        checkingServer = true
+        if (serverCheck?.isActive == true) return
         val disableSsl = findActionById(ACTION_CHECK_CERTS)?.isChecked == true
         val debugMode = findActionById(ACTION_DEBUG_MODE)?.isChecked == true
         val hostName = normalizeHostName(entry.hostName)
         showMessage(getString(R.string.server_check_in_progress))
-        viewLifecycleOwner.lifecycleScope.launch {
-            val result = try {
-                pinger.check(hostName, disableSsl)
-            } finally {
-                checkingServer = false
-            }
-            when (result) {
+        serverCheck = viewLifecycleOwner.lifecycleScope.launch {
+            when (val result = pinger.check(hostName, disableSsl)) {
                 ServerCheck.Reachable -> signIn(entry.copy(hostName = hostName), disableSsl, debugMode)
                 is ServerCheck.Failed -> showMessage(serverCheckMessage(result))
             }
