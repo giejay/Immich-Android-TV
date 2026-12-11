@@ -123,12 +123,14 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
         val hostName = normalizeHostName(entry.hostName)
         showMessage(getString(R.string.server_check_in_progress))
         viewLifecycleOwner.lifecycleScope.launch {
-            val result = pinger.check(hostName, disableSsl)
-            checkingServer = false
-            if (result == ServerCheck.Reachable) {
-                signIn(entry.copy(hostName = hostName), disableSsl, debugMode)
-            } else {
-                showMessage(serverCheckMessage(result))
+            val result = try {
+                pinger.check(hostName, disableSsl)
+            } finally {
+                checkingServer = false
+            }
+            when (result) {
+                ServerCheck.Reachable -> signIn(entry.copy(hostName = hostName), disableSsl, debugMode)
+                is ServerCheck.Failed -> showMessage(serverCheckMessage(result))
             }
         }
     }
@@ -138,8 +140,8 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
         guidanceStylist.descriptionView?.text = message
     }
 
-    private fun serverCheckMessage(result: ServerCheck): String = when (result) {
-        ServerCheck.Reachable -> ""
+    private fun serverCheckMessage(result: ServerCheck.Failed): String = when (result) {
+        ServerCheck.InvalidAddress -> getString(R.string.enter_valid_server_url)
         ServerCheck.NotImmich -> getString(R.string.server_check_not_immich)
         is ServerCheck.HttpError -> getString(R.string.server_check_http_error, result.code)
         ServerCheck.Unreachable -> getString(R.string.server_check_unreachable)

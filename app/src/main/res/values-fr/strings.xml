@@ -314,4 +314,8 @@
         <item quantity="one">%d sous-dossier</item>
         <item quantity="other">%d sous-dossiers</item>
     </plurals>
+    <string name="server_check_in_progress">Vérification du serveur…</string>
+    <string name="server_check_not_immich">Cette adresse a répondu, mais pas comme un serveur Immich. Utilisez l’adresse du serveur sans chemin, par exemple https://immich.example.org</string>
+    <string name="server_check_http_error">Le serveur a répondu à /api/server/ping par l’erreur %1$d. Vérifiez l’adresse et votre proxy inverse.</string>
+    <string name="server_check_unreachable">Impossible de joindre le serveur. Vérifiez l’adresse, votre réseau et le réglage de vérification SSL.</string>
 </resources>

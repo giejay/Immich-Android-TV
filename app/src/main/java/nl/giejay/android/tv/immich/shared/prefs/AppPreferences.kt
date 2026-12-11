@@ -14,7 +14,8 @@ import javax.inject.Singleton
 private val WEB_PAGE_SUFFIXES = listOf("/auth/login", "/auth/register")
 
 internal fun normalizeHostName(raw: String): String {
-    var host = raw.replace("\\s".toRegex(), "").trimEnd('/')
+    // A pasted browser address may carry "?continue=..." or "#..." after the login path.
+    var host = raw.substringBefore('?').substringBefore('#').replace("\\s".toRegex(), "").trimEnd('/')
     while (true) {
         val suffix = WEB_PAGE_SUFFIXES.firstOrNull { host.endsWith(it, ignoreCase = true) } ?: break
         host = host.dropLast(suffix.length).trimEnd('/')

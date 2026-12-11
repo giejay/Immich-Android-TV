@@ -52,6 +52,19 @@ class ServerPingerTest {
     }
 
     @Test
+    fun reportsAnInvalidAddressInsteadOfThrowing() = runTest {
+        assertThat(pinger.check("http:", disableSsl = false)).isEqualTo(ServerCheck.InvalidAddress)
+        assertThat(pinger.check("", disableSsl = false)).isEqualTo(ServerCheck.InvalidAddress)
+    }
+
+    @Test
+    fun readsOnlyTheStartOfAHugeReply() = runTest {
+        server.enqueue(MockResponse().setBody("<html>" + "x".repeat(2_000_000)))
+
+        assertThat(pinger.check(host(), disableSsl = false)).isEqualTo(ServerCheck.NotImmich)
+    }
+
+    @Test
     fun interpretsOnlyAJsonPongAsReachable() {
         assertThat(interpretPingResponse(200, """{"res":"pong"}""")).isEqualTo(ServerCheck.Reachable)
         assertThat(interpretPingResponse(200, """{"res":"nope"}""")).isEqualTo(ServerCheck.NotImmich)

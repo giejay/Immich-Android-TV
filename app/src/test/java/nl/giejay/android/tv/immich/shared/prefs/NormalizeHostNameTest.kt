@@ -21,6 +21,14 @@ class NormalizeHostNameTest {
     }
 
     @Test
+    fun dropsTheQueryAndFragmentOfALoginPageCopiedFromTheBrowser() {
+        assertThat(normalizeHostName("https://immich.example.org/auth/login?continue=%2Fphotos"))
+            .isEqualTo("https://immich.example.org")
+        assertThat(normalizeHostName("https://immich.example.org/auth/login#top"))
+            .isEqualTo("https://immich.example.org")
+    }
+
+    @Test
     fun keepsAPathTheServerIsHostedUnder() {
         assertThat(normalizeHostName("https://example.org/immich")).isEqualTo("https://example.org/immich")
         assertThat(normalizeHostName("https://example.org/immich/auth/login")).isEqualTo("https://example.org/immich")
