@@ -69,7 +69,7 @@ Feature: D-pad navigation in the settings hub
     When I press the "center" key
     And I press the "down" key
     Then "pref_row_image_cache_size_mb" has focus
-    And "pref_row_image_cache_size_mb" shows "250 MB (default)"
+    And "pref_row_image_cache_size_mb" shows "250 MB"
     When I press the "center" key
     Then "pref_option_image_cache_size_mb=250" has focus
     When I press the "up" key

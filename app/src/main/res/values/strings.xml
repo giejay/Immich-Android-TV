@@ -194,12 +194,12 @@
     <string name="enable_debug_mode_desc">Enable this if you are experiencing issues.</string>
     <string name="load_selected_item_as_background">Load selected item as background</string>
     <string name="image_cache_size">Image cache size</string>
-    <string name="image_cache_size_desc">Maximum storage used to keep downloaded photos on this device. Takes effect after restarting the app. Lower it on devices with little storage.</string>
-    <string name="image_cache_50_mb">50 MB</string>
-    <string name="image_cache_100_mb">100 MB</string>
-    <string name="image_cache_250_mb">250 MB (default)</string>
-    <string name="image_cache_500_mb">500 MB</string>
-    <string name="image_cache_1_gb">1 GB</string>
+    <string name="image_cache_size_desc">Maximum storage used to keep downloaded photos on this device. Applies the next time the app starts from scratch (close it completely or restart the TV); lowering it clears the cache at that moment. Default: 250 MB.</string>
+    <string name="image_cache_50_mb" translatable="false">50 MB</string>
+    <string name="image_cache_100_mb" translatable="false">100 MB</string>
+    <string name="image_cache_250_mb" translatable="false">250 MB</string>
+    <string name="image_cache_500_mb" translatable="false">500 MB</string>
+    <string name="image_cache_1_gb" translatable="false">1 GB</string>
     <string name="load_selected_item_as_background_desc">Load the currently selected image/album as the background</string>
     <string name="user_id">User ID</string>
     <string name="user_id_desc">Your user id, needed for debugging</string>

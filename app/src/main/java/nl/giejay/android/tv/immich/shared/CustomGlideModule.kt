@@ -7,6 +7,7 @@ import com.bumptech.glide.GlideBuilder
 import com.bumptech.glide.Registry
 import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
+import com.bumptech.glide.load.engine.cache.DiskCache
 import com.bumptech.glide.load.engine.cache.InternalCacheDiskCacheFactory
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.module.AppGlideModule
@@ -14,10 +15,12 @@ import nl.giejay.android.tv.immich.api.ApiClientFactory
 import nl.giejay.android.tv.immich.shared.jxl.JxlBitmapDecoder
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.DEBUG_MODE
+import nl.giejay.android.tv.immich.shared.prefs.DEFAULT_IMAGE_CACHE_SIZE_MB
 import nl.giejay.android.tv.immich.shared.prefs.DISABLE_SSL_VERIFICATION
 import nl.giejay.android.tv.immich.shared.prefs.IMAGE_CACHE_SIZE_MB
 import nl.giejay.android.tv.immich.shared.prefs.LiveSharedPreferences
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
 
@@ -60,7 +63,14 @@ class CustomGlideModule : AppGlideModule() {
 
     override fun applyOptions(context: Context, builder: GlideBuilder) {
         // Glide builds its disk cache once per process, so a changed size applies on the next start.
-        val cacheBytes = imageCacheBytes(PreferenceManager.get(IMAGE_CACHE_SIZE_MB))
+        // Preferences may not be set up yet when Glide is touched first (e.g. by a service).
+        val megabytes = if (PreferenceManager.isInitialized()) {
+            PreferenceManager.get(IMAGE_CACHE_SIZE_MB)
+        } else {
+            DEFAULT_IMAGE_CACHE_SIZE_MB
+        }
+        val cacheBytes = imageCacheBytes(megabytes)
+        discardCacheOverLimit(File(context.cacheDir, DiskCache.Factory.DEFAULT_DISK_CACHE_DIR), cacheBytes)
         builder.setDiskCache(InternalCacheDiskCacheFactory(context, cacheBytes))
     }
 
@@ -78,8 +88,3 @@ class CustomGlideModule : AppGlideModule() {
         )
     }
 }
-
-private const val BYTES_PER_MB = 1024L * 1024L
-
-/** Disk budget for Glide's image cache; never below 1 MB so a bad stored value cannot disable caching. */
-internal fun imageCacheBytes(megabytes: Int): Long = megabytes.coerceAtLeast(1) * BYTES_PER_MB

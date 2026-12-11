@@ -314,4 +314,6 @@
         <item quantity="one">%d sous-dossier</item>
         <item quantity="other">%d sous-dossiers</item>
     </plurals>
+    <string name="image_cache_size">Taille du cache d’images</string>
+    <string name="image_cache_size_desc">Espace maximal utilisé pour conserver les photos téléchargées sur cet appareil. S’applique au prochain démarrage complet de l’application (fermez-la complètement ou redémarrez la TV) ; une réduction vide alors le cache. Par défaut : 250 MB.</string>
 </resources>

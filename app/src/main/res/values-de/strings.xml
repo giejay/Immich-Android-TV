@@ -312,4 +312,6 @@
         <item quantity="one">%d Unterordner</item>
         <item quantity="other">%d Unterordner</item>
     </plurals>
+    <string name="image_cache_size">Größe des Bildcaches</string>
+    <string name="image_cache_size_desc">Maximaler Speicherplatz für heruntergeladene Fotos auf diesem Gerät. Gilt beim nächsten vollständigen Start der App (App ganz beenden oder Fernseher neu starten); beim Verkleinern wird der Cache dabei geleert. Standard: 250 MB.</string>
 </resources>
