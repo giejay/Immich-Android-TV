@@ -13,7 +13,7 @@ const E2E_ADMIN_NAME = 'E2E Admin'
 
 const cachedKeys = new Map<string, string>()
 
-async function api<T>(baseUrl: string, method: string, apiPath: string, body?: unknown, apiKey?: string): Promise<T> {
+export async function api<T>(baseUrl: string, method: string, apiPath: string, body?: unknown, apiKey?: string): Promise<T> {
   const headers: Record<string, string> = {}
   if (apiKey) headers['x-api-key'] = apiKey
   if (body !== undefined && !(body instanceof FormData)) {
