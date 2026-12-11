@@ -43,6 +43,7 @@ class PreferencesJvmTest {
         assertThat(DISABLE_SSL_VERIFICATION.key()).isEqualTo("disableSSLVerification")
         assertThat(DEBUG_MODE.key()).isEqualTo("debug_mode")
         assertThat(LOAD_BACKGROUND_IMAGE.key()).isEqualTo("load_background_image")
+        assertThat(IMAGE_CACHE_SIZE_MB.key()).isEqualTo("image_cache_size_mb")
         assertThat(HIDDEN_HOME_ITEMS.key()).isEqualTo("hidden_home_items")
         assertThat(USER_ID.key()).isEqualTo("user_id")
         assertThat(SCREENSAVER_START_NOW.key()).isEqualTo("screensaver_start_now")
