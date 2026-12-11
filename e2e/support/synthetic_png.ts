@@ -43,27 +43,27 @@ let nextSeed = 0
  * A fixture unique across the whole run. Immich de-duplicates uploads by checksum, so seeding the
  * same bytes twice leaves a single asset behind; every call therefore gets its own solid colour.
  */
-export function syntheticPhoto(): ArrayBuffer {
+export function syntheticPhoto(width = SIZE, height = SIZE): ArrayBuffer {
   nextSeed += 1
-  return toArrayBuffer(syntheticPhotoBuffer(nextSeed))
+  return toArrayBuffer(syntheticPhotoBuffer(nextSeed, width, height))
 }
 
 /**
  * The same fixture for a fixed seed, for files written to disk (the external demo library) where
  * the caller needs a stable, repeatable colour per file.
  */
-export function syntheticPhotoBuffer(seed: number): Buffer {
+export function syntheticPhotoBuffer(seed: number, width = SIZE, height = SIZE): Buffer {
   const header = Buffer.alloc(13)
-  header.writeUInt32BE(SIZE, 0)
-  header.writeUInt32BE(SIZE, 4)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
   header[8] = BIT_DEPTH
   header[9] = COLOUR_TYPE_RGB
 
-  const rowLength = 1 + SIZE * 3 // one filter byte plus RGB triples
-  const pixels = Buffer.alloc(rowLength * SIZE)
-  for (let y = 0; y < SIZE; y += 1) {
+  const rowLength = 1 + width * 3 // one filter byte plus RGB triples
+  const pixels = Buffer.alloc(rowLength * height)
+  for (let y = 0; y < height; y += 1) {
     const rowStart = y * rowLength + 1
-    for (let x = 0; x < SIZE; x += 1) {
+    for (let x = 0; x < width; x += 1) {
       const offset = rowStart + x * 3
       pixels[offset] = (seed * 47) % 256
       pixels[offset + 1] = (seed * 89) % 256
