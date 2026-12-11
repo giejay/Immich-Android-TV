@@ -70,11 +70,11 @@ When setting up your API key in Immich, make sure to grant the following permiss
 
 ## Screenshots
 
-|                                                                                    |                                                                      |                                                                                    |
-|:----------------------------------------------------------------------------------:|:--------------------------------------------------------------------:|:----------------------------------------------------------------------------------:|
-|        ![Alt text](/screenshots/homescreen-1.png?raw=true "Album overview")        |      ![Alt text](/screenshots/photos.png?raw=true "All photos")      |      ![Alt text](/screenshots/sorting-options.png?raw=true "Sorting options")      |
-|         ![Alt text](/screenshots/home-edit.png?raw=true "Edit homescreen")         | ![Alt text](/screenshots/settings-view.png?raw=true "View settings") | ![Alt text](/screenshots/settings-screensaver.png?raw=true "Screensaver settings") |
-| ![Alt text](/screenshots/screensaver-portrait.png?raw=true "Screensaver portrait") |        ![Alt text](/screenshots/people.png?raw=true "People")        |             ![Alt text](/screenshots/seasonl.png?raw=true "Seasonal")              |
+|   |   |   |
+|:-:|:-:|:-:|
+| ![Bento home](/screenshots/play-store-tv/01-home.png?raw=true "Bento home") | ![Albums](/screenshots/play-store-tv/02-albums.png?raw=true "Albums") | ![Album details](/screenshots/play-store-tv/03-album-details.png?raw=true "Album details") |
+| ![Slideshow](/screenshots/play-store-tv/04-slideshow.png?raw=true "Slideshow") | ![Photo details](/screenshots/play-store-tv/05-photo-details.png?raw=true "Photo details") | ![Overlay editor](/screenshots/play-store-tv/overlay-editor.png?raw=true "Overlay editor") |
+| ![Photos](/screenshots/play-store-tv/06-photos.png?raw=true "Photos") | ![Folders](/screenshots/play-store-tv/07-folders.png?raw=true "Folders") | ![Settings](/screenshots/play-store-tv/08-settings.png?raw=true "Settings") |
 
 ## Build steps
 
