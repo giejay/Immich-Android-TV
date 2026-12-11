@@ -143,6 +143,51 @@ class ImmichPeopleRepositoryTest {
     }
 
     @Test
+    fun loadPersonAssetsTimelineFallbackLoadsEveryBucketWhenFilteringOnType() = runTest {
+        val paths = routeRequests(
+            "search/metadata" to EMPTY_SEARCH,
+            "timeline/bucket?timeBucket=2026-07" to bucketAssets("july"),
+            "timeline/bucket?timeBucket=2026-06" to bucketAssets("june"),
+            "timeline/bucket?timeBucket=2026-05" to bucketAssets("may"),
+            "timeline/buckets" to """
+                [{"timeBucket": "2026-07-01T00:00:00.000Z", "count": 60},
+                 {"timeBucket": "2026-06-01T00:00:00.000Z", "count": 60},
+                 {"timeBucket": "2026-05-01T00:00:00.000Z", "count": 30}]
+            """.trimIndent(),
+        )
+
+        val images = loadPage(page = 1, contentType = ContentType.IMAGE).getOrNull()!!
+        val videos = loadPage(page = 1, contentType = ContentType.VIDEO).getOrNull()!!
+
+        assertThat(images.assets.map { it.id }).containsExactly("july", "june", "may").inOrder()
+        assertThat(images.hasMore).isFalse()
+        assertThat(videos.assets).isEmpty()
+        assertThat(videos.hasMore).isFalse()
+        assertThat(paths.count { it.contains("timeline/bucket?") }).isEqualTo(6)
+    }
+
+    @Test
+    fun loadPersonAssetsTimelineFallbackKeepsRandomPagesFromOverlapping() = runTest {
+        val months = (1..6).map { "2026-%02d".format(it) }
+        routeRequests(
+            "search/random" to "[]",
+            *months.map { "timeline/bucket?timeBucket=$it" to bucketAssets("m$it") }.toTypedArray(),
+            "timeline/buckets" to months.joinToString(",", "[", "]") {
+                """{"timeBucket": "$it-01T00:00:00.000Z", "count": 60}"""
+            },
+        )
+
+        val first = loadPage(page = 1, order = PhotosOrder.RANDOM).getOrNull()!!
+        val second = loadPage(page = 2, order = PhotosOrder.RANDOM).getOrNull()!!
+        val third = loadPage(page = 3, order = PhotosOrder.RANDOM).getOrNull()!!
+
+        val all = (first.assets + second.assets + third.assets).map { it.id }
+        assertThat(all).containsNoDuplicates()
+        assertThat(all).hasSize(months.size)
+        assertThat(third.hasMore).isFalse()
+    }
+
+    @Test
     fun loadPersonAssetsTimelineFallbackHonoursOldestFirstAndFavorites() = runTest {
         val paths = routeRequests(
             "search/metadata" to EMPTY_SEARCH,
@@ -173,12 +218,13 @@ class ImmichPeopleRepositoryTest {
         page: Int,
         order: PhotosOrder = PhotosOrder.NEWEST_OLDEST,
         favoritesOnly: Boolean = false,
+        contentType: ContentType = ContentType.ALL,
     ) = repository.loadPersonAssets(
         personId = UUID.fromString(PERSON_ID),
         page = page,
         pageCount = 100,
         order = order,
-        contentType = ContentType.ALL,
+        contentType = contentType,
         favoritesOnly = favoritesOnly,
     )
 

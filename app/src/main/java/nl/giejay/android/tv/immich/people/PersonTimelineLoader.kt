@@ -2,13 +2,20 @@ package nl.giejay.android.tv.immich.people
 
 import arrow.core.Either
 import arrow.core.flatMap
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import nl.giejay.android.tv.immich.api.ApiClient
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.timeline.toPartialAsset
+import java.time.LocalDate
 import java.util.UUID
+import kotlin.random.Random
 
 /**
  * Loads a person's photos through the timeline API instead of `/search`.
@@ -19,7 +26,9 @@ import java.util.UUID
  *
  * Stateless on purpose: a "page" is a run of whole month buckets worth about `pageCount` assets,
  * derived from the bucket list on every call, so paging needs no cache between requests. The
- * timeline has no type filter, so a run made up only of the filtered-out type yields an empty page.
+ * timeline has no type filter and returns thin rows without tags, so two limits follow: a type
+ * filter loads every bucket as one page (a filtered run could otherwise be empty and end paging
+ * early), and the excluded-tag filter of `/search` cannot be applied.
  */
 internal class PersonTimelineLoader(private val client: ApiClient) {
 
@@ -32,8 +41,10 @@ internal class PersonTimelineLoader(private val client: ApiClient) {
         favoritesOnly: Boolean,
     ): Either<String, PersonAssetPage> {
         val apiOrder = if (order == PhotosOrder.OLDEST_NEWEST) "asc" else "desc"
-        return client.getPersonTimelineBuckets(personId, apiOrder, favoritesOnly).flatMap { buckets ->
-            val pages = groupBucketsIntoPages(buckets, pageCount)
+        return client.getPersonTimelineBuckets(personId, apiOrder, favoritesOnly).flatMap { allBuckets ->
+            val everything = contentType != ContentType.ALL
+            val buckets = if (order == PhotosOrder.RANDOM) allBuckets.shuffled(dailySeed(personId)) else allBuckets
+            val pages = if (everything) listOf(buckets) else groupBucketsIntoPages(buckets, pageCount)
             val bucketsOfPage = pages.getOrNull(page - 1)
                 ?: return@flatMap Either.Right(PersonAssetPage(emptyList(), hasMore = false))
             loadBuckets(personId, bucketsOfPage, apiOrder, favoritesOnly).map { assets ->
@@ -48,20 +59,33 @@ internal class PersonTimelineLoader(private val client: ApiClient) {
         }
     }
 
+    /** Fetches the buckets a few at a time, keeping their order, and stops at the first failure. */
     private suspend fun loadBuckets(
         personId: UUID,
         buckets: List<TimeBucketSummary>,
         apiOrder: String,
         favoritesOnly: Boolean,
-    ): Either<String, List<Asset>> {
-        val assets = mutableListOf<Asset>()
-        for (bucket in buckets) {
-            when (val result = client.getPersonTimelineBucket(personId, bucket.timeBucket, apiOrder, favoritesOnly)) {
-                is Either.Left -> return Either.Left(result.value)
-                is Either.Right -> result.value.mapTo(assets) { it.toPartialAsset() }
+    ): Either<String, List<Asset>> = coroutineScope {
+        val permits = Semaphore(PARALLEL_BUCKET_REQUESTS)
+        val results = buckets.map { bucket ->
+            async {
+                permits.withPermit {
+                    client.getPersonTimelineBucket(personId, bucket.timeBucket, apiOrder, favoritesOnly)
+                }
             }
-        }
-        return Either.Right(assets)
+        }.awaitAll()
+        results.firstOrNull { it.isLeft() }?.let { return@coroutineScope Either.Left(it.leftOrNull().orEmpty()) }
+        Either.Right(results.flatMap { result -> result.getOrNull().orEmpty().map { it.toPartialAsset() } })
+    }
+
+    private companion object {
+        const val PARALLEL_BUCKET_REQUESTS = 4
+
+        /**
+         * "Random" has to give the same bucket order on every call of a session or the pages would
+         * overlap, so the shuffle is seeded; it changes daily so each day starts somewhere new.
+         */
+        fun dailySeed(personId: UUID) = Random(personId.hashCode() + LocalDate.now().toEpochDay())
     }
 }
 
