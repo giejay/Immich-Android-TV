@@ -8,8 +8,10 @@ import androidx.leanback.app.GuidedStepSupportFragment
 import androidx.leanback.widget.GuidanceStylist
 import androidx.leanback.widget.GuidedAction
 import androidx.leanback.widget.GuidedActionEditText
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
+import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addAction
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addCheckedAction
@@ -21,6 +23,7 @@ import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
+import nl.giejay.android.tv.immich.shared.prefs.normalizeHostName
 import timber.log.Timber
 import kotlin.collections.emptySet
 
@@ -37,6 +40,8 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
     private val ACTION_CHECK_CERTS = 2L
     private val ACTION_DEBUG_MODE = 3L
     private val ACTION_CONTINUE = 4L
+    private val pinger = ServerPinger()
+    private var checkingServer = false
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): GuidanceStylist.Guidance {
         val icon: Drawable = requireContext().getDrawable(R.drawable.icon)!!
@@ -93,14 +98,7 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
         Timber.i("Clicked on ${action.title} in step 2, entry valid: ${entry.isValid()}")
         if (action.id == ACTION_CONTINUE) {
             if (entry.isValid()) {
-                PreferenceManager.save(SCREENSAVER_ALBUMS, emptySet())
-                PreferenceManager.save(SCREENSAVER_PEOPLE, emptySet())
-                PreferenceManager.save(API_KEY, entry.apiKey)
-                PreferenceManager.save(HOST_NAME, entry.hostName)
-                PreferenceManager.save(DISABLE_SSL_VERIFICATION, findActionById(ACTION_CHECK_CERTS)?.isChecked == true)
-                PreferenceManager.save(DEBUG_MODE, findActionById(ACTION_DEBUG_MODE)?.isChecked == true)
-                val navControl = findNavController()
-                navControl.navigate(AuthFragmentStep2Directions.actionGlobalHomeFragment(), NavOptions.Builder().setPopUpTo(R.id.authFragment, true).build())
+                checkServerThenSignIn(entry)
             } else if (entry.hostName.isEmpty()) {
                 Toast.makeText(activity, getString(R.string.enter_server_url), Toast.LENGTH_SHORT)
                     .show()
@@ -115,6 +113,49 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
                     .show()
             }
         }
+    }
+
+    private fun checkServerThenSignIn(entry: AuthSettings) {
+        if (checkingServer) return
+        checkingServer = true
+        val disableSsl = findActionById(ACTION_CHECK_CERTS)?.isChecked == true
+        val debugMode = findActionById(ACTION_DEBUG_MODE)?.isChecked == true
+        val hostName = normalizeHostName(entry.hostName)
+        showMessage(getString(R.string.server_check_in_progress))
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = pinger.check(hostName, disableSsl)
+            checkingServer = false
+            if (result == ServerCheck.Reachable) {
+                signIn(entry.copy(hostName = hostName), disableSsl, debugMode)
+            } else {
+                showMessage(serverCheckMessage(result))
+            }
+        }
+    }
+
+    // The guidance text stays on screen until the next attempt; a toast is easy to miss on a TV.
+    private fun showMessage(message: String) {
+        guidanceStylist.descriptionView?.text = message
+    }
+
+    private fun serverCheckMessage(result: ServerCheck): String = when (result) {
+        ServerCheck.Reachable -> ""
+        ServerCheck.NotImmich -> getString(R.string.server_check_not_immich)
+        is ServerCheck.HttpError -> getString(R.string.server_check_http_error, result.code)
+        ServerCheck.Unreachable -> getString(R.string.server_check_unreachable)
+    }
+
+    private fun signIn(entry: AuthSettings, disableSsl: Boolean, debugMode: Boolean) {
+        PreferenceManager.save(SCREENSAVER_ALBUMS, emptySet())
+        PreferenceManager.save(SCREENSAVER_PEOPLE, emptySet())
+        PreferenceManager.save(API_KEY, entry.apiKey)
+        PreferenceManager.save(HOST_NAME, entry.hostName)
+        PreferenceManager.save(DISABLE_SSL_VERIFICATION, disableSsl)
+        PreferenceManager.save(DEBUG_MODE, debugMode)
+        findNavController().navigate(
+            AuthFragmentStep2Directions.actionGlobalHomeFragment(),
+            NavOptions.Builder().setPopUpTo(R.id.authFragment, true).build(),
+        )
     }
 
     private fun getState(actionId: Long): String {
