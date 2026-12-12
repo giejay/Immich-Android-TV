@@ -41,8 +41,9 @@ services:
     volumes:
       - upload:/data
       # Read-only demo tree scanned as an external library, so Folders shows real nested folders.
-      # `npm run stack:up` generates the PNGs before the stack starts.
-      - ./demo-library:/demo-library:ro
+      # e2e.config.ts generates the PNGs before the stack starts. `z` relabels the folder so an
+      # SELinux host (Fedora) lets the container read it; Docker without SELinux ignores it.
+      - ./demo-library:/demo-library:ro,z
     depends_on:
       database:
         condition: service_healthy
