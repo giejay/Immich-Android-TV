@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="image_cache_size_titles">
+        <item>@string/image_cache_50_mb</item>
+        <item>@string/image_cache_100_mb</item>
+        <item>@string/image_cache_250_mb</item>
+        <item>@string/image_cache_500_mb</item>
+        <item>@string/image_cache_1_gb</item>
+    </string-array>
+    <string-array name="image_cache_size_values">
+        <item>50</item>
+        <item>100</item>
+        <item>250</item>
+        <item>500</item>
+        <item>1000</item>
+    </string-array>
     <array name="interval_titles">
         <item>@string/interval_1_second</item>
         <item>@string/interval_2_seconds</item>

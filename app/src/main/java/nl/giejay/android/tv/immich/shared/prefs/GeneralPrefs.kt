@@ -69,6 +69,17 @@ data object LOAD_BACKGROUND_IMAGE : BooleanPref(
     summaryRes = R.string.load_selected_item_as_background_desc,
 )
 
+// Glide's own default, so installs that never touch the setting keep their current behaviour.
+const val DEFAULT_IMAGE_CACHE_SIZE_MB = 250
+
+data object IMAGE_CACHE_SIZE_MB : IntListPref(
+    defaultValue = DEFAULT_IMAGE_CACHE_SIZE_MB,
+    titleRes = R.string.image_cache_size,
+    summaryRes = R.string.image_cache_size_desc,
+    titlesResourceId = R.array.image_cache_size_titles,
+    valuesResourceId = R.array.image_cache_size_values,
+)
+
 data object HIDDEN_HOME_ITEMS : StringSetPref(defaultValue = emptySet())
 
 data object USER_ID : ActionPref(

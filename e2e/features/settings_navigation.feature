@@ -57,3 +57,22 @@ Feature: D-pad navigation in the settings hub
     And I wait for "Screensaver Pick" to be visible
     And I press the "back" key
     Then "settings_hub_screen" is visible
+
+  Scenario: The image cache size is changed in place from the General settings
+    Given the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I press the "right" key
+    And I press the "down" key
+    Then "settings_category_VIEW" has focus
+    When I press the "right" key
+    Then "pref_row_view_general" has focus
+    When I press the "center" key
+    And I press the "down" key
+    Then "pref_row_image_cache_size_mb" has focus
+    And "pref_row_image_cache_size_mb" shows "250 MB"
+    When I press the "center" key
+    Then "pref_option_image_cache_size_mb=250" has focus
+    When I press the "up" key
+    And I press the "center" key
+    Then "pref_row_image_cache_size_mb" has focus
+    And "pref_row_image_cache_size_mb" shows "100 MB"
