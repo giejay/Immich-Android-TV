@@ -46,6 +46,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Reuse the cache Android CI writes on main instead of storing a second copy.
+          cache-read-only: true
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -89,10 +92,10 @@ jobs:
             fi
 
       - name: Upload E2E reports and screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: android-e2e-reports
           path: e2e/reports/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
