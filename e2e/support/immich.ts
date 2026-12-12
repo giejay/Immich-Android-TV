@@ -103,9 +103,10 @@ export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string)
     await api(baseUrl, 'DELETE', `/memories/${memory.id}`, undefined, key)
   }
   const albums = await api<Array<{ id: string }>>(baseUrl, 'GET', '/albums', undefined, key)
-  for (const album of albums) {
-    await api(baseUrl, 'DELETE', `/albums/${album.id}`, undefined, key)
-  }
+  // In parallel: after the large-library scenario there are thousands of albums to remove.
+  await inParallel(albums, ALBUM_REQUESTS_IN_FLIGHT, (album) =>
+    api(baseUrl, 'DELETE', `/albums/${album.id}`, undefined, key),
+  )
   const search = await api<{ assets?: { items?: Array<{ id: string }> } }>(
     baseUrl,
     'POST',
@@ -161,6 +162,45 @@ export async function seedAlbumWithPhotos(
   )
   log(`seeded album "${albumName}" (${assetIds.length} photos)`)
   return { id: album.id, name: album.albumName, assetIds }
+}
+
+const ALBUM_REQUESTS_IN_FLIGHT = 16
+
+/** Runs `task` for every item with at most `limit` running at once. */
+async function inParallel<T>(items: T[], limit: number, task: (item: T) => Promise<unknown>): Promise<void> {
+  let next = 0
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const item = items[next]
+      next += 1
+      await task(item)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+}
+
+/**
+ * Creates `count` albums named `<prefix> 0001` … that all hold the same single photo, to reproduce
+ * a library with thousands of albums (#25) without uploading thousands of photos.
+ */
+export async function seedManyAlbums(
+  count: number,
+  prefix: string,
+  baseUrl = immichUrl(),
+  apiKey?: string,
+): Promise<string[]> {
+  const key = apiKey ?? (await ensureAdminAndApiKey(baseUrl))
+  const first = await seedAlbumWithPhotos(albumNumber(prefix, 1, count), 1, baseUrl, key)
+  const names = Array.from({ length: count }, (_, i) => albumNumber(prefix, i + 1, count))
+  await inParallel(names.slice(1), ALBUM_REQUESTS_IN_FLIGHT, (albumName) =>
+    api(baseUrl, 'POST', '/albums', { albumName, assetIds: first.assetIds }, key),
+  )
+  log(`seeded ${count} albums named "${prefix} …" sharing one photo`)
+  return names
+}
+
+function albumNumber(prefix: string, index: number, count: number): string {
+  return `${prefix} ${String(index).padStart(String(count).length, '0')}`
 }
 
 export interface SeededPerson {
