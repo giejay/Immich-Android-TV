@@ -8,6 +8,8 @@ const APK_DIR = path.join(REPO_ROOT, 'app', 'build', 'outputs', 'apk', 'debug')
 
 export default defineConfig({
   featuresDir: './features',
+  // @slow scenarios take minutes each; run them only on request and never in CI.
+  excludeTags: ['@wip', '@skip', ...(process.env.E2E_RUN_SLOW === '1' ? [] : ['@slow'])],
   steps: ['./steps/**/*.steps.ts', './support/world.ts', './support/hooks.ts'],
   defaultFormFactor: 'tv',
   formFactors: {

@@ -73,7 +73,8 @@ jobs:
         env:
           E2E_SCENARIO: ${{ inputs.scenario }}
         with:
-          api-level: 34
+          # Google publishes no x86_64 Android TV image for API 34; 36 matches the local Television_4K AVD.
+          api-level: 36
           target: android-tv
           arch: x86_64
           profile: tv_1080p
