@@ -1,6 +1,12 @@
 import path from 'node:path'
 import { defineConfig, findNewestApk } from '@giejay/android-e2e-runner/config'
 import { gradleWrapper } from '@giejay/android-e2e-runner/orchestrator'
+import { generateDemoLibrary } from './support/demo_library.js'
+
+// The stack bind-mounts ./demo-library read-only, and the runner starts the stack itself, so the
+// files must exist before then. Without them Docker mounts an empty folder and the Folders scan
+// finds nothing (as on a fresh CI checkout). Existing files are kept, so this is cheap.
+generateDemoLibrary()
 
 const E2E_DIR = import.meta.dirname
 const REPO_ROOT = path.resolve(E2E_DIR, '..')
