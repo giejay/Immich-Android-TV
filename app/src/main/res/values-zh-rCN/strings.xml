@@ -323,4 +323,8 @@
     </plurals>
     <string name="image_cache_size">图片缓存大小</string>
     <string name="image_cache_size_desc">此设备上用于保存已下载照片的最大存储空间。下次应用完全重新启动时生效（请彻底关闭应用或重启电视）；调低该值时会清空缓存。默认值：250 MB。</string>
+    <string name="server_check_in_progress">正在检查服务器…</string>
+    <string name="server_check_not_immich">该地址有响应，但不是 Immich 服务器。请使用不带路径的服务器地址，例如 https://immich.example.org</string>
+    <string name="server_check_http_error">服务器对 /api/server/ping 返回了错误 %1$d。请检查地址和反向代理。</string>
+    <string name="server_check_unreachable">无法连接到服务器。请检查地址、网络和 SSL 验证设置。</string>
 </resources>

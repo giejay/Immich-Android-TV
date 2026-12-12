@@ -17,6 +17,7 @@ import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.OverlayZoneRenderer
 import nl.giejay.mediaslider.overlay.Readability
 import nl.giejay.mediaslider.overlay.SlidePosition
+import nl.giejay.mediaslider.overlay.forPortraitPair
 import nl.giejay.mediaslider.view.MediaSliderController
 
 /**
@@ -59,7 +60,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         currentItemType = sliderItem.type
         lastConfig = config
         val zoneRenderer = renderer ?: return
-        val layout = config.overlay
+        val layout = if (sliderItem.hasSecondaryItem()) config.overlay.forPortraitPair() else config.overlay
         updateContainerVisibility(zoneRenderer, config)
 
         if (!layout.hasAnyFields) {

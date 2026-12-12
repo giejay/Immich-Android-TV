@@ -314,4 +314,8 @@
     </plurals>
     <string name="image_cache_size">Größe des Bildcaches</string>
     <string name="image_cache_size_desc">Maximaler Speicherplatz für heruntergeladene Fotos auf diesem Gerät. Gilt beim nächsten vollständigen Start der App (App ganz beenden oder Fernseher neu starten); beim Verkleinern wird der Cache dabei geleert. Standard: 250 MB.</string>
+    <string name="server_check_in_progress">Server wird geprüft…</string>
+    <string name="server_check_not_immich">Diese Adresse hat geantwortet, aber nicht als Immich-Server. Verwende die Serveradresse ohne Pfad, zum Beispiel https://immich.example.org</string>
+    <string name="server_check_http_error">Der Server hat auf /api/server/ping mit Fehler %1$d geantwortet. Prüfe die Adresse und deinen Reverse-Proxy.</string>
+    <string name="server_check_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse, dein Netzwerk und die Einstellung zur SSL-Überprüfung.</string>
 </resources>

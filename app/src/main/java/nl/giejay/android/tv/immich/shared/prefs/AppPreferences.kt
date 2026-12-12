@@ -9,8 +9,19 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
-internal fun normalizeHostName(raw: String): String =
-    raw.replace("\\s".toRegex(), "").removeSuffix("/")
+// Immich's web app redirects signed-out visitors to /auth/login, so that is what people copy from
+// the browser's address bar. Every API call would then go to /auth/login/api/... (#301).
+private val WEB_PAGE_SUFFIXES = listOf("/auth/login", "/auth/register")
+
+internal fun normalizeHostName(raw: String): String {
+    // A pasted browser address may carry "?continue=..." or "#..." after the login path.
+    var host = raw.substringBefore('?').substringBefore('#').replace("\\s".toRegex(), "").trimEnd('/')
+    while (true) {
+        val suffix = WEB_PAGE_SUFFIXES.firstOrNull { host.endsWith(it, ignoreCase = true) } ?: break
+        host = host.dropLast(suffix.length).trimEnd('/')
+    }
+    return host
+}
 
 internal fun isValidHostCredentials(hostName: String?, apiKey: String?): Boolean =
     hostName?.isNotBlank() == true && apiKey?.isNotBlank() == true && hostName.toHttpUrlOrNull() != null
