@@ -254,6 +254,10 @@
     <string name="enter_server_url">Please enter a server URL (https://…)</string>
     <string name="enter_api_key">Please enter an API key, if you did enter it, try to highlight it again and press enter/OK, not back (sorry).</string>
     <string name="enter_valid_server_url">Please enter a valid server URL (https://…)</string>
+    <string name="server_check_in_progress">Checking the server…</string>
+    <string name="server_check_not_immich">This address answered, but not as an Immich server. Use the server address without a path, for example https://immich.example.org</string>
+    <string name="server_check_http_error">The server answered /api/server/ping with error %1$d. Check the address and your reverse proxy.</string>
+    <string name="server_check_unreachable">Could not reach the server. Check the address, your network and the SSL verification setting.</string>
 
     <!-- Auth by phone -->
     <string name="or_enter_code_on_auth_url">Or enter the code %1$s on %2$s</string>

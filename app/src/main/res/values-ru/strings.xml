@@ -318,4 +318,8 @@
         <item quantity="many">%d подпапок</item>
         <item quantity="other">%d подпапок</item>
     </plurals>
+    <string name="server_check_in_progress">Проверка сервера…</string>
+    <string name="server_check_not_immich">Этот адрес ответил, но не как сервер Immich. Укажите адрес сервера без пути, например https://immich.example.org</string>
+    <string name="server_check_http_error">Сервер ответил на /api/server/ping ошибкой %1$d. Проверьте адрес и обратный прокси.</string>
+    <string name="server_check_unreachable">Не удалось подключиться к серверу. Проверьте адрес, сеть и настройку проверки SSL.</string>
 </resources>

@@ -325,4 +325,8 @@
         <item quantity="one">%d subcarpeta</item>
         <item quantity="other">%d subcarpetas</item>
     </plurals>
+    <string name="server_check_in_progress">Comprobando el servidor…</string>
+    <string name="server_check_not_immich">Esta dirección respondió, pero no como un servidor Immich. Usa la dirección del servidor sin ruta, por ejemplo https://immich.example.org</string>
+    <string name="server_check_http_error">El servidor respondió a /api/server/ping con el error %1$d. Revisa la dirección y tu proxy inverso.</string>
+    <string name="server_check_unreachable">No se pudo conectar con el servidor. Revisa la dirección, tu red y el ajuste de verificación SSL.</string>
 </resources>

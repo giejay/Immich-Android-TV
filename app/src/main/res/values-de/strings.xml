@@ -312,4 +312,8 @@
         <item quantity="one">%d Unterordner</item>
         <item quantity="other">%d Unterordner</item>
     </plurals>
+    <string name="server_check_in_progress">Server wird geprüft…</string>
+    <string name="server_check_not_immich">Diese Adresse hat geantwortet, aber nicht als Immich-Server. Verwende die Serveradresse ohne Pfad, zum Beispiel https://immich.example.org</string>
+    <string name="server_check_http_error">Der Server hat auf /api/server/ping mit Fehler %1$d geantwortet. Prüfe die Adresse und deinen Reverse-Proxy.</string>
+    <string name="server_check_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse, dein Netzwerk und die Einstellung zur SSL-Überprüfung.</string>
 </resources>
