@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.people
 
 import arrow.core.Either
+import arrow.core.flatMap
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -58,6 +59,12 @@ class ImmichPeopleRepository @Inject constructor(
                 .toMap()
         }
 
+    /**
+     * `/search` only covers photos the user owns or a partner shares. When it finds nothing at all,
+     * the person may have been shared with a dedicated account that only reaches the photos through
+     * a shared album, so the timeline (which does cover those) is asked instead. The decision uses
+     * the raw server answer, never the tag-filtered one, so an owner's excluded photos stay hidden.
+     */
     override suspend fun loadPersonAssets(
         personId: UUID,
         page: Int,
@@ -66,6 +73,29 @@ class ImmichPeopleRepository @Inject constructor(
         contentType: ContentType,
         favoritesOnly: Boolean,
     ): Either<String, PersonAssetPage> = withClient { client ->
+        searchPersonAssets(client, personId, page, pageCount, order, contentType, favoritesOnly).flatMap { searched ->
+            if (searched.assets.isEmpty()) {
+                PersonTimelineLoader(client).load(personId, page, pageCount, order, contentType, favoritesOnly)
+            } else {
+                Either.Right(
+                    PersonAssetPage(
+                        assets = searched.assets.filterVisible(contentType),
+                        hasMore = searched.hasMore,
+                    ),
+                )
+            }
+        }
+    }
+
+    private suspend fun searchPersonAssets(
+        client: ApiClient,
+        personId: UUID,
+        page: Int,
+        pageCount: Int,
+        order: PhotosOrder,
+        contentType: ContentType,
+        favoritesOnly: Boolean,
+    ): Either<String, PersonSearchResult> =
         if (order == PhotosOrder.RANDOM) {
             client.listAssets(
                 page = 1,
@@ -76,12 +106,9 @@ class ImmichPeopleRepository @Inject constructor(
                 personIds = listOf(personId),
                 isFavorite = favoritesOnly,
             ).map { response ->
-                PersonAssetPage(
-                    assets = response.assets.filterVisible(contentType),
-                    // The random endpoint never reports a next page, so the page size is the only
-                    // signal that another random batch may exist.
-                    hasMore = response.assets.size >= pageCount,
-                )
+                // The random endpoint never reports a next page, so the page size is the only
+                // signal that another random batch may exist.
+                PersonSearchResult(response.assets, hasMore = response.assets.size >= pageCount)
             }
         } else {
             client.listAssets(
@@ -91,20 +118,16 @@ class ImmichPeopleRepository @Inject constructor(
                 contentType = contentType,
                 personIds = listOf(personId),
                 isFavorite = favoritesOnly,
-            ).map { response ->
-                PersonAssetPage(
-                    assets = response.assets.filterVisible(contentType),
-                    hasMore = response.canLoadMore,
-                )
-            }
+            ).map { response -> PersonSearchResult(response.assets, hasMore = response.canLoadMore) }
         }
-    }
 
     private suspend inline fun <T> withClient(block: (ApiClient) -> Either<String, T>): Either<String, T> {
         if (!preferences.isLoggedIn()) return Either.Left("Not signed in")
         return block(apiClientProvider.get())
     }
 }
+
+private data class PersonSearchResult(val assets: List<Asset>, val hasMore: Boolean)
 
 private fun List<Asset>.filterVisible(contentType: ContentType): List<Asset> =
     filter { contentType == ContentType.ALL || it.type.equals(contentType.name, ignoreCase = true) }

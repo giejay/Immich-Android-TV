@@ -291,11 +291,11 @@ export async function seedExternalLibrary(
   return { id: library.id, assetCount }
 }
 
-const E2E_VIEWER_EMAIL = 'e2e-viewer@immich.local'
-const E2E_VIEWER_PASSWORD = 'immich-e2e-viewer-123'
+export const E2E_VIEWER_EMAIL = 'e2e-viewer@immich.local'
+export const E2E_VIEWER_PASSWORD = 'immich-e2e-viewer-123'
 
 /** A second, non-admin account so an album can be shared and show its shared badge. */
-async function ensureViewer(baseUrl: string, key: string): Promise<{ id: string }> {
+export async function ensureViewer(baseUrl: string, key: string): Promise<{ id: string }> {
   const users = await listAdminUsers(baseUrl, key)
   const existing = users.find((user) => user.email === E2E_VIEWER_EMAIL)
   if (existing) return existing

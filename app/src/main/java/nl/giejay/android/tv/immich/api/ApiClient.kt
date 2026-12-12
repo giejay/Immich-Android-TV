@@ -347,6 +347,40 @@ class ApiClient(private val config: ApiClientConfig) {
             )
         }.map { it.toTimelineAssets() }
 
+    /**
+     * Month buckets holding a person's photos, newest or oldest first. Unlike [listAssets] this
+     * also reaches photos the signed-in user can only see through a shared album, which is the
+     * only access a shared person gives a dedicated TV account.
+     */
+    suspend fun getPersonTimelineBuckets(
+        personId: UUID,
+        order: String,
+        favoritesOnly: Boolean,
+    ): Either<String, List<TimeBucketSummary>> =
+        executeAPICall(200) {
+            service.getTimeBuckets(
+                order = order,
+                personId = personId.toString(),
+                isFavorite = favoritesOnly.takeIf { it },
+            )
+        }
+
+    /** Assets of one [getPersonTimelineBuckets] bucket; thin rows, see [TimelineAsset]. */
+    suspend fun getPersonTimelineBucket(
+        personId: UUID,
+        timeBucket: String,
+        order: String,
+        favoritesOnly: Boolean,
+    ): Either<String, List<TimelineAsset>> =
+        executeAPICall(200) {
+            service.getTimeBucket(
+                timeBucket = timeBucket,
+                order = order,
+                personId = personId.toString(),
+                isFavorite = favoritesOnly.takeIf { it },
+            )
+        }.map { it.toTimelineAssets() }
+
     /** "On this day" style memories for the current moment (server filters by day-of-year). */
     suspend fun getMemories(): Either<String, List<Memory>> {
         val date = LocalDate.now().toString()
