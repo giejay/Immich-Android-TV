@@ -46,6 +46,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Reuse the cache Android CI writes on main instead of storing a second copy.
+          cache-read-only: true
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -73,25 +76,21 @@ jobs:
         env:
           E2E_SCENARIO: ${{ inputs.scenario }}
         with:
-          api-level: 34
+          # Google publishes no x86_64 Android TV image for API 34; 36 matches the local Television_4K AVD.
+          api-level: 36
           target: android-tv
           arch: x86_64
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            cd e2e
-            if [ -n "$E2E_SCENARIO" ]; then
-              npm run test:android -- --skip-static --name "$E2E_SCENARIO"
-            else
-              npm run test:android
-            fi
+          # The action runs every script line in its own shell, so this must stay one line.
+          script: cd e2e && npm run test:android -- ${E2E_SCENARIO:+--skip-static --name "$E2E_SCENARIO"}
 
       - name: Upload E2E reports and screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: android-e2e-reports
           path: e2e/reports/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
