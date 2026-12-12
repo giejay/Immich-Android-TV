@@ -23,8 +23,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -50,6 +58,7 @@ fun TvSearchField(
 ) {
     val colors = ImmichTheme.colors
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     val outline = if (focused) colors.accent else colors.surface
 
@@ -68,7 +77,8 @@ fun TvSearchField(
             .clip(ImmichTheme.shapes.pill)
             .background(colors.surface)
             .border(ImmichTheme.tokens.focus.borderWidth, outline, ImmichTheme.shapes.pill)
-            .onFocusChanged { focused = it.isFocused },
+            .onFocusChanged { focused = it.isFocused }
+            .leaveVerticallyOnDpad(focusManager),
         decorationBox = { innerTextField ->
             Row(
                 modifier = Modifier
@@ -98,3 +108,21 @@ fun TvSearchField(
         },
     )
 }
+
+/**
+ * A single-line text field keeps Up/Down for its cursor, which traps a remote user in the field
+ * once something is typed (#25). This hands Up/Down to focus search; Left/Right still move the cursor.
+ */
+private fun Modifier.leaveVerticallyOnDpad(focusManager: FocusManager): Modifier =
+    onPreviewKeyEvent { event ->
+        val direction = when (event.key) {
+            Key.DirectionDown -> FocusDirection.Down
+            Key.DirectionUp -> FocusDirection.Up
+            else -> null
+        }
+        when {
+            direction == null -> false
+            event.type == KeyEventType.KeyDown -> focusManager.moveFocus(direction)
+            else -> true
+        }
+    }
