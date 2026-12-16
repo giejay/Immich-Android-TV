@@ -66,12 +66,6 @@
     <ID>MaxLineLength:LiveSharedPreferences.kt:LiveSharedPreferences$return</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$if</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$navController.navigate(R.id.action_to_photo_slider, ImmichMediaSliderArgs(timelineView = false).toBundle())</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$// load assets not randomly. This can happen because the logged in User/API key does not have any own photo's, only shared access</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$ScreenSaverType.RECENT -&gt; apiClient.recentAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$ScreenSaverType.SIMILAR_TIME_PERIOD -&gt; apiClient.similarAssets(page, PAGE_COUNT, contentType = contentType, isFavorite = isFavorite)</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$Timber.w("Could not load random assets for albums $albums, falling back to all album assets")</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$Timber.w("Random asset search for album was empty for albums $albums, now using the regular search assets in album endpoint")</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$apiClient.listAssetsFromAlbum(albums, contentType, pageCount = MAX_SEARCH_PAGE_SIZE, isFavorite = isFavorite)</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$excludedAssetIds</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$private suspend</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoaderTest.kt:ScreenSaverAssetLoaderTest$val taggedAsset = asset("tagged-asset").copy(tags = listOf(Tag(null, java.util.Date(), "exclude_immich_tv", "")))</ID>
@@ -113,7 +107,6 @@
     <ID>TooGenericExceptionCaught:ChannelRegistry.kt:ChannelRegistryStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:HomeScreenChannelManager.kt:HomeScreenChannelManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:HomeScreenChannelReceiver.kt:HomeScreenChannelReceiver$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$e: Exception</ID>
     <ID>TooGenericExceptionCaught:UnsafeOkHttpClient.kt:UnsafeOkHttpClient$e: Exception</ID>
     <ID>TooGenericExceptionThrown:UnsafeOkHttpClient.kt:UnsafeOkHttpClient$throw RuntimeException(e)</ID>
     <ID>TooManyFunctions:ApiClient.kt:ApiClient</ID>

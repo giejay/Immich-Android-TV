@@ -202,7 +202,9 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                     ioScope.launch {
                         val loadMore = config.loadMore ?: return@launch
                         val result: LoadMoreResult = loadMore()
-                        addItemsMain(result.items)
+                        if (result.items.isNotEmpty()) {
+                            addItemsMain(result.items)
+                        }
                         if (!result.canLoadMore) {
                             config.loadMore = null
                         }
