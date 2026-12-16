@@ -21,9 +21,12 @@ import nl.giejay.android.tv.immich.api.ApiClientConfig
 import nl.giejay.android.tv.immich.home.HomeFragmentDirections
 import nl.giejay.android.tv.immich.homescreenchannels.ChannelDeepLinks
 import nl.giejay.android.tv.immich.homescreenchannels.DeepLinkTarget
+import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
 import nl.giejay.android.tv.immich.shared.util.toSliderItem
 import nl.giejay.android.tv.immich.shared.viewmodel.KeyEventsViewModel
 import nl.giejay.android.tv.immich.slider.ImmichMediaSliderArgs
@@ -82,6 +85,15 @@ class MainActivity : FragmentActivity() {
         if (host.isNotEmpty() && apiKey.isNotEmpty()) {
             PreferenceManager.save(HOST_NAME, host)
             PreferenceManager.save(API_KEY, apiKey)
+        }
+        val screensaverAlbums = launchIntent.getStringExtra(EXTRA_E2E_SCREENSAVER_ALBUMS)
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet()
+        if (!screensaverAlbums.isNullOrEmpty()) {
+            PreferenceManager.save(SCREENSAVER_TYPE, ScreenSaverType.ALBUMS)
+            PreferenceManager.save(SCREENSAVER_ALBUMS, screensaverAlbums)
         }
     }
 
@@ -169,5 +181,6 @@ class MainActivity : FragmentActivity() {
     companion object {
         const val EXTRA_E2E_HOST_NAME = "e2e_host_name"
         const val EXTRA_E2E_API_KEY = "e2e_api_key"
+        const val EXTRA_E2E_SCREENSAVER_ALBUMS = "e2e_screensaver_albums"
     }
 }
