@@ -123,6 +123,7 @@ class OverlayZoneRenderer(private val context: Context) {
                         existing.layoutParams = params
                     } else {
                         val clock = SafeTextClock(context).also {
+                            it.id = R.id.overlay_clock
                             applyTextStyle(it, entry, layout, style, gravity)
                         }
                         zoneLayout.addView(clock, index, params)
