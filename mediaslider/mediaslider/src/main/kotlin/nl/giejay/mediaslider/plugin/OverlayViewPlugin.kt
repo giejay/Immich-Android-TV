@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.overlay.FieldResolvers
@@ -16,6 +17,7 @@ import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.OverlayZoneRenderer
 import nl.giejay.mediaslider.overlay.Readability
+import nl.giejay.mediaslider.overlay.ResolvedOverlayEntry
 import nl.giejay.mediaslider.overlay.SlidePosition
 import nl.giejay.mediaslider.overlay.forPortraitPair
 import nl.giejay.mediaslider.view.MediaSliderController
@@ -45,6 +47,32 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         )
     }
 
+    override fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration) {
+        lastConfig = config
+        isPausedOrControllerVisible = context.controller.isControllerVisible || !context.controller.slideShowPlaying
+        val zoneRenderer = renderer ?: return
+        updateContainerVisibility(zoneRenderer, config)
+        if (!config.overlay.hasAnyFields) {
+            hasTopContent = false
+            zoneRenderer.clearAll()
+            return
+        }
+        var topHasClock = false
+        OverlayZone.entries.forEach { zone ->
+            val clockEntries = config.overlay.fieldsIn(zone)
+                .filter { it.type == MetaDataType.CLOCK }
+                .map { ResolvedOverlayEntry.LiveClock(it) }
+            if (clockEntries.isNotEmpty()) {
+                zoneRenderer.renderZone(zone, clockEntries, config.overlay, config.sliderStyle)
+                if (zone == OverlayZone.TOP_LEFT || zone == OverlayZone.TOP_RIGHT) {
+                    topHasClock = true
+                }
+            }
+        }
+        hasTopContent = topHasClock
+        updateScrims(zoneRenderer, config, hasTopContent)
+    }
+
     override fun onPageSelected(context: SliderViewPluginContext, sliderItemIndex: Int) {
         resolveJob?.cancel()
         renderer?.clearDynamicText()
@@ -65,7 +93,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
 
         if (!layout.hasAnyFields) {
             hasTopContent = false
-            zoneRenderer.clearDynamicText()
+            zoneRenderer.clearAll()
             return
         }
 

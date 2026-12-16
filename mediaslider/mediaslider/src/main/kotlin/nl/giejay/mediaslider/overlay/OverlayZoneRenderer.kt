@@ -71,11 +71,27 @@ class OverlayZoneRenderer(private val context: Context) {
         topScrimView.visibility = if (topVisible) View.VISIBLE else View.GONE
     }
 
+    /** Removes per-slide dynamic views while keeping live clocks mounted across transitions. */
     fun clearDynamicText() {
         OverlayZone.entries.forEach { zone ->
-            zoneContainers.getValue(zone).removeAllViews()
-            zoneContainers.getValue(zone).background = null
-            zoneContainers.getValue(zone).visibility = View.GONE
+            val zoneLayout = zoneContainers.getValue(zone)
+            removeDynamicChildren(zoneLayout)
+            if (zoneLayout.childCount == 0) {
+                zoneLayout.background = null
+                zoneLayout.visibility = View.GONE
+            } else {
+                resetVerticalSpacing(zoneLayout)
+            }
+        }
+    }
+
+    /** Removes every view (including live clocks) and hides all zones. */
+    fun clearAll() {
+        OverlayZone.entries.forEach { zone ->
+            val zoneLayout = zoneContainers.getValue(zone)
+            zoneLayout.removeAllViews()
+            zoneLayout.background = null
+            zoneLayout.visibility = View.GONE
         }
     }
 
@@ -86,27 +102,42 @@ class OverlayZoneRenderer(private val context: Context) {
         style: SliderStyle = SliderStyle(),
     ) {
         val zoneLayout = zoneContainers.getValue(zone)
-        zoneLayout.removeAllViews()
         if (entries.isEmpty()) {
+            zoneLayout.removeAllViews()
             zoneLayout.background = null
             zoneLayout.visibility = View.GONE
             return
         }
 
         applyReadabilityContainer(zoneLayout, layout.readability, style)
+        pruneViewsForRender(zoneLayout, desiredClockCount = entries.count { it is ResolvedOverlayEntry.LiveClock })
+
         val gravity = horizontalGravityFor(zone)
         entries.forEachIndexed { index, entry ->
-            val view = createEntryView(entry, layout, style, gravity)
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                this.gravity = gravity
-                if (index > 0) {
-                    topMargin = context.dp(FIELD_VERTICAL_GAP_DP)
+            val params = entryLayoutParams(context, gravity, index)
+            when (entry) {
+                is ResolvedOverlayEntry.LiveClock -> {
+                    val existing = zoneLayout.getChildAt(index) as? SafeTextClock
+                    if (existing != null) {
+                        applyTextStyle(existing, entry, layout, style, gravity)
+                        existing.layoutParams = params
+                    } else {
+                        val clock = SafeTextClock(context).also {
+                            applyTextStyle(it, entry, layout, style, gravity)
+                        }
+                        zoneLayout.addView(clock, index, params)
+                    }
+                }
+                is ResolvedOverlayEntry.TextValue -> {
+                    val view = TextView(context).apply {
+                        text = entry.text
+                        maxLines = MAX_TEXT_LINES
+                        ellipsize = TextUtils.TruncateAt.END
+                        applyTextStyle(this, entry, layout, style, gravity)
+                    }
+                    zoneLayout.addView(view, index, params)
                 }
             }
-            zoneLayout.addView(view, params)
         }
         zoneLayout.visibility = View.VISIBLE
     }
@@ -115,31 +146,22 @@ class OverlayZoneRenderer(private val context: Context) {
     fun zoneView(zone: OverlayZone): LinearLayout =
         zoneContainers.getValue(zone)
 
-    private fun createEntryView(
+    private fun applyTextStyle(
+        view: TextView,
         entry: ResolvedOverlayEntry,
         layout: OverlayLayout,
         style: SliderStyle,
         gravity: Int,
-    ): TextView {
+    ) {
         val scaledSp = entry.field.size.sp * layout.textScale.factor
-        val view: TextView = when (entry) {
-            is ResolvedOverlayEntry.LiveClock -> SafeTextClock(context)
-            is ResolvedOverlayEntry.TextValue -> TextView(context).apply {
-                text = entry.text
-                maxLines = MAX_TEXT_LINES
-                ellipsize = TextUtils.TruncateAt.END
-            }
-        }
-        return view.apply {
-            this.gravity = gravity
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSp)
-            setTextColor(style.primaryTextColor)
-            typeface = Typeface.create(context.getString(R.string.font_family), Typeface.BOLD)
-            if (layout.readability == Readability.SHADOW) {
-                setShadowLayer(SHADOW_RADIUS, 0f, 0f, Color.BLACK)
-            } else {
-                setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-            }
+        view.gravity = gravity
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSp)
+        view.setTextColor(style.primaryTextColor)
+        view.typeface = Typeface.create(context.getString(R.string.font_family), Typeface.BOLD)
+        if (layout.readability == Readability.SHADOW) {
+            view.setShadowLayer(SHADOW_RADIUS, 0f, 0f, Color.BLACK)
+        } else {
+            view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         }
     }
 
@@ -201,6 +223,45 @@ class OverlayZoneRenderer(private val context: Context) {
         }
     }
 }
+
+private fun removeDynamicChildren(zoneLayout: LinearLayout) {
+    for (i in zoneLayout.childCount - 1 downTo 0) {
+        if (zoneLayout.getChildAt(i) !is SafeTextClock) {
+            zoneLayout.removeViewAt(i)
+        }
+    }
+}
+
+private fun pruneViewsForRender(zoneLayout: LinearLayout, desiredClockCount: Int) {
+    removeDynamicChildren(zoneLayout)
+    while (zoneLayout.childCount > desiredClockCount) {
+        zoneLayout.removeViewAt(zoneLayout.childCount - 1)
+    }
+}
+
+private fun resetVerticalSpacing(zoneLayout: LinearLayout) {
+    val gapPx = zoneLayout.context.dp(FIELD_VERTICAL_GAP_DP)
+    for (i in 0 until zoneLayout.childCount) {
+        val child = zoneLayout.getChildAt(i)
+        val params = child.layoutParams as? LinearLayout.LayoutParams ?: continue
+        val targetTopMargin = if (i > 0) gapPx else 0
+        if (params.topMargin != targetTopMargin) {
+            params.topMargin = targetTopMargin
+            child.layoutParams = params
+        }
+    }
+}
+
+private fun entryLayoutParams(context: Context, gravity: Int, index: Int): LinearLayout.LayoutParams =
+    LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply {
+        this.gravity = gravity
+        if (index > 0) {
+            topMargin = context.dp(FIELD_VERTICAL_GAP_DP)
+        }
+    }
 
 private fun buildZoneConstraints(zone: OverlayZone, margin: Int): ConstraintLayout.LayoutParams =
     ConstraintLayout.LayoutParams(
