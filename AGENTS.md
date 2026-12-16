@@ -119,6 +119,11 @@ Every change ships with tests at the lowest level that can catch the bug.
 
 - New features always require both new unit tests and new end-to-end tests.
 - Every PR must execute unit tests, `detekt`, and end-to-end tests before review.
+- **Check for other active E2E / emulator runs first.** Before starting, stopping, or running
+  end-to-end tests (or taking screenshots on an emulator), check whether another project is already
+  using the emulator, ADB, or Appium (`adb devices`, `pgrep -fa "emulator|appium|android-e2e|wdio"`).
+  Never kill, restart, wipe, or hijack an emulator or Appium session that belongs to another
+  running test suite — wait for it to finish or ask the user how to proceed.
 - Tests are named for behaviour: `migratesLeftAlignedFieldsToBottomLeftZone`, not `test1`.
 - Use the existing `CoroutinesTestRule` / `StandardTestDispatcher` setup; no `Thread.sleep`.
 - Every stored-format change (pref, JSON) has a migration test from the previous format.
