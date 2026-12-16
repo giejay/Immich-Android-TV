@@ -156,17 +156,38 @@ class AlbumsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
 
         assertThat(viewModel.uiState.value.selectedCount).isEqualTo(1)
-        assertThat(viewModel.uiState.value.items.first().card.id).isEqualTo("a1")
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a1", "a2", "a3").inOrder()
         assertThat(viewModel.uiState.value.items.first().card.selected).isTrue()
 
+        // Toggling an album updates its selected flag and count without reshuffling the grid.
         val added = viewModel.toggleSelection("a3")
         assertThat(added).isTrue()
         assertThat(prefs.get(SCREENSAVER_ALBUMS)).containsExactly("a1", "a3")
         assertThat(viewModel.uiState.value.selectedCount).isEqualTo(2)
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a1", "a2", "a3").inOrder()
+        assertThat(viewModel.uiState.value.items.last().card.selected).isTrue()
 
         val removed = viewModel.toggleSelection("a1")
         assertThat(removed).isFalse()
         assertThat(prefs.get(SCREENSAVER_ALBUMS)).containsExactly("a3")
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a1", "a2", "a3").inOrder()
+        assertThat(viewModel.uiState.value.items.first().card.selected).isFalse()
+    }
+
+    @Test
+    fun repeatedConfigureSelectionKeepsThePickerOrderFrozen() = runTest {
+        val prefs = FakeAppPreferences(mapOf(SCREENSAVER_ALBUMS.key() to setOf("a1")))
+        val repo = FakeAlbumRepository(Either.Right(sampleAlbums()))
+        val viewModel = AlbumsViewModel(repo, prefs)
+        viewModel.configureSelection(SelectionType.SET_SCREENSAVER)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        viewModel.toggleSelection("a3")
+        viewModel.configureSelection(SelectionType.SET_SCREENSAVER)
+
+        assertThat(viewModel.uiState.value.items.map { it.card.id }).containsExactly("a1", "a2", "a3").inOrder()
+        assertThat(viewModel.uiState.value.items.last().card.selected).isTrue()
     }
 
     @Test

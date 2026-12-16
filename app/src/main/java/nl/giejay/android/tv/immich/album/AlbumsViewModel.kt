@@ -28,6 +28,16 @@ import javax.inject.Inject
 private const val STOP_TIMEOUT_MS = 5000L
 private const val THUMBNAIL_FORMAT = "thumbnail"
 
+/**
+ * How the picker was opened. [initiallySelectedIds] is the selection as it was at that moment:
+ * toggling an album must not reorder the grid under the D-pad, so the selected-first grouping
+ * stays fixed for the screen's lifetime.
+ */
+private data class PickerConfig(
+    val type: SelectionType,
+    val initiallySelectedIds: Set<String>,
+)
+
 private data class AlbumsLoadState(
     val albums: List<Album> = emptyList(),
     val filter: AlbumFilter = AlbumFilter.ALL,
@@ -45,10 +55,10 @@ class AlbumsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val loadState = MutableStateFlow(AlbumsLoadState())
-    private val selectionTypeFlow = MutableStateFlow<SelectionType?>(null)
+    private val pickerConfigFlow = MutableStateFlow<PickerConfig?>(null)
 
-    private val selectedIdsFlow = selectionTypeFlow.flatMapLatest { type ->
-        val pref = type?.toPref()
+    private val selectedIdsFlow = pickerConfigFlow.flatMapLatest { config ->
+        val pref = config?.type?.toPref()
         if (pref != null) preferences.observe(pref) else flowOf(emptySet())
     }
 
@@ -56,10 +66,10 @@ class AlbumsViewModel @Inject constructor(
         loadState,
         preferences.observe(ALBUMS_SORTING),
         preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-        selectionTypeFlow,
+        pickerConfigFlow,
         selectedIdsFlow,
-    ) { state, sortOrder, loadEdited, selectionType, selectedIds ->
-        buildUiState(state, sortOrder, loadEdited, selectionType, selectedIds, preferences.hostName)
+    ) { state, sortOrder, loadEdited, pickerConfig, selectedIds ->
+        buildUiState(state, sortOrder, loadEdited, pickerConfig, selectedIds, preferences.hostName)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -71,7 +81,13 @@ class AlbumsViewModel @Inject constructor(
     }
 
     fun configureSelection(selectionType: SelectionType?) {
-        selectionTypeFlow.value = selectionType
+        if (selectionType == null) {
+            pickerConfigFlow.value = null
+            return
+        }
+        // Called on every onCreateView; re-snapshotting here would unfreeze the picker's order.
+        if (pickerConfigFlow.value?.type == selectionType) return
+        pickerConfigFlow.value = PickerConfig(selectionType, preferences.get(selectionType.toPref()))
     }
 
     fun onAction(action: AlbumsAction) {
@@ -94,7 +110,7 @@ class AlbumsViewModel @Inject constructor(
 
     /** Returns true if [albumId] is now selected after toggling. */
     fun toggleSelection(albumId: String): Boolean {
-        val pref = selectionTypeFlow.value?.toPref() ?: return false
+        val pref = pickerConfigFlow.value?.type?.toPref() ?: return false
         val current = preferences.get(pref)
         val nowSelected = albumId !in current
         preferences.save(pref, if (nowSelected) current + albumId else current - albumId)
@@ -137,10 +153,11 @@ private fun buildUiState(
     state: AlbumsLoadState,
     sortOrder: AlbumsOrder,
     loadEdited: Boolean,
-    selectionType: SelectionType?,
+    pickerConfig: PickerConfig?,
     selectedIds: Set<String>,
     hostName: String,
 ): AlbumsUiState {
+    val selectionType = pickerConfig?.type
     val all = state.albums
     val sharedCount = all.count { it.shared }
     val ownedCount = all.size - sharedCount
@@ -155,7 +172,12 @@ private fun buildUiState(
     } else {
         byFilter.filter { it.albumName.contains(query, ignoreCase = true) }
     }
-    val sorted = sortAlbums(filtered, sortOrder, selectionType != null, selectedIds)
+    val sorted = sortAlbums(
+        filtered,
+        sortOrder,
+        selectionType != null,
+        pickerConfig?.initiallySelectedIds ?: emptySet(),
+    )
     val items = sorted.map { album ->
         AlbumGridItem(
             card = MediaCardModel(
