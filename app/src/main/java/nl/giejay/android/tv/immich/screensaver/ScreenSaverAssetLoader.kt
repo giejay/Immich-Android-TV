@@ -112,12 +112,14 @@ class ScreenSaverAssetLoader(
         }
 
         when (val screenSaverType = PreferenceManager.get(SCREENSAVER_TYPE)) {
+            // Albums and People require per-ID fan-out because Immich AND-filters multi-ID queries.
             ScreenSaverType.ALBUMS -> {
                 loadImagesFromAlbums(PreferenceManager.get(SCREENSAVER_ALBUMS).toList(), excludeFilter)
             }
             ScreenSaverType.PEOPLE -> {
                 loadImagesFromPeople(PreferenceManager.get(SCREENSAVER_PEOPLE).toList(), excludeFilter)
             }
+            // RANDOM, RECENT, and SIMILAR_TIME_PERIOD can be paginated directly from one endpoint.
             else -> {
                 loadPagedAssets(screenSaverType, excludeFilter)
             }
@@ -126,6 +128,7 @@ class ScreenSaverAssetLoader(
 
     private suspend fun loadExcludedAssetIds(): Set<String> {
         val excludedAlbums = PreferenceManager.get(EXCLUDE_ASSETS_IN_ALBUM)
+        // Skip the album-assets API round-trip when no exclusion albums are configured.
         if (excludedAlbums.isEmpty()) return emptySet()
 
         val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
@@ -153,11 +156,13 @@ class ScreenSaverAssetLoader(
         filteredLoader.load(fetchNextPage).fold(
             ifLeft = { error ->
                 Timber.w("Failed to load assets for screensaver type %s: %s", screenSaverType, error)
+                // Only the in-app preview leaves on failure; the Android DreamService stays running.
                 if (host.exitWhenNothingToShow) {
                     failAndExit(R.string.could_not_load_assets)
                 }
             },
             ifRight = { response ->
+                // Omit loadMore once the server reports there are no further pages to fetch.
                 val loadMore = if (response.canLoadMore) {
                     toSliderLoadMore { filteredLoader.load(fetchNextPage) }
                 } else {
@@ -191,6 +196,7 @@ class ScreenSaverAssetLoader(
                 yearsBack = PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK),
                 periodDays = PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS),
             )
+            // Falls through for ScreenSaverType.RANDOM (library-wide random feed).
             else -> apiClient.listAssets(
                 page = page,
                 pageCount = PAGE_COUNT,
@@ -254,6 +260,7 @@ class ScreenSaverAssetLoader(
         excludeFilter: (List<Asset>) -> List<Asset>,
     ) {
         if (people.isEmpty()) {
+            // No people configured at all: show the dedicated configuration prompt.
             failAndExit(R.string.set_people_screensaver_error)
             return
         }
@@ -263,6 +270,7 @@ class ScreenSaverAssetLoader(
             }.getOrNull()
         }
         if (personUuids.isEmpty()) {
+            // Stored IDs existed but none parsed as valid UUIDs; exit with a generic load error.
             failAndExit(R.string.could_not_load_assets)
             return
         }
@@ -308,6 +316,8 @@ class ScreenSaverAssetLoader(
             if (PreferenceManager.get(SCREENSAVER_INCLUDE_VIDEOS)) ContentType.ALL else ContentType.IMAGE
         val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
         val response = if (random) {
+            // /search/random AND-filters multiple personIds and omits shared photos, so fan out
+            // one request per person with at least 1 item each.
             val pageCount = (TARGET_RANDOM_BATCH_SIZE / people.size.coerceAtLeast(1)).coerceAtLeast(1)
             val responses = people.pmap { personId ->
                 apiClient.listAssets(
@@ -327,6 +337,7 @@ class ScreenSaverAssetLoader(
                 ),
             )
         } else {
+            // Fallback/loadMore uses deterministic search so shared-only assets are also included.
             apiClient.listAssets(
                 page = 1,
                 pageCount = MAX_SEARCH_PAGE_SIZE,
@@ -370,10 +381,12 @@ class ScreenSaverAssetLoader(
     ) = withContext(Dispatchers.Main) {
         if (assets.isEmpty()) {
             host.showScreenSaverMessage(R.string.no_assets_for_screensaver, longDuration = true)
+            // Keep the system DreamService alive on black screen, whereas the preview returns back.
             if (host.exitWhenNothingToShow) {
                 host.exitScreenSaver()
             }
         } else {
+            // Only initialize MediaSliderView once at least one asset is ready to display.
             host.onScreenSaverConfigurationReady(
                 buildScreenSaverConfiguration(assets, loadMore, scope, favoriteService),
             )

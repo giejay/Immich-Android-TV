@@ -61,6 +61,8 @@ class ScreensaverAlbumAssetSource(
 
         val outcome = fetchOutcome
         if (photoBuffer.isEmpty() && outcome is FetchOutcome.OnlyFailures) {
+            // Every album call failed (nothing succeeded at all), so surface the error instead of
+            // masquerading a network/server outage as an empty album selection.
             return@withLock Either.Left(outcome.lastError)
         }
 
@@ -140,10 +142,12 @@ class ScreensaverAlbumAssetSource(
     }
 
     private fun bufferUnseenPhotos(rawAssets: List<Asset>) {
+        // Short-circuit empty server responses so we avoid unnecessary filtering/shuffling.
         if (rawAssets.isEmpty()) return
         // Apply local exclusions (excluded albums / exclude_immich_tv tag) and drop duplicates
         // already shown in an earlier batch before shuffling into the outgoing buffer.
         val newPhotos = filterAssets(rawAssets).filter { asset -> seenAssetIds.add(asset.id) }
+        // Only shuffle and append if at least one asset survived filtering and deduplication.
         if (newPhotos.isNotEmpty()) {
             photoBuffer.addAll(shuffleAssets(newPhotos))
         }
@@ -156,6 +160,7 @@ class ScreensaverAlbumAssetSource(
     }
 }
 
+/** Tracks whether at least one album request succeeded so a single 404 does not abort startup. */
 private sealed interface FetchOutcome {
     data object NoResponsesYet : FetchOutcome
     data object HasSucceeded : FetchOutcome
@@ -164,6 +169,7 @@ private sealed interface FetchOutcome {
     fun recordSuccess(): FetchOutcome = HasSucceeded
 
     fun recordFailure(error: String): FetchOutcome = when (this) {
+        // Sticky success: once any album loads, a failure on another album only gets skipped.
         HasSucceeded -> HasSucceeded
         NoResponsesYet, is OnlyFailures -> OnlyFailures(error)
     }

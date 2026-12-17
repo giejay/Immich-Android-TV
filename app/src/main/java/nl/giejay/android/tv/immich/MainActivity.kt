@@ -86,6 +86,7 @@ class MainActivity : FragmentActivity() {
             PreferenceManager.save(HOST_NAME, host)
             PreferenceManager.save(API_KEY, apiKey)
         }
+        // Debug-only E2E hook to pre-select large album sets without clicking hundreds of cards.
         val screensaverAlbums = launchIntent.getStringExtra(EXTRA_E2E_SCREENSAVER_ALBUMS)
             ?.split(",")
             ?.map { it.trim() }
