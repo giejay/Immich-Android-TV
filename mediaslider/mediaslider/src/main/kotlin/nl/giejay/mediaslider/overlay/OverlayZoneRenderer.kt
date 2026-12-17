@@ -110,13 +110,17 @@ class OverlayZoneRenderer(private val context: Context) {
         }
 
         applyReadabilityContainer(zoneLayout, layout.readability, style)
-        pruneViewsForRender(zoneLayout, desiredClockCount = entries.count { it is ResolvedOverlayEntry.LiveClock })
+        // Strip dynamic TextViews but keep mounted SafeTextClocks in place: removing and recreating
+        // TextClock unregisters/re-registers its time-tick broadcast receiver and flickers across slides.
+        retainOnlyClocksUpTo(zoneLayout, maxClockCount = entries.count { it is ResolvedOverlayEntry.LiveClock })
 
         val gravity = horizontalGravityFor(zone)
         entries.forEachIndexed { index, entry ->
             val params = entryLayoutParams(context, gravity, index)
             when (entry) {
                 is ResolvedOverlayEntry.LiveClock -> {
+                    // Inserting preceding TextViews at 0..index-1 shifts retained SafeTextClocks
+                    // rightward so the next surviving clock already sits at `index` without detaching.
                     val existing = zoneLayout.getChildAt(index) as? SafeTextClock
                     if (existing != null) {
                         applyTextStyle(existing, entry, layout, style, gravity)
@@ -233,13 +237,17 @@ private fun removeDynamicChildren(zoneLayout: LinearLayout) {
     }
 }
 
-private fun pruneViewsForRender(zoneLayout: LinearLayout, desiredClockCount: Int) {
+// Leaves only existing SafeTextClock children (up to maxClockCount) so renderZone can insert
+// per-slide TextViews around them without detaching live clocks.
+private fun retainOnlyClocksUpTo(zoneLayout: LinearLayout, maxClockCount: Int) {
     removeDynamicChildren(zoneLayout)
-    while (zoneLayout.childCount > desiredClockCount) {
+    while (zoneLayout.childCount > maxClockCount) {
         zoneLayout.removeViewAt(zoneLayout.childCount - 1)
     }
 }
 
+// When dynamic fields above a clock (e.g. [DATE, CLOCK]) are cleared on transition start, zero out
+// the surviving clock's topMargin so the zone container does not keep an empty top gap.
 private fun resetVerticalSpacing(zoneLayout: LinearLayout) {
     val gapPx = zoneLayout.context.dp(FIELD_VERTICAL_GAP_DP)
     for (i in 0 until zoneLayout.childCount) {
