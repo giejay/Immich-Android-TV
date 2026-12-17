@@ -38,6 +38,11 @@ private data class PickerConfig(
     val initiallySelectedIds: Set<String>,
 )
 
+/**
+ * Transient in-memory screen state (loaded albums, active filter/search/grid density, and
+ * loading/error status), combined with persisted [AppPreferences] flows and [PickerConfig] to
+ * build [AlbumsUiState].
+ */
 private data class AlbumsLoadState(
     val albums: List<Album> = emptyList(),
     val filter: AlbumFilter = AlbumFilter.ALL,
@@ -59,6 +64,7 @@ class AlbumsViewModel @Inject constructor(
 
     private val selectedIdsFlow = pickerConfigFlow.flatMapLatest { config ->
         val pref = config?.type?.toPref()
+        // Regular browse mode is not backed by a selection pref, so emit an empty set.
         if (pref != null) preferences.observe(pref) else flowOf(emptySet())
     }
 
@@ -81,6 +87,7 @@ class AlbumsViewModel @Inject constructor(
     }
 
     fun configureSelection(selectionType: SelectionType?) {
+        // Switching back to regular browse mode clears the picker snapshot and pref subscription.
         if (selectionType == null) {
             pickerConfigFlow.value = null
             return
@@ -91,6 +98,7 @@ class AlbumsViewModel @Inject constructor(
     }
 
     fun onAction(action: AlbumsAction) {
+        // Filter/search/density mutate transient screen state; sort order and toggles persist to prefs.
         when (action) {
             is AlbumsAction.SelectFilter -> loadState.value = loadState.value.copy(filter = action.filter)
             AlbumsAction.CycleSort -> cycleSortOrder()
@@ -161,6 +169,7 @@ private fun buildUiState(
     val all = state.albums
     val sharedCount = all.count { it.shared }
     val ownedCount = all.size - sharedCount
+    // Apply ownership filter before search so tab counts (owned/shared) remain independent of query.
     val byFilter = when (state.filter) {
         AlbumFilter.ALL -> all
         AlbumFilter.OWNED -> all.filterNot { it.shared }
@@ -168,6 +177,7 @@ private fun buildUiState(
     }
     val query = state.searchQuery.trim()
     val filtered = if (query.isEmpty()) {
+        // Blank/whitespace-only query shows the full ownership-filtered list without string scanning.
         byFilter
     } else {
         byFilter.filter { it.albumName.contains(query, ignoreCase = true) }
@@ -223,6 +233,7 @@ private fun sortAlbums(
     pinnedFirstIds: Set<String>,
 ): List<Album> {
     val sorted = albums.sortedWith(sortOrder.sort)
+    // In regular browse mode, keep pure sortOrder without pinning any selection group to the top.
     if (!selectionMode) return sorted
     val (pinned, rest) = sorted.partition { it.id in pinnedFirstIds }
     return pinned + rest
