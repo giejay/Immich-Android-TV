@@ -1,5 +1,7 @@
 package nl.giejay.android.tv.immich.album
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -16,13 +18,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import arrow.core.Either
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.api.model.Album
+import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
 import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.shared.prefs.AlbumsOrder
+import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.ui.shell.AppScaffold
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -40,6 +49,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Date
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -217,5 +227,86 @@ class AlbumsScreenTest {
 
         assertThat(actions).containsExactly(AlbumsAction.ToggleSelection("a2"))
         assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun pickerDpadFocusStaysInPlaceAfterSelectingScrolledAlbum() {
+        lateinit var inputModeManager: InputModeManager
+        val albums = (1..16).map { idx ->
+            Album(
+                id = "a$idx",
+                albumName = "Album $idx",
+                albumThumbnailAssetId = "thumb-$idx",
+                updatedAt = Date((17 - idx) * 1_000L),
+                endDate = Date((17 - idx) * 1_000L),
+                assetCount = idx,
+                shared = false,
+            )
+        }
+        val prefs = FakeAppPreferences()
+        val viewModel = AlbumsViewModel(
+            repository = object : AlbumRepository {
+                override suspend fun loadAlbums() = Either.Right(albums)
+                override suspend fun loadAlbum(albumId: String) = Either.Left("unused")
+                override suspend fun loadAlbumAssets(
+                    albumId: String,
+                    albumName: String,
+                    page: Int,
+                    pageCount: Int,
+                    order: PhotosOrder,
+                    contentType: ContentType,
+                    favoritesOnly: Boolean,
+                ) = Either.Right(AlbumAssetPage(emptyList(), false))
+                override suspend fun loadRandomAlbumAssets(
+                    albumId: String,
+                    albumName: String,
+                    pageCount: Int,
+                    contentType: ContentType,
+                ) = Either.Right(emptyList<Asset>())
+                override suspend fun loadAllAlbumAssets(
+                    albumId: String,
+                    albumName: String,
+                    contentType: ContentType,
+                    favoritesOnly: Boolean,
+                ) = Either.Right(emptyList<Asset>())
+            },
+            preferences = prefs,
+        )
+        viewModel.configureSelection(SelectionType.SET_SCREENSAVER)
+
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            val state by viewModel.uiState.collectAsState()
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumsScreen(
+                    state = state,
+                    onAction = viewModel::onAction,
+                    onOpenAlbum = { _, _ -> },
+                )
+            }
+        }
+
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("album_card_a1")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag("album_card_a1").assertIsFocused()
+
+        // Navigate down two rows to a9 (row 2, col 0) and select it with D-pad Center.
+        repeat(2) {
+            composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("album_card_a9").assertIsFocused()
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+
+        assertThat(prefs.get(SCREENSAVER_ALBUMS)).containsExactly("a9")
+        composeRule.onNodeWithTag("album_card_a9").assertIsFocused()
+
+        // Pressing Down continues smoothly to the next row (a13) instead of jumping to item 0.
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("album_card_a13").assertIsFocused()
     }
 }
