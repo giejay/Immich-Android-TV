@@ -9,17 +9,21 @@ import nl.giejay.android.tv.immich.shared.util.Utils.pmap
 import timber.log.Timber
 
 /**
- * Lazily loads shuffled, deduplicated assets across an arbitrary number of selected albums
- * without blocking screensaver startup proportionally to album count.
+ * Streams shuffled, deduplicated photos across all screensaver-selected albums without making
+ * startup wait on every album.
  *
- * Loading runs in two lazy phases:
- * 1. Chunked random pass: queries at most [albumsPerBatch] albums per batch via [fetchRandom],
- *    yielding the first screen of photos in O(1) HTTP requests even when hundreds of albums are
- *    selected. Albums whose random search fails or returns empty (e.g. shared-only albums) are
- *    queued for lazy per-album sweep.
- * 2. Per-album sweep pass: once all albums have been visited in phase 1, remaining un-swept
- *    albums are fetched one at a time via [fetchAllInAlbum] and buffered so excess assets are
- *    handed out in [targetBatchSize] increments on subsequent [nextBatch] calls.
+ * Immich's search endpoints treat `albumIds` as an AND filter rather than OR, so albums have to be
+ * queried one ID per request. Querying hundreds of selected albums up front blocks the first slide
+ * for 15-25 seconds. Instead, each album moves forward through three simple queues:
+ *
+ * 1. [pendingRandomSample] — fast startup path: sample at most [albumsPerBatch] albums per batch
+ *    via `/search/random` so the first screen appears after one small wave of requests.
+ * 2. [pendingFallbackFetch] — shared-album / error fallback: Immich's `/search/random` omits
+ *    shared albums (returning an empty list). Any album whose random call returns empty or fails
+ *    is placed here so we fall back to fetching that single album in full right away if needed.
+ * 3. [pendingRemainingSweep] — background completion: albums that returned a random sample move
+ *    here. Once every selected album has been sampled once, later `loadMore` calls fetch remaining
+ *    unseen photos one album at a time.
  */
 class ScreensaverAlbumAssetSource(
     albumIds: List<String>,
@@ -28,114 +32,131 @@ class ScreensaverAlbumAssetSource(
     private val filterAssets: (List<Asset>) -> List<Asset> = { it },
     private val albumsPerBatch: Int = DEFAULT_ALBUMS_PER_BATCH,
     private val targetBatchSize: Int = DEFAULT_TARGET_BATCH_SIZE,
-    private val shuffleAlbums: (List<String>) -> List<String> = { it.shuffled() },
+    shuffleAlbums: (List<String>) -> List<String> = { it.shuffled() },
     private val shuffleAssets: (List<Asset>) -> List<Asset> = { it.shuffled() },
 ) {
     private val mutex = Mutex()
-    private val orderedAlbums: List<String> = shuffleAlbums(albumIds.distinct())
-    private var randomCursor = 0
-    private val prioritySweepQueue = ArrayDeque<String>()
-    private var sweepCursor = 0
-    private val sweptAlbums = HashSet<String>()
-    private val seenIds = HashSet<String>()
-    private val buffer = ArrayDeque<Asset>()
-    private var anySucceeded = false
+
+    // Each distinct album ID starts in pendingRandomSample and moves to at most one of the two
+    // full-fetch queues below, so no album is ever swept twice.
+    private val pendingRandomSample = ArrayDeque(shuffleAlbums(albumIds.distinct()))
+    private val pendingFallbackFetch = ArrayDeque<String>()
+    private val pendingRemainingSweep = ArrayDeque<String>()
+
+    private val seenAssetIds = HashSet<String>()
+    private val photoBuffer = ArrayDeque<Asset>()
+
+    // A single deleted/broken album among hundreds should not abort the screensaver; we only
+    // return an error when every request failed and no photos could be loaded at all.
+    private var hasAnySuccessfulResponse = false
     private var lastError: String? = null
 
+    /**
+     * Loads up to [targetBatchSize] unseen photos, running only enough API calls to fill a
+     * non-empty batch (or exhausting all albums if none have usable photos).
+     */
     suspend fun nextBatch(): Either<String, AssetResponse> = mutex.withLock {
-        while (buffer.isEmpty()) {
-            advanceSweepCursor()
-            when {
-                prioritySweepQueue.isNotEmpty() -> sweepNextAlbum(prioritySweepQueue.removeFirst())
-                randomCursor < orderedAlbums.size -> fetchNextRandomChunk()
-                sweepCursor < orderedAlbums.size -> sweepNextAlbum(orderedAlbums[sweepCursor++])
-                else -> break
-            }
+        while (photoBuffer.isEmpty() && hasRemainingWork()) {
+            loadNextStep()
         }
 
-        if (buffer.isEmpty() && !anySucceeded && lastError != null) {
+        if (photoBuffer.isEmpty() && !hasAnySuccessfulResponse && lastError != null) {
             return@withLock Either.Left(lastError!!)
         }
 
-        val batch = drainBuffer()
-        advanceSweepCursor()
-        val canLoadMore = buffer.isNotEmpty() ||
-            prioritySweepQueue.isNotEmpty() ||
-            randomCursor < orderedAlbums.size ||
-            sweepCursor < orderedAlbums.size
-        Either.Right(AssetResponse(batch, canLoadMore = canLoadMore))
+        val batch = photoBuffer.removeFirstUpTo(targetBatchSize)
+        Either.Right(AssetResponse(assets = batch, canLoadMore = hasRemainingWork()))
     }
 
-    private suspend fun fetchNextRandomChunk() {
-        val end = (randomCursor + albumsPerBatch).coerceAtMost(orderedAlbums.size)
-        val chunk = orderedAlbums.subList(randomCursor, end)
-        randomCursor = end
+    private fun hasRemainingWork(): Boolean =
+        photoBuffer.isNotEmpty() ||
+            pendingFallbackFetch.isNotEmpty() ||
+            pendingRandomSample.isNotEmpty() ||
+            pendingRemainingSweep.isNotEmpty()
 
-        val perAlbumCount = (targetBatchSize / chunk.size).coerceAtLeast(1)
-        val results = chunk.pmap { albumId -> albumId to fetchRandom(albumId, perAlbumCount) }
+    private suspend fun loadNextStep() {
+        when {
+            // Priority 1: if the previous random chunk yielded nothing (for example, all albums in
+            // that chunk were shared-only), sweep one of those albums immediately before moving on.
+            pendingFallbackFetch.isNotEmpty() -> {
+                fetchFullAlbum(pendingFallbackFetch.removeFirst())
+            }
 
-        val collected = mutableListOf<Asset>()
-        results.forEach { (albumId, result) ->
+            // Priority 2: sample the next small chunk of albums in parallel via /search/random.
+            pendingRandomSample.isNotEmpty() -> {
+                sampleNextAlbumChunk()
+            }
+
+            // Priority 3: all albums have been sampled once; sweep remaining unseen photos lazily.
+            pendingRemainingSweep.isNotEmpty() -> {
+                fetchFullAlbum(pendingRemainingSweep.removeFirst())
+            }
+        }
+    }
+
+    private suspend fun sampleNextAlbumChunk() {
+        val albumChunk = pendingRandomSample.removeFirstUpTo(albumsPerBatch)
+        val photosPerAlbum = (targetBatchSize / albumChunk.size).coerceAtLeast(1)
+
+        val responses = albumChunk.pmap { albumId ->
+            albumId to fetchRandom(albumId, photosPerAlbum)
+        }
+
+        val sampledPhotos = mutableListOf<Asset>()
+        for ((albumId, result) in responses) {
             result.fold(
                 ifLeft = { error ->
                     Timber.w("Random search failed for album %s: %s", albumId, error)
                     lastError = error
-                    prioritySweepQueue.addLast(albumId)
+                    pendingFallbackFetch.addLast(albumId)
                 },
                 ifRight = { response ->
-                    anySucceeded = true
+                    hasAnySuccessfulResponse = true
                     if (response.assets.isEmpty()) {
-                        // Shared-only albums return empty from /search/random, so queue a sweep.
-                        prioritySweepQueue.addLast(albumId)
+                        // Shared albums return empty from /search/random; queue a full fetch.
+                        pendingFallbackFetch.addLast(albumId)
                     } else {
-                        collected.addAll(response.assets)
+                        sampledPhotos.addAll(response.assets)
+                        // Queue for background sweep later in case the album has more photos than sampled.
+                        pendingRemainingSweep.addLast(albumId)
                     }
                 },
             )
         }
-        addFilteredUnseenToBuffer(collected)
+        bufferUnseenPhotos(sampledPhotos)
     }
 
-    private suspend fun sweepNextAlbum(albumId: String) {
-        if (!sweptAlbums.add(albumId)) return
+    private suspend fun fetchFullAlbum(albumId: String) {
         fetchAllInAlbum(albumId).fold(
             ifLeft = { error ->
                 Timber.w("Full album fetch failed for album %s: %s", albumId, error)
                 lastError = error
             },
             ifRight = { response ->
-                anySucceeded = true
-                addFilteredUnseenToBuffer(response.assets)
+                hasAnySuccessfulResponse = true
+                bufferUnseenPhotos(response.assets)
             },
         )
     }
 
-    private fun addFilteredUnseenToBuffer(assets: List<Asset>) {
-        if (assets.isEmpty()) return
-        val unseen = filterAssets(assets).filter { seenIds.add(it.id) }
-        if (unseen.isNotEmpty()) {
-            buffer.addAll(shuffleAssets(unseen))
-        }
-    }
-
-    private fun drainBuffer(): List<Asset> {
-        val count = targetBatchSize.coerceAtMost(buffer.size)
-        val batch = ArrayList<Asset>(count)
-        repeat(count) {
-            batch.add(buffer.removeFirst())
-        }
-        return batch
-    }
-
-    private fun advanceSweepCursor() {
-        while (sweepCursor < orderedAlbums.size && orderedAlbums[sweepCursor] in sweptAlbums) {
-            sweepCursor++
+    private fun bufferUnseenPhotos(rawAssets: List<Asset>) {
+        if (rawAssets.isEmpty()) return
+        // Apply local exclusions (excluded albums / exclude_immich_tv tag) and drop duplicates
+        // already shown in an earlier batch before shuffling into the outgoing buffer.
+        val newPhotos = filterAssets(rawAssets).filter { asset -> seenAssetIds.add(asset.id) }
+        if (newPhotos.isNotEmpty()) {
+            photoBuffer.addAll(shuffleAssets(newPhotos))
         }
     }
 
     companion object {
-        // Matches OkHttp's default maxRequestsPerHost (5) so startup completes in a single HTTP wave.
+        // Matches OkHttp's default maxRequestsPerHost (5) so startup completes in one HTTP wave.
         const val DEFAULT_ALBUMS_PER_BATCH = 5
         const val DEFAULT_TARGET_BATCH_SIZE = 50
     }
+}
+
+private fun <T> ArrayDeque<T>.removeFirstUpTo(maxCount: Int): List<T> {
+    val count = maxCount.coerceAtMost(size)
+    return List(count) { removeFirst() }
 }
