@@ -44,6 +44,11 @@ on:
           - auto
           - 'true'
           - 'false'
+      changesNotSentForReview:
+        description: 'Commit Play Store edit without sending for review automatically'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   release:
@@ -158,6 +163,7 @@ jobs:
           tracks: ${{ github.event_name == 'workflow_dispatch' && (inputs.playStoreTrack || 'internal') || vars.PLAY_STORE_TRACK || 'production' }}
           status: ${{ vars.PLAY_STORE_STATUS || 'completed' }}
           whatsNewDirectory: play-whatsnew
+          changesNotSentForReview: ${{ github.event_name == 'workflow_dispatch' && inputs.changesNotSentForReview || false }}
 
       - name: Create GitHub Release
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.publishGitHub }}
