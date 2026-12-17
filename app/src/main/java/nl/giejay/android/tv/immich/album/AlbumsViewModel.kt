@@ -172,11 +172,13 @@ private fun buildUiState(
     } else {
         byFilter.filter { it.albumName.contains(query, ignoreCase = true) }
     }
+    // Order uses the snapshot from when the picker opened so toggling items updates badges and
+    // selectedCount in place without jumping focused grid items around.
     val sorted = sortAlbums(
-        filtered,
-        sortOrder,
-        selectionType != null,
-        pickerConfig?.initiallySelectedIds ?: emptySet(),
+        albums = filtered,
+        sortOrder = sortOrder,
+        selectionMode = selectionType != null,
+        pinnedFirstIds = pickerConfig?.initiallySelectedIds ?: emptySet(),
     )
     val items = sorted.map { album ->
         AlbumGridItem(
@@ -218,10 +220,10 @@ private fun sortAlbums(
     albums: List<Album>,
     sortOrder: AlbumsOrder,
     selectionMode: Boolean,
-    selectedIds: Set<String>,
+    pinnedFirstIds: Set<String>,
 ): List<Album> {
     val sorted = albums.sortedWith(sortOrder.sort)
     if (!selectionMode) return sorted
-    val (selected, unselected) = sorted.partition { it.id in selectedIds }
-    return selected + unselected
+    val (pinned, rest) = sorted.partition { it.id in pinnedFirstIds }
+    return pinned + rest
 }
