@@ -202,7 +202,11 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                     ioScope.launch {
                         val loadMore = config.loadMore ?: return@launch
                         val result: LoadMoreResult = loadMore()
-                        addItemsMain(result.items)
+                        // Skip addItemsMain when the final batch is empty so the adapter does not
+                        // recreate views or reset slideshow timers.
+                        if (result.items.isNotEmpty()) {
+                            addItemsMain(result.items)
+                        }
                         if (!result.canLoadMore) {
                             config.loadMore = null
                         }

@@ -38,7 +38,7 @@ import nl.giejay.mediaslider.util.LoadMore
 import nl.giejay.mediaslider.util.LoadMoreResult
 import timber.log.Timber
 import java.util.UUID
-import kotlin.math.max
+import java.util.concurrent.atomic.AtomicInteger
 
 // internal so app/src/test can call it directly without instantiating ScreenSaverService
 internal fun <T> Either<String, T>.getOrElseLogged(logContext: String, default: T): T =
@@ -55,7 +55,7 @@ internal fun screenSaverApiClientConfig(): ApiClientConfig =
         PreferenceManager.hostName,
         PreferenceManager.get(API_KEY),
         PreferenceManager.get(DISABLE_SSL_VERIFICATION),
-        PreferenceManager.get(DEBUG_MODE)
+        PreferenceManager.get(DEBUG_MODE),
     )
 
 /**
@@ -66,7 +66,7 @@ internal fun buildScreenSaverConfiguration(
     assets: List<Asset>,
     loadMore: LoadMore?,
     scope: CoroutineScope,
-    favoriteService: FavoriteService
+    favoriteService: FavoriteService,
 ): MediaSliderConfiguration = buildScreensaverSliderConfig(
     assets = assets,
     loadMore = loadMore,
@@ -85,7 +85,7 @@ class ScreenSaverAssetLoader(
     private val scope: CoroutineScope,
     private val apiClient: ApiClient,
     private val host: Host,
-    private val favoriteService: FavoriteService = FavoriteService()
+    private val favoriteService: FavoriteService = FavoriteService(),
 ) {
     interface Host {
         /** Host resolves [messageRes] against its own Context and shows a toast. */
@@ -105,185 +105,269 @@ class ScreenSaverAssetLoader(
             get() = false
     }
 
-    private var currentPage = 0
-    private var excludedAssetIds: Set<String> = emptySet()
-    private val filteredAssetLoader = FilteredAssetLoader(
-        filterAssets = { filterExcludedAssets(it, excludedAssetIds) }
-    )
-    private val loadedAssetIds = mutableSetOf<String>()
-
     fun start(): Job = scope.launch(Dispatchers.IO) {
-        val excludedAlbums = PreferenceManager.get(EXCLUDE_ASSETS_IN_ALBUM)
-        val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
-        if (excludedAlbums.isNotEmpty()) {
-            excludedAssetIds = apiClient.listAssetsFromAlbum(excludedAlbums.toList(), pageCount = MAX_SEARCH_PAGE_SIZE, isFavorite = isFavorite)
-                .getOrElseLogged("excluded albums $excludedAlbums", AssetResponse(emptyList(), false))
-                .assets
-                .map { it.id }
-                .toSet()
+        val excludedAssetIds = loadExcludedAssetIds()
+        val excludeFilter: (List<Asset>) -> List<Asset> = { assets ->
+            filterExcludedAssets(assets, excludedAssetIds)
         }
 
-        if (ScreenSaverType.ALBUMS == PreferenceManager.get(SCREENSAVER_TYPE)) {
-            loadImagesFrom(albums = PreferenceManager.get(SCREENSAVER_ALBUMS).toList())
-        }
-        else if (ScreenSaverType.PEOPLE == PreferenceManager.get(SCREENSAVER_TYPE)) {
-            loadImagesFrom(people = PreferenceManager.get(SCREENSAVER_PEOPLE).toList())
-        }
-        else {
-            val screenSaverType = PreferenceManager.get(SCREENSAVER_TYPE)
-            filteredAssetLoader.load({ loadNextAssets(screenSaverType) }).fold(
-                ifLeft = { error ->
-                    Timber.w("Failed to load assets for screensaver type %s: %s", screenSaverType, error)
-                    if (host.exitWhenNothingToShow) {
-                        failAndExit(R.string.could_not_load_assets)
-                    }
-                },
-                ifRight = { response ->
-                    setInitialAssets(
-                        response.assets,
-                        if (response.canLoadMore) createLoadMore { loadNextAssets(screenSaverType) } else null
-                    )
-                }
-            )
+        when (val screenSaverType = PreferenceManager.get(SCREENSAVER_TYPE)) {
+            // Albums and People require per-ID fan-out because Immich AND-filters multi-ID queries.
+            ScreenSaverType.ALBUMS -> {
+                loadImagesFromAlbums(PreferenceManager.get(SCREENSAVER_ALBUMS).toList(), excludeFilter)
+            }
+            ScreenSaverType.PEOPLE -> {
+                loadImagesFromPeople(PreferenceManager.get(SCREENSAVER_PEOPLE).toList(), excludeFilter)
+            }
+            // RANDOM, RECENT, and SIMILAR_TIME_PERIOD can be paginated directly from one endpoint.
+            else -> {
+                loadPagedAssets(screenSaverType, excludeFilter)
+            }
         }
     }
 
-    private suspend fun loadNextAssets(screenSaverType: ScreenSaverType): Either<String, AssetResponse> {
-        val contentType = if (PreferenceManager.get(SCREENSAVER_INCLUDE_VIDEOS)) ContentType.ALL else ContentType.IMAGE
+    private suspend fun loadExcludedAssetIds(): Set<String> {
+        val excludedAlbums = PreferenceManager.get(EXCLUDE_ASSETS_IN_ALBUM)
+        // Skip the album-assets API round-trip when no exclusion albums are configured.
+        if (excludedAlbums.isEmpty()) return emptySet()
+
         val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
-        val page = currentPage
-        currentPage += 1
+        return apiClient.listAssetsFromAlbum(
+            albumIds = excludedAlbums.toList(),
+            pageCount = MAX_SEARCH_PAGE_SIZE,
+            isFavorite = isFavorite,
+        )
+            .getOrElseLogged("excluded albums $excludedAlbums", AssetResponse(emptyList(), false))
+            .assets
+            .map { it.id }
+            .toSet()
+    }
+
+    private suspend fun loadPagedAssets(
+        screenSaverType: ScreenSaverType,
+        excludeFilter: (List<Asset>) -> List<Asset>,
+    ) {
+        val filteredLoader = FilteredAssetLoader(filterAssets = excludeFilter)
+        val nextPage = AtomicInteger(0)
+        val fetchNextPage: suspend () -> Either<String, AssetResponse> = {
+            fetchPagedAssets(screenSaverType, page = nextPage.getAndIncrement())
+        }
+
+        filteredLoader.load(fetchNextPage).fold(
+            ifLeft = { error ->
+                Timber.w("Failed to load assets for screensaver type %s: %s", screenSaverType, error)
+                // Only the in-app preview leaves on failure; the Android DreamService stays running.
+                if (host.exitWhenNothingToShow) {
+                    failAndExit(R.string.could_not_load_assets)
+                }
+            },
+            ifRight = { response ->
+                // Omit loadMore once the server reports there are no further pages to fetch.
+                val loadMore = if (response.canLoadMore) {
+                    toSliderLoadMore { filteredLoader.load(fetchNextPage) }
+                } else {
+                    null
+                }
+                setInitialAssets(response.assets, loadMore)
+            },
+        )
+    }
+
+    private suspend fun fetchPagedAssets(
+        screenSaverType: ScreenSaverType,
+        page: Int,
+    ): Either<String, AssetResponse> {
+        val contentType =
+            if (PreferenceManager.get(SCREENSAVER_INCLUDE_VIDEOS)) ContentType.ALL else ContentType.IMAGE
+        val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
         return when (screenSaverType) {
             ScreenSaverType.RECENT -> apiClient.recentAssets(
-                page,
-                PAGE_COUNT,
+                page = page,
+                pageCount = PAGE_COUNT,
                 contentType = contentType,
                 isFavorite = isFavorite,
                 monthsBack = PreferenceManager.get(RECENT_ASSETS_MONTHS_BACK),
             )
             ScreenSaverType.SIMILAR_TIME_PERIOD -> apiClient.similarAssets(
-                page,
-                PAGE_COUNT,
+                page = page,
+                pageCount = PAGE_COUNT,
                 contentType = contentType,
                 isFavorite = isFavorite,
                 yearsBack = PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK),
                 periodDays = PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS),
             )
-            else -> apiClient.listAssets(page, PAGE_COUNT, true, contentType = contentType, isFavorite = isFavorite)
+            // Falls through for ScreenSaverType.RANDOM (library-wide random feed).
+            else -> apiClient.listAssets(
+                page = page,
+                pageCount = PAGE_COUNT,
+                random = true,
+                contentType = contentType,
+                isFavorite = isFavorite,
+            )
         }
     }
 
-    private fun createLoadMore(fetch: suspend () -> Either<String, AssetResponse>): LoadMore = suspend {
-        filteredAssetLoader.load(fetch).fold(
-            { error ->
-                Timber.w("Failed to load more screensaver assets: %s", error)
-                LoadMoreResult(emptyList(), false)
-            },
-            { response ->
-                LoadMoreResult(
-                    response.assets.toSliderItems(false, PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS)),
-                    response.canLoadMore
+    private suspend fun loadImagesFromAlbums(
+        albums: List<String>,
+        excludeFilter: (List<Asset>) -> List<Asset>,
+    ) {
+        if (albums.isEmpty()) {
+            failAndExit(R.string.set_albums_screensaver_error)
+            return
+        }
+        val contentType =
+            if (PreferenceManager.get(SCREENSAVER_INCLUDE_VIDEOS)) ContentType.ALL else ContentType.IMAGE
+        val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
+
+        // ScreensaverAlbumAssetSource filters excluded assets internally as it walks album chunks,
+        // so it does not need FilteredAssetLoader's empty-batch backoff delay.
+        val source = ScreensaverAlbumAssetSource(
+            albumIds = albums,
+            fetchRandom = { albumId, pageCount ->
+                apiClient.listAssets(
+                    page = 1,
+                    pageCount = pageCount,
+                    random = true,
+                    contentType = contentType,
+                    albumIds = listOf(albumId),
+                    isFavorite = isFavorite,
                 )
-            }
+            },
+            fetchAllInAlbum = { albumId ->
+                apiClient.listAssetsFromAlbum(
+                    albumIds = listOf(albumId),
+                    contentType = contentType,
+                    pageCount = MAX_SEARCH_PAGE_SIZE,
+                    isFavorite = isFavorite,
+                )
+            },
+            filterAssets = excludeFilter,
+        )
+        source.nextBatch().fold(
+            ifLeft = { error ->
+                Timber.w("Failed to load screensaver album assets: %s", error)
+                failAndExit(R.string.could_not_load_assets)
+            },
+            ifRight = { initial ->
+                val loadMore = if (initial.canLoadMore) toSliderLoadMore(source::nextBatch) else null
+                setInitialAssets(initial.assets, loadMore)
+            },
         )
     }
 
-    private suspend fun loadImagesFrom(albums: List<String>? = null, people: List<String>? = null) {
-        try {
-            if(albums != null && albums.isEmpty()){
-                failAndExit(R.string.set_albums_screensaver_error)
-            }
-            else if(people != null &&  people.isEmpty()){
-                failAndExit(R.string.set_people_screensaver_error)
-            }
-
-            val albumsList = albums ?: emptyList()
-            val peopleList = people ?: emptyList()
-
-            val response = filteredAssetLoader.load(fetch =
-                {
-                    loadNextAssetsFrom(albumsList, peopleList, random = true).fold(
-                        {
-                            Timber.w("Could not load random assets for albums $albums, falling back to all album assets")
-                            loadNextAssetsFrom(albumsList, peopleList, random = false)
-                        },
-                        {
-                            Either.Right(it)
-                        }
-                    )
-                }, retry = {
-                // load assets not randomly. This can happen because the logged in User/API key does not have any own photo's, only shared access
-                // shared photos are not returned yet for the Random endpoint (ongoing feature request).
-                Timber.w("Random asset search for album was empty for albums $albums, now using the regular search assets in album endpoint")
-                loadNextAssetsFrom(albumsList, peopleList, random = false)
-            }).getOrElse { AssetResponse(emptyList(), false) }
-
-            setInitialAssets(
-                response.assets.shuffled(),
-                if (response.canLoadMore) {
-                    createLoadMore { loadNextAssetsFrom(albumsList, peopleList, random = false) }
-                } else null
-            )
-
-        } catch (e: Exception) {
-            Timber.e(e, "Could not fetch assets from Immich for Screensaver")
-            failAndExit(R.string.could_not_load_assets)
+    private suspend fun loadImagesFromPeople(
+        people: List<String>,
+        excludeFilter: (List<Asset>) -> List<Asset>,
+    ) {
+        if (people.isEmpty()) {
+            // No people configured at all: show the dedicated configuration prompt.
+            failAndExit(R.string.set_people_screensaver_error)
+            return
         }
+        val personUuids = people.mapNotNull { id ->
+            runCatching { UUID.fromString(id) }.onFailure {
+                Timber.w(it, "Ignoring invalid person UUID in screensaver preferences: %s", id)
+            }.getOrNull()
+        }
+        if (personUuids.isEmpty()) {
+            // Stored IDs existed but none parsed as valid UUIDs; exit with a generic load error.
+            failAndExit(R.string.could_not_load_assets)
+            return
+        }
+
+        val filteredLoader = FilteredAssetLoader(filterAssets = excludeFilter)
+        val seenAssetIds = HashSet<String>()
+        val response = filteredLoader.load(
+            fetch = {
+                loadNextAssetsFromPeople(personUuids, random = true, seenAssetIds = seenAssetIds).fold(
+                    ifLeft = {
+                        Timber.w("Could not load random assets for people, falling back to search")
+                        loadNextAssetsFromPeople(personUuids, random = false, seenAssetIds = seenAssetIds)
+                    },
+                    ifRight = { Either.Right(it) },
+                )
+            },
+            retry = {
+                Timber.w("Random asset search for people was empty, using regular search endpoint")
+                loadNextAssetsFromPeople(personUuids, random = false, seenAssetIds = seenAssetIds)
+            },
+        ).getOrElse { AssetResponse(emptyList(), false) }
+
+        val loadMore = if (response.canLoadMore) {
+            toSliderLoadMore {
+                filteredLoader.load(
+                    fetch = {
+                        loadNextAssetsFromPeople(personUuids, random = false, seenAssetIds = seenAssetIds)
+                    },
+                )
+            }
+        } else {
+            null
+        }
+        setInitialAssets(response.assets.shuffled(), loadMore)
     }
 
-    private suspend fun loadNextAssetsFrom(albums: List<String>, people: List<String>, random: Boolean = false): Either<String, AssetResponse> {
-        val contentType = if (PreferenceManager.get(SCREENSAVER_INCLUDE_VIDEOS)) ContentType.ALL else ContentType.IMAGE
+    private suspend fun loadNextAssetsFromPeople(
+        people: List<UUID>,
+        random: Boolean,
+        seenAssetIds: MutableSet<String>,
+    ): Either<String, AssetResponse> {
+        val contentType =
+            if (PreferenceManager.get(SCREENSAVER_INCLUDE_VIDEOS)) ContentType.ALL else ContentType.IMAGE
         val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
         val response = if (random) {
-            val pageCount = (50 / max(albums.size, people.size).coerceAtLeast(1))
-            val responses = if (albums.isNotEmpty()) {
-                albums.pmap { albumId ->
-                    apiClient.listAssets(
-                        page = 1,
-                        pageCount = pageCount,
-                        random = true,
-                        contentType = contentType,
-                        albumIds = listOf(albumId),
-                        isFavorite = isFavorite
-                    )
-                }
-            } else {
-                people.pmap { personId ->
-                    apiClient.listAssets(
-                        page = 1,
-                        pageCount = pageCount,
-                        random = true,
-                        contentType = contentType,
-                        personIds = listOf(UUID.fromString(personId)),
-                        isFavorite = isFavorite
-                    )
-                }
+            // /search/random AND-filters multiple personIds and omits shared photos, so fan out
+            // one request per person with at least 1 item each.
+            val pageCount = (TARGET_RANDOM_BATCH_SIZE / people.size.coerceAtLeast(1)).coerceAtLeast(1)
+            val responses = people.pmap { personId ->
+                apiClient.listAssets(
+                    page = 1,
+                    pageCount = pageCount,
+                    random = true,
+                    contentType = contentType,
+                    personIds = listOf(personId),
+                    isFavorite = isFavorite,
+                )
             }
             responses.firstOrNull { it.isLeft() }?.let { return it }
             Either.Right(
                 AssetResponse(
-                    responses.flatMap { it.getOrElse { AssetResponse(emptyList(), true) }.assets }
-                        .shuffled(),
-                    true
-                )
+                    responses.flatMap { it.getOrElse { AssetResponse(emptyList(), true) }.assets }.shuffled(),
+                    true,
+                ),
             )
         } else {
-            if (albums.isNotEmpty()) {
-                apiClient.listAssetsFromAlbum(albums, contentType, pageCount = MAX_SEARCH_PAGE_SIZE, isFavorite = isFavorite)
-                    .map { AssetResponse(it.assets.shuffled(), it.canLoadMore) }
-            } else {
-                val personIds = people.map { UUID.fromString(it) }.toMutableList()
-                apiClient.listAssets(
-                    page = 1,
-                    pageCount = MAX_SEARCH_PAGE_SIZE,
-                    random = false,
-                    contentType = contentType,
-                    personIds = personIds,
-                    isFavorite = isFavorite
-                ).map { AssetResponse(it.assets.shuffled(), it.canLoadMore) }
-            }
+            // Fallback/loadMore uses deterministic search so shared-only assets are also included.
+            apiClient.listAssets(
+                page = 1,
+                pageCount = MAX_SEARCH_PAGE_SIZE,
+                random = false,
+                contentType = contentType,
+                personIds = people,
+                isFavorite = isFavorite,
+            ).map { AssetResponse(it.assets.shuffled(), it.canLoadMore) }
         }
-        return response.map { it.copy(assets = it.assets.filter { asset -> loadedAssetIds.add(asset.id) }) }
+        return response.map { page ->
+            page.copy(assets = page.assets.filter { asset -> seenAssetIds.add(asset.id) })
+        }
+    }
+
+    private fun toSliderLoadMore(
+        fetchNextBatch: suspend () -> Either<String, AssetResponse>,
+    ): LoadMore = suspend {
+        fetchNextBatch().fold(
+            ifLeft = { error ->
+                Timber.w("Failed to load more screensaver assets: %s", error)
+                LoadMoreResult(emptyList(), false)
+            },
+            ifRight = { response ->
+                val mergePortraits = PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS)
+                LoadMoreResult(
+                    items = response.assets.toSliderItems(keepOrder = false, mergePortrait = mergePortraits),
+                    canLoadMore = response.canLoadMore,
+                )
+            },
+        )
     }
 
     private suspend fun failAndExit(@StringRes messageRes: Int) = withContext(Dispatchers.Main) {
@@ -291,20 +375,26 @@ class ScreenSaverAssetLoader(
         host.exitScreenSaver()
     }
 
-    private suspend fun setInitialAssets(assets: List<Asset>, loadMore: (suspend () -> LoadMoreResult)?) = withContext(Dispatchers.Main) {
+    private suspend fun setInitialAssets(
+        assets: List<Asset>,
+        loadMore: LoadMore?,
+    ) = withContext(Dispatchers.Main) {
         if (assets.isEmpty()) {
             host.showScreenSaverMessage(R.string.no_assets_for_screensaver, longDuration = true)
+            // Keep the system DreamService alive on black screen, whereas the preview returns back.
             if (host.exitWhenNothingToShow) {
                 host.exitScreenSaver()
             }
         } else {
+            // Only initialize MediaSliderView once at least one asset is ready to display.
             host.onScreenSaverConfigurationReady(
-                buildScreenSaverConfiguration(assets, loadMore, scope, favoriteService)
+                buildScreenSaverConfiguration(assets, loadMore, scope, favoriteService),
             )
         }
     }
 
     companion object {
         private const val PAGE_COUNT = 100
+        private const val TARGET_RANDOM_BATCH_SIZE = 50
     }
 }
