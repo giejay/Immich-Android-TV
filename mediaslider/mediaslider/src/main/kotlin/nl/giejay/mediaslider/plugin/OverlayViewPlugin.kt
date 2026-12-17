@@ -28,9 +28,13 @@ import nl.giejay.mediaslider.view.MediaSliderController
  * top/bottom shadow scrims should be shown across asynchronous slide and playback callbacks.
  */
 private data class OverlayDisplayState(
+    // Retained across callbacks because playback events (e.g. onSlideShowStopped) omit config.
     val config: MediaSliderConfiguration? = null,
+    // Drives OverlayVisibility.ON_PAUSE and hides shadow scrims while transport controls are open.
     val isPausedOrControllerVisible: Boolean = true,
+    // Suppresses the bottom photo scrim on video slides so ExoPlayer controls stay unobstructed.
     val currentItemType: SliderItemType? = null,
+    // Enables the top shadow scrim only when TOP_LEFT or TOP_RIGHT actually rendered content.
     val hasTopContent: Boolean = false,
 )
 
@@ -57,10 +61,12 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
     }
 
     override fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration) {
+        // ON_PAUSE treats either visible controls or paused playback as the "paused" state.
         val isPausedOrVisible =
             context.controller.isControllerVisible || !context.controller.slideShowPlaying
         val zoneRenderer = renderer
         if (zoneRenderer == null) {
+            // Remember config/playback state in case onLoadConfig fires before attachView.
             displayState = displayState.copy(
                 config = config,
                 isPausedOrControllerVisible = isPausedOrVisible,
@@ -69,6 +75,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         }
 
         if (!config.overlay.hasAnyFields) {
+            // Tear down any previously mounted clocks when no fields are active or mode is NEVER.
             zoneRenderer.clearAll()
             applyDisplayState(
                 displayState.copy(
@@ -116,6 +123,8 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         handler: Handler,
     ) {
         val zoneRenderer = renderer ?: return
+        // Merged portrait pairs split per-photo metadata across left/right zones while keeping
+        // slide-level fields like CLOCK in place.
         val layout = if (sliderItem.hasSecondaryItem()) {
             config.overlay.forPortraitPair()
         } else {
@@ -123,6 +132,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         }
 
         if (!layout.hasAnyFields) {
+            // Remove any previously mounted clocks too if the effective layout renders nothing.
             zoneRenderer.clearAll()
             applyDisplayState(
                 displayState.copy(
@@ -147,6 +157,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
             val resolvedByZone = OverlayZone.entries.associateWith { zone ->
                 val fields = layout.fieldsIn(zone)
                 if (fields.isEmpty()) {
+                    // Skip async metadata provider lookups when no fields are assigned to this zone.
                     emptyList()
                 } else {
                     val item = FieldResolvers.targetItemForZone(zone, sliderItem)
@@ -229,6 +240,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         config: MediaSliderConfiguration,
         state: OverlayDisplayState,
     ): Boolean = when (config.overlay.visibility) {
+        // Keep the full-screen overlay layer GONE when zero fields are configured even in ALWAYS/ON_PAUSE.
         OverlayVisibility.ALWAYS -> config.overlay.hasAnyFields
         OverlayVisibility.ON_PAUSE -> config.overlay.hasAnyFields && state.isPausedOrControllerVisible
         OverlayVisibility.NEVER -> false
@@ -239,6 +251,8 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         config: MediaSliderConfiguration,
         state: OverlayDisplayState,
     ) {
+        // GLASS wraps each zone in its own pill and NONE uses no backdrop, so edge-to-edge gradient
+        // scrims only apply to SHADOW mode — and hide during controls/pause or video playback.
         val showShadowScrim = config.overlay.readability == Readability.SHADOW
         val bottomVisible = config.isGradiantOverlayVisible &&
             showShadowScrim &&

@@ -77,9 +77,11 @@ class OverlayZoneRenderer(private val context: Context) {
             val zoneLayout = zoneContainers.getValue(zone)
             removeDynamicChildren(zoneLayout)
             if (zoneLayout.childCount == 0) {
+                // Clockless zones have nothing left to show; clear GLASS background and hide.
                 zoneLayout.background = null
                 zoneLayout.visibility = View.GONE
             } else {
+                // Zones with a surviving clock keep their readability pill and tighten top margins.
                 resetVerticalSpacing(zoneLayout)
             }
         }
@@ -103,6 +105,7 @@ class OverlayZoneRenderer(private val context: Context) {
     ) {
         val zoneLayout = zoneContainers.getValue(zone)
         if (entries.isEmpty()) {
+            // Configured fields can still resolve blank for a slide; hide rather than showing an empty pill.
             zoneLayout.removeAllViews()
             zoneLayout.background = null
             zoneLayout.visibility = View.GONE
@@ -123,9 +126,11 @@ class OverlayZoneRenderer(private val context: Context) {
                     // rightward so the next surviving clock already sits at `index` without detaching.
                     val existing = zoneLayout.getChildAt(index) as? SafeTextClock
                     if (existing != null) {
+                        // Already mounted: restyle in place instead of detaching/re-creating.
                         applyTextStyle(existing, entry, layout, style, gravity)
                         existing.layoutParams = params
                     } else {
+                        // First render (or extra clock added): mount a fresh SafeTextClock at `index`.
                         val clock = SafeTextClock(context).also {
                             it.id = R.id.overlay_clock
                             applyTextStyle(it, entry, layout, style, gravity)
@@ -133,6 +138,7 @@ class OverlayZoneRenderer(private val context: Context) {
                         zoneLayout.addView(clock, index, params)
                     }
                 }
+                // Per-slide resolved metadata is rebuilt each time a slide settles.
                 is ResolvedOverlayEntry.TextValue -> {
                     val view = TextView(context).apply {
                         text = entry.text
