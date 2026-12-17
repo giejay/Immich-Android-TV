@@ -66,8 +66,6 @@
     <ID>MaxLineLength:LiveSharedPreferences.kt:LiveSharedPreferences$return</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$if</ID>
     <ID>MaxLineLength:MainActivity.kt:MainActivity$navController.navigate(R.id.action_to_photo_slider, ImmichMediaSliderArgs(timelineView = false).toBundle())</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$excludedAssetIds</ID>
-    <ID>MaxLineLength:ScreenSaverAssetLoader.kt:ScreenSaverAssetLoader$private suspend</ID>
     <ID>MaxLineLength:ScreenSaverAssetLoaderTest.kt:ScreenSaverAssetLoaderTest$val taggedAsset = asset("tagged-asset").copy(tags = listOf(Tag(null, java.util.Date(), "exclude_immich_tv", "")))</ID>
     <ID>MaxLineLength:ScreenSaverService.kt:ScreenSaverService$if</ID>
     <ID>NewLineAtEndOfFile:ApiClientFactory.kt:nl.giejay.android.tv.immich.api.ApiClientFactory.kt</ID>

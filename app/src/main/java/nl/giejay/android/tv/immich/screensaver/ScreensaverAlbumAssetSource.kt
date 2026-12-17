@@ -48,8 +48,7 @@ class ScreensaverAlbumAssetSource(
 
     // A single deleted/broken album among hundreds should not abort the screensaver; we only
     // return an error when every request failed and no photos could be loaded at all.
-    private var hasAnySuccessfulResponse = false
-    private var lastError: String? = null
+    private var fetchOutcome: FetchOutcome = FetchOutcome.NoResponsesYet
 
     /**
      * Loads up to [targetBatchSize] unseen photos, running only enough API calls to fill a
@@ -60,8 +59,9 @@ class ScreensaverAlbumAssetSource(
             loadNextStep()
         }
 
-        if (photoBuffer.isEmpty() && !hasAnySuccessfulResponse && lastError != null) {
-            return@withLock Either.Left(lastError!!)
+        val outcome = fetchOutcome
+        if (photoBuffer.isEmpty() && outcome is FetchOutcome.OnlyFailures) {
+            return@withLock Either.Left(outcome.lastError)
         }
 
         val batch = photoBuffer.removeFirstUpTo(targetBatchSize)
@@ -107,11 +107,11 @@ class ScreensaverAlbumAssetSource(
             result.fold(
                 ifLeft = { error ->
                     Timber.w("Random search failed for album %s: %s", albumId, error)
-                    lastError = error
+                    fetchOutcome = fetchOutcome.recordFailure(error)
                     pendingFallbackFetch.addLast(albumId)
                 },
                 ifRight = { response ->
-                    hasAnySuccessfulResponse = true
+                    fetchOutcome = fetchOutcome.recordSuccess()
                     if (response.assets.isEmpty()) {
                         // Shared albums return empty from /search/random; queue a full fetch.
                         pendingFallbackFetch.addLast(albumId)
@@ -130,10 +130,10 @@ class ScreensaverAlbumAssetSource(
         fetchAllInAlbum(albumId).fold(
             ifLeft = { error ->
                 Timber.w("Full album fetch failed for album %s: %s", albumId, error)
-                lastError = error
+                fetchOutcome = fetchOutcome.recordFailure(error)
             },
             ifRight = { response ->
-                hasAnySuccessfulResponse = true
+                fetchOutcome = fetchOutcome.recordSuccess()
                 bufferUnseenPhotos(response.assets)
             },
         )
@@ -153,6 +153,19 @@ class ScreensaverAlbumAssetSource(
         // Matches OkHttp's default maxRequestsPerHost (5) so startup completes in one HTTP wave.
         const val DEFAULT_ALBUMS_PER_BATCH = 5
         const val DEFAULT_TARGET_BATCH_SIZE = 50
+    }
+}
+
+private sealed interface FetchOutcome {
+    data object NoResponsesYet : FetchOutcome
+    data object HasSucceeded : FetchOutcome
+    data class OnlyFailures(val lastError: String) : FetchOutcome
+
+    fun recordSuccess(): FetchOutcome = HasSucceeded
+
+    fun recordFailure(error: String): FetchOutcome = when (this) {
+        HasSucceeded -> HasSucceeded
+        NoResponsesYet, is OnlyFailures -> OnlyFailures(error)
     }
 }
 

@@ -7,7 +7,7 @@ import type { ImmichWorld } from '../support/world.js'
 
 const MAX_STARTUP_MS = 10_000
 
-let screensaverStartTime = 0
+const startTimeByWorld = new WeakMap<ImmichWorld, number>()
 
 Given('the app is signed in with all seeded albums selected for the screensaver', async function (this: ImmichWorld) {
   const albums = await api<Array<{ id: string }>>(immichUrl(), 'GET', '/albums', undefined, this.requireApiKey())
@@ -29,15 +29,17 @@ When('I open the Screensaver settings category', async () => {
   await waitForVisible(byTag('pref_row_screensaver_albums'))
 })
 
-When('I start the screensaver from Settings', async () => {
-  screensaverStartTime = Date.now()
+When('I start the screensaver from Settings', async function (this: ImmichWorld) {
+  startTimeByWorld.set(this, Date.now())
   await dpadSelect(byTag('pref_row_screensaver_start_now'))
 })
 
-Then('the screensaver slider appears quickly', async () => {
+Then('the screensaver slider appears quickly', async function (this: ImmichWorld) {
+  const startedAt = startTimeByWorld.get(this)
+  assert.ok(startedAt !== undefined, 'Expected screensaver start timestamp for this scenario')
   await waitForGone(byTag('settings_hub_screen'), MAX_STARTUP_MS)
   await waitForVisible(byTagMatching('.*:id/pager'), MAX_STARTUP_MS)
-  const elapsedMs = Date.now() - screensaverStartTime
+  const elapsedMs = Date.now() - startedAt
   console.log(`[screensaver-album-startup] screensaver slider appeared in ${elapsedMs} ms`)
   assert.ok(elapsedMs < MAX_STARTUP_MS, `Screensaver took ${elapsedMs} ms to start (limit ${MAX_STARTUP_MS} ms)`)
 })
