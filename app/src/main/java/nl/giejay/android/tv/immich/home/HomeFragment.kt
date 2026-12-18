@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.search.PhotoSearchRoute
+import nl.giejay.android.tv.immich.search.PhotoSearchViewModel
 import nl.giejay.android.tv.immich.settings.AppearanceViewModel
 import nl.giejay.android.tv.immich.settings.SettingsCategory
 import nl.giejay.android.tv.immich.settings.SettingsHubAction
@@ -54,6 +56,7 @@ class HomeFragment : Fragment() {
     private val viewModel: HomeViewModel by viewModels()
     private val appearanceViewModel: AppearanceViewModel by viewModels()
     private val settingsViewModel: SettingsHubViewModel by viewModels()
+    private val searchViewModel: PhotoSearchViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
     private val sectionHost by lazy(LazyThreadSafetyMode.NONE) { SectionFragmentHost(childFragmentManager) }
@@ -84,7 +87,8 @@ class HomeFragment : Fragment() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.selectedDestinationId) {
                     if (state.selectedDestinationId == HOME_OVERVIEW_ID ||
-                        state.selectedDestinationId == HomeSection.SETTINGS.name
+                        state.selectedDestinationId == HomeSection.SETTINGS.name ||
+                        state.selectedDestinationId == HomeSection.SEARCH.name
                     ) {
                         sectionHost.clear()
                     }
@@ -105,6 +109,8 @@ class HomeFragment : Fragment() {
                                             SettingsHubNavigator(requireContext(), findNavController())
                                         },
                                     )
+                                } else if (sectionId == HomeSection.SEARCH.name) {
+                                    PhotoSearchRoute(searchViewModel, ::openSearchResult)
                                 } else {
                                     AndroidView(
                                         factory = ::createSectionHost,
@@ -217,6 +223,11 @@ class HomeFragment : Fragment() {
                 if (assets.isNotEmpty()) launchSlider(assets, startAssetId = action.card.id)
             }
         }
+    }
+
+    private fun openSearchResult(asset: Asset) {
+        searchViewModel.restoreFocusTo(asset.id)
+        launchSlider(searchViewModel.state.value.assets, startAssetId = asset.id)
     }
 
     private fun launchSlider(

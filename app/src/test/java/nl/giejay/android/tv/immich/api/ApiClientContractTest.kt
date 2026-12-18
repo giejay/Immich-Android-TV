@@ -8,6 +8,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -45,6 +46,46 @@ class ApiClientContractTest {
         checkNotNull(javaClass.classLoader?.getResourceAsStream("fixtures/v3/$name")) {
             "Missing fixture fixtures/v3/$name"
         }.bufferedReader().use { it.readText() }
+
+    @Test
+    fun contextualPhotoSearchSendsQueryAndCombinedFilters() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))
+        val request = PhotoSearchRequest(
+            page = 2,
+            query = "dogs at the beach",
+            personIds = listOf("e59f7191-c37d-4fed-95ec-db7c13480982"),
+            takenAfter = "2026-01-01T00:00:00Z",
+            takenBefore = "2026-12-31T23:59:59Z",
+            city = "Nice",
+            type = "IMAGE",
+        )
+
+        assertThat(client.searchPhotos(request).isRight()).isTrue()
+
+        val recorded = server.takeRequest()
+        assertThat(recorded.path).isEqualTo("/api/search/smart")
+        assertThat(recorded.getHeader("x-api-key")).isEqualTo("test-v3-api-key")
+        val body = Json.parseToJsonElement(recorded.body.readUtf8()).jsonObject
+        assertThat(body["page"]?.jsonPrimitive?.intOrNull).isEqualTo(2)
+        assertThat(body["query"]?.jsonPrimitive?.content).isEqualTo(request.query)
+        assertThat(body["personIds"].toString()).contains(request.personIds.orEmpty().single())
+        assertThat(body["takenAfter"]?.jsonPrimitive?.content).isEqualTo(request.takenAfter)
+        assertThat(body["takenBefore"]?.jsonPrimitive?.content).isEqualTo(request.takenBefore)
+        assertThat(body["city"]?.jsonPrimitive?.content).isEqualTo("Nice")
+        assertThat(body["type"]?.jsonPrimitive?.content).isEqualTo("IMAGE")
+    }
+
+    @Test
+    fun photoMetadataSearchSendsOcrToMetadataEndpoint() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))
+
+        assertThat(client.searchPhotos(PhotoSearchRequest(ocr = "Paris")).isRight()).isTrue()
+
+        val recorded = server.takeRequest()
+        assertThat(recorded.path).isEqualTo("/api/search/metadata")
+        val body = Json.parseToJsonElement(recorded.body.readUtf8()).jsonObject
+        assertThat(body["ocr"]?.jsonPrimitive?.content).isEqualTo("Paris")
+    }
 
     @Test
     fun listAlbumsParsesV3ResponseAndSendsApiKeyAndAssetFilter() = runTest {

@@ -13,7 +13,10 @@ import nl.giejay.android.tv.immich.people.PeopleFragment
 import nl.giejay.android.tv.immich.settings.SettingsFragment
 import nl.giejay.android.tv.immich.timeline.TimelineFragment
 
+import nl.giejay.android.tv.immich.search.PhotoSearchFragment
+
 fun HomeSection.createFragment(): Fragment? = when (this) {
+    HomeSection.SEARCH -> PhotoSearchFragment()
     HomeSection.TIMELINE -> TimelineFragment()
     HomeSection.ALBUMS -> AlbumFragment().apply {
         arguments = bundleOf("selectionMode" to false)
