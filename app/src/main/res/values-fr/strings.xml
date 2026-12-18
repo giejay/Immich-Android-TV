@@ -311,17 +311,11 @@
     <string name="meta_data_delete_desc">Supprimer l’élément</string>
     <string name="meta_data_save_desc">Enregistrer l’élément</string>
     <string name="photo_search">Rechercher</string>
-    <string name="search_in_value">Rechercher dans : %1$s</string>
-    <string name="search_example_context">ex. plage au coucher du soleil</string>
-    <string name="search_example_file_name">ex. IMG_1234</string>
-    <string name="search_example_description">ex. gâteau d’anniversaire</string>
-    <string name="search_example_folder">ex. /Voyages/Italie</string>
-    <string name="search_example_ocr">ex. texte visible sur une photo</string>
-    <string name="search_context">Contexte</string>
+    <string name="search_context">Tout</string>
     <string name="search_file_name">Nom de fichier</string>
     <string name="search_description">Description</string>
-    <string name="search_folder">Chemin complet ou dossier</string>
-    <string name="search_ocr">OCR</string>
+    <string name="search_folder">Dossier</string>
+    <string name="search_ocr">Texte dans la photo</string>
     <string name="search_all_media">Tous les médias</string>
     <string name="search_videos">Vidéos</string>
     <string name="search_media">Média</string>
@@ -331,11 +325,52 @@
     <string name="search_date_last_30_days">30 derniers jours</string>
     <string name="search_date_this_year">Cette année</string>
     <string name="search_date_last_year">L’année dernière</string>
+    <string name="search_in">Rechercher dans</string>
+    <string name="search_as_you_type">Recherche pendant la saisie</string>
+    <string name="search_mode_selected">Sélectionné</string>
+    <string name="search_mode_context_desc">Recherche intelligente. Décrivez le contenu de la photo.</string>
+    <string name="search_mode_file_name_desc">Une partie du nom, comme IMG_2041 ou .mp4</string>
+    <string name="search_mode_folder_desc">Une partie du chemin, comme Vacances/2023</string>
+    <string name="search_mode_description_desc">Les légendes ajoutées dans Immich</string>
+    <string name="search_mode_ocr_desc">Les mots visibles sur l’image : panneaux, billets, lettres</string>
+    <string name="search_hint_context">Décrivez une photo, ex. « chien sur la plage »</string>
+    <string name="search_hint_file_name">Une partie du nom de fichier, ex. IMG_2041</string>
+    <string name="search_hint_folder">Une partie du chemin, ex. Vacances/2023</string>
+    <string name="search_hint_description">Des mots d’une légende, ex. anniversaire</string>
+    <string name="search_hint_ocr">Du texte sur l’image, ex. carte d’embarquement</string>
+    <string name="search_people_more">%1$s +%2$d</string>
+    <string name="search_results_for">%1$s pour « %2$s »</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$s résultat</item>
+        <item quantity="other">%1$s résultats</item>
+    </plurals>
+    <string name="search_show_results">Afficher les résultats</string>
+    <plurals name="search_show_result_count">
+        <item quantity="one">Afficher %1$s résultat</item>
+        <item quantity="other">Afficher %1$s résultats</item>
+    </plurals>
+    <string name="search_people_subtitle">Choisissez une ou plusieurs personnes. Les résultats se mettent à jour derrière ce panneau.</string>
+    <string name="search_date_subtitle">Choisissez dans les listes, sans saisie.</string>
+    <string name="search_places_subtitle">Choisissez un pays, puis affinez par région ou ville.</string>
+    <string name="search_media_subtitle">Afficher les photos, les vidéos ou les deux.</string>
+    <string name="search_date_today">Aujourd’hui</string>
+    <string name="search_date_quick_picks">Choix rapides</string>
+    <string name="search_date_year">Année</string>
+    <string name="search_date_month_optional">Mois (facultatif)</string>
+    <string name="search_date_whole_year_hint">Toute l’année %1$d. Choisissez un mois pour affiner.</string>
+    <string name="search_date_month_hint">Choisissez à nouveau le même mois pour toute l’année.</string>
+    <string name="search_suggestions_title">Essayez de décrire une photo</string>
+    <string name="search_suggestions_subtitle">La recherche intelligente comprend le contenu de vos photos, pas seulement leur nom.</string>
+    <string-array name="search_suggestions">
+        <item>coucher de soleil à la plage</item>
+        <item>enfants jouant dans la neige</item>
+        <item>gâteau d’anniversaire</item>
+        <item>chien dans le jardin</item>
+        <item>voiture rouge</item>
+        <item>dîner en famille</item>
+    </string-array>
     <string name="search_clear_filters">Effacer les filtres</string>
-    <string name="search_filter_value">%1$s : %2$s</string>
     <string name="search_places">Lieux</string>
-    <string name="search_query">Décrire ou nommer une photo</string>
-    <string name="search_more">Charger la suite</string>
     <string name="search_country">Pays</string>
     <string name="search_region">Région</string>
     <string name="search_city">Ville</string>
@@ -347,8 +382,6 @@
     <string name="search_invalid_date">Saisissez une période valide (AAAA-MM-JJ).</string>
     <string name="search_loading">Recherche en cours…</string>
     <string name="search_no_results">Aucune photo ni vidéo trouvée.</string>
-    <string name="search_people_selected">Personnes (%1$d)</string>
-    <string name="search_people_done">Terminé</string>
     <plurals name="folders_subfolder_count">
         <item quantity="one">%d sous-dossier</item>
         <item quantity="other">%d sous-dossiers</item>

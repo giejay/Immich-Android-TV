@@ -17,3 +17,11 @@ Feature: Search photos from the TV
     When I open Search from the navigation rail
     And I type the file name "this-file-does-not-exist.png" without submitting
     Then the search reports that no photos or videos matched
+
+  Scenario: Filter search results by a person picked from the People sheet
+    Given the Immich server has a person "Lena" with 2 photos
+    And the app is signed in to the Immich server
+    When I open Search from the navigation rail
+    And I pick "Lena" in the People filter sheet
+    Then the People filter shows "Lena"
+    And the photos of "Lena" appear in the search results

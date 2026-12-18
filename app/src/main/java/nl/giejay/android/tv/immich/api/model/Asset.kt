@@ -52,4 +52,6 @@ data class Asset(
     val originalPath: String? = null,
     val originalFileName: String? = null,
     val isFavorite: Boolean = false,
+    /** Video length as Immich sends it, `H:MM:SS.ffffff`; `0:00:00.00000` for photos. */
+    val duration: String? = null,
 )

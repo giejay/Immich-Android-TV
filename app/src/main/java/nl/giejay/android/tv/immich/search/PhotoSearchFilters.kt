@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.search
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
@@ -7,12 +8,38 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
-enum class PhotoSearchMode(@StringRes val title: Int, @StringRes val example: Int) {
-    CONTEXT(R.string.search_context, R.string.search_example_context),
-    FILE_NAME(R.string.search_file_name, R.string.search_example_file_name),
-    DESCRIPTION(R.string.search_description, R.string.search_example_description),
-    FOLDER(R.string.search_folder, R.string.search_example_folder),
-    OCR(R.string.search_ocr, R.string.search_example_ocr),
+/** Which Immich field the query searches; the order is the order shown in the Search in menu. */
+enum class PhotoSearchMode(
+    @StringRes val title: Int,
+    @StringRes val description: Int,
+    @StringRes val hint: Int,
+    @DrawableRes val icon: Int,
+) {
+    CONTEXT(
+        R.string.search_context,
+        R.string.search_mode_context_desc,
+        R.string.search_hint_context,
+        R.drawable.ic_bento_sparkle,
+    ),
+    FILE_NAME(
+        R.string.search_file_name,
+        R.string.search_mode_file_name_desc,
+        R.string.search_hint_file_name,
+        R.drawable.ic_bento_file,
+    ),
+    FOLDER(
+        R.string.search_folder,
+        R.string.search_mode_folder_desc,
+        R.string.search_hint_folder,
+        R.drawable.ic_bento_folders,
+    ),
+    DESCRIPTION(
+        R.string.search_description,
+        R.string.search_mode_description_desc,
+        R.string.search_hint_description,
+        R.drawable.ic_bento_description,
+    ),
+    OCR(R.string.search_ocr, R.string.search_mode_ocr_desc, R.string.search_hint_ocr, R.drawable.ic_bento_text),
 }
 
 enum class SearchMedia(@StringRes val title: Int, val apiType: String?) {

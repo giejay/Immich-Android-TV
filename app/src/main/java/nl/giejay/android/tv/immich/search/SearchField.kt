@@ -1,19 +1,18 @@
 package nl.giejay.android.tv.immich.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,35 +34,63 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.ui.components.TvChip
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
+private val SEARCH_ICON_SIZE = 16.dp
+
+/**
+ * The query bar: Search in on the left, the text in the middle and a quiet "Searches as you type"
+ * note on the right. The whole bar takes the accent outline while any part of it has focus.
+ */
 @Composable
 internal fun SearchQueryField(
     filters: PhotoSearchFilters,
     firstFilterFocus: FocusRequester,
     onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
 ) {
+    val colors = ImmichTheme.colors
+    var hasFocus by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, ImmichTheme.colors.border, ImmichTheme.shapes.card)
-            .padding(horizontal = ImmichTheme.spacing.md, vertical = ImmichTheme.spacing.sm),
+            .onFocusChanged { hasFocus = it.hasFocus }
+            .background(colors.surface, ImmichTheme.shapes.card)
+            .border(
+                if (hasFocus) ImmichTheme.tokens.focus.borderWidth else 1.dp,
+                if (hasFocus) colors.accent else colors.border,
+                ImmichTheme.shapes.card,
+            )
+            .padding(ImmichTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm),
     ) {
-        SearchQueryInput(filters.text, firstFilterFocus, onEdit, Modifier.weight(1f))
-        SearchInMenu(filters.mode) { mode -> onEdit { it.copy(mode = mode) } }
+        SearchInButton(filters.mode) { mode -> onEdit { it.copy(mode = mode) } }
+        Icon(
+            painterResource(R.drawable.ic_bento_search),
+            contentDescription = null,
+            tint = colors.muted,
+            modifier = Modifier.size(SEARCH_ICON_SIZE),
+        )
+        SearchQueryInput(filters.text, stringResource(filters.mode.hint), firstFilterFocus, onEdit, Modifier.weight(1f))
+        Text(
+            stringResource(R.string.search_as_you_type),
+            style = ImmichTheme.typography.caption,
+            color = colors.muted,
+            maxLines = 1,
+            modifier = Modifier.padding(end = ImmichTheme.spacing.sm),
+        )
     }
 }
 
 @Composable
 private fun SearchQueryInput(
     value: String,
+    hint: String,
     firstFilterFocus: FocusRequester,
     onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
     modifier: Modifier,
@@ -96,55 +123,26 @@ private fun SearchQueryInput(
             },
         readOnly = !editing,
         singleLine = true,
-        textStyle = ImmichTheme.typography.body.copy(color = ImmichTheme.colors.onSurface),
+        textStyle = ImmichTheme.typography.subtitle.copy(color = ImmichTheme.colors.onSurface),
         cursorBrush = SolidColor(ImmichTheme.colors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { finishEditing() }),
-        decorationBox = { innerTextField -> QueryDecoration(value, innerTextField) },
+        decorationBox = { innerTextField -> QueryDecoration(value, hint, innerTextField) },
     )
 }
 
 @Composable
-private fun QueryDecoration(value: String, innerTextField: @Composable () -> Unit) {
+private fun QueryDecoration(value: String, hint: String, innerTextField: @Composable () -> Unit) {
     Box(contentAlignment = Alignment.CenterStart) {
         if (value.isBlank()) {
             Text(
-                stringResource(R.string.search_query),
-                style = ImmichTheme.typography.body,
+                hint,
+                style = ImmichTheme.typography.subtitle,
                 color = ImmichTheme.colors.muted,
+                maxLines = 1,
             )
         }
         innerTextField()
-    }
-}
-
-@Composable
-private fun SearchInMenu(mode: PhotoSearchMode, onSelect: (PhotoSearchMode) -> Unit) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Box {
-        TvChip(
-            stringResource(R.string.search_in_value, stringResource(mode.title)),
-            selected = menuOpen,
-            onClick = { menuOpen = true },
-            modifier = Modifier.widthIn(max = 280.dp).testTag("photo_search_in"),
-        )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            PhotoSearchMode.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { ModeOption(option) },
-                    onClick = { onSelect(option); menuOpen = false },
-                    modifier = Modifier.testTag("photo_search_mode_${option.name}"),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModeOption(mode: PhotoSearchMode) {
-    Column {
-        Text(stringResource(mode.title))
-        Text(stringResource(mode.example))
     }
 }
 

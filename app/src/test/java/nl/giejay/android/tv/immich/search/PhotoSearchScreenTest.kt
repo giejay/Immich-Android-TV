@@ -1,5 +1,6 @@
 package nl.giejay.android.tv.immich.search
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,10 +22,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Person
+import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +44,12 @@ import java.util.UUID
 class PhotoSearchScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    /** Result tiles and avatars build their thumbnail URLs from the stored server address. */
+    @Before
+    fun setUp() {
+        PreferenceManager.init(ApplicationProvider.getApplicationContext<Context>())
+    }
 
     @Test
     fun selectsSearchModeFromTheQueryFieldMenu() {
@@ -56,7 +68,7 @@ class PhotoSearchScreenTest {
 
         composeRule.onNodeWithTag("photo_search_in").performClick()
         composeRule.onNodeWithTag("photo_search_mode_OCR").performClick()
-        composeRule.onNodeWithText("Search in: OCR").assertIsDisplayed()
+        composeRule.onNodeWithText("Text in photo").assertIsDisplayed()
         assertThat(state.filters.mode).isEqualTo(PhotoSearchMode.OCR)
     }
 
@@ -85,7 +97,7 @@ class PhotoSearchScreenTest {
     }
 
     @Test
-    fun selectsPeopleWithoutOpeningTheNameFieldAndKeepsSelectionAfterDone() {
+    fun selectsPeopleFromAvatarsAndShowsTheirNamesOnTheFilterChip() {
         val alex = Person("Alex", UUID.fromString("93cb653f-cd39-4e8d-b480-4c5740db443a"))
         val sam = Person("Sam", UUID.fromString("c805b7a4-d261-4cb7-80e9-dd23e4ef1088"))
         var state by mutableStateOf(PhotoSearchUiState(people = listOf(alex, sam)))
@@ -101,15 +113,113 @@ class PhotoSearchScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("People").performClick()
+        composeRule.onNodeWithTag("photo_search_filter_PEOPLE").performClick()
         composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
-        composeRule.onNodeWithText("Alex").performClick()
-        composeRule.onNodeWithText("Sam").performClick()
-        composeRule.onNodeWithText("People (2)").assertIsDisplayed()
-        composeRule.onNodeWithText("Alex").performClick()
-        composeRule.onNodeWithText("Done").performClick()
-        composeRule.onNodeWithText("People (1)").assertIsDisplayed()
+        composeRule.onNodeWithTag("photo_search_person_${alex.id}").performClick()
+        composeRule.onNodeWithTag("photo_search_person_${sam.id}").performClick()
+        composeRule.onNodeWithText("People · Alex, Sam").assertIsDisplayed()
+        composeRule.onNodeWithTag("photo_search_person_${alex.id}").performClick()
+        composeRule.onNodeWithTag("photo_search_sheet_show").performClick()
+        composeRule.onNodeWithText("People · Sam").assertIsDisplayed()
         assertThat(state.filters.people).containsExactly(sam.id)
     }
 
+    private fun setScreen(initial: PhotoSearchUiState): () -> PhotoSearchUiState {
+        var state by mutableStateOf(initial)
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                PhotoSearchScreen(
+                    state = state,
+                    onEdit = { update -> state = state.copy(filters = update(state.filters)) },
+                    onClearFilters = {},
+                    onMore = {},
+                    onAsset = {},
+                )
+            }
+        }
+        return { state }
+    }
+
+    @Test
+    fun suggestionStartsASmartSearchForThatPhrase() {
+        val state = setScreen(PhotoSearchUiState(filters = PhotoSearchFilters(mode = PhotoSearchMode.FILE_NAME)))
+
+        composeRule.onNodeWithTag("photo_search_suggestions").assertIsDisplayed()
+        composeRule.onNodeWithText("red car").performClick()
+
+        assertThat(state().filters.text).isEqualTo("red car")
+        assertThat(state().filters.mode).isEqualTo(PhotoSearchMode.CONTEXT)
+    }
+
+    @Test
+    fun summarisesResultsWithQueryAndActiveFilters() {
+        val sam = Person("Sam", UUID.fromString("c805b7a4-d261-4cb7-80e9-dd23e4ef1088"))
+        setScreen(
+            PhotoSearchUiState(
+                filters = PhotoSearchFilters(
+                    text = "cake",
+                    people = setOf(sam.id),
+                    from = "2024-01-01",
+                    to = "2024-12-31",
+                ),
+                people = listOf(sam),
+                assets = listOf(Asset(id = "a", type = "IMAGE"), Asset(id = "b", type = "VIDEO")),
+                nextPage = 2,
+                searched = true,
+            ),
+        )
+
+        composeRule.onNodeWithTag("photo_search_summary").assertTextEquals("2+ results for “cake” · Sam · 2024")
+        composeRule.onNodeWithText("Date · 2024").assertIsDisplayed()
+        composeRule.onNodeWithTag("photo_search_clear_filters").assertIsDisplayed()
+    }
+
+    @Test
+    fun picksAYearThenNarrowsItToAMonthInTheDateSheet() {
+        val state = setScreen(PhotoSearchUiState())
+
+        composeRule.onNodeWithTag("photo_search_filter_DATE").performClick()
+        composeRule.onNodeWithTag("photo_search_year_2024").performClick()
+        assertThat(state().filters.from to state().filters.to).isEqualTo("2024-01-01" to "2024-12-31")
+
+        composeRule.onNodeWithTag("photo_search_month_6").performClick()
+        assertThat(state().filters.from to state().filters.to).isEqualTo("2024-06-01" to "2024-06-30")
+    }
+
+    @Test
+    fun sheetClearOnlyResetsItsOwnFilter() {
+        val sam = Person("Sam", UUID.fromString("c805b7a4-d261-4cb7-80e9-dd23e4ef1088"))
+        val state = setScreen(
+            PhotoSearchUiState(
+                filters = PhotoSearchFilters(people = setOf(sam.id), media = SearchMedia.VIDEO),
+                people = listOf(sam),
+            ),
+        )
+
+        composeRule.onNodeWithTag("photo_search_filter_PEOPLE").performClick()
+        composeRule.onNodeWithTag("photo_search_sheet_clear").performClick()
+
+        assertThat(state().filters.people).isEmpty()
+        assertThat(state().filters.media).isEqualTo(SearchMedia.VIDEO)
+    }
+
+    @Test
+    fun keepsLoadingPagesWhileTheLoadedResultsStillFitOnScreen() {
+        var loads = 0
+        var state by mutableStateOf(
+            PhotoSearchUiState(assets = listOf(Asset(id = "a", type = "IMAGE")), nextPage = 2, searched = true),
+        )
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                PhotoSearchScreen(state, onEdit = {}, onClearFilters = {}, onMore = { loads++ }, onAsset = {})
+            }
+        }
+        composeRule.runOnIdle { assertThat(loads).isEqualTo(1) }
+
+        state = state.copy(assets = state.assets + Asset(id = "b", type = "IMAGE"), nextPage = 3)
+        composeRule.runOnIdle { assertThat(loads).isEqualTo(2) }
+
+        state = state.copy(assets = state.assets + Asset(id = "c", type = "IMAGE"), nextPage = null)
+        composeRule.runOnIdle { assertThat(loads).isEqualTo(2) }
+    }
 }

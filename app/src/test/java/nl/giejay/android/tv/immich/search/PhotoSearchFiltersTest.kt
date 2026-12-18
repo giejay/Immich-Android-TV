@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.search
 
 import com.google.common.truth.Truth.assertThat
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import org.junit.Test
 import java.time.ZoneId
 import java.util.UUID
@@ -10,14 +11,20 @@ class PhotoSearchFiltersTest {
 
     @Test
     fun mapsEachModeToItsOwnSearchField() {
-        val fields = PhotoSearchMode.entries.map { mode ->
-            val request = PhotoSearchFilters(text = " Paris ", mode = mode).request(zone)
-            listOf(request.query, request.originalFileName, request.description, request.originalPath, request.ocr)
-        }
+        val fieldFor = mapOf(
+            PhotoSearchMode.CONTEXT to { r: PhotoSearchRequest -> r.query },
+            PhotoSearchMode.FILE_NAME to { r: PhotoSearchRequest -> r.originalFileName },
+            PhotoSearchMode.FOLDER to { r: PhotoSearchRequest -> r.originalPath },
+            PhotoSearchMode.DESCRIPTION to { r: PhotoSearchRequest -> r.description },
+            PhotoSearchMode.OCR to { r: PhotoSearchRequest -> r.ocr },
+        )
+        assertThat(fieldFor.keys).containsExactlyElementsIn(PhotoSearchMode.entries)
 
-        fields.forEachIndexed { index, values ->
-            assertThat(values.filterNotNull()).containsExactly("Paris")
-            assertThat(values[index]).isEqualTo("Paris")
+        fieldFor.forEach { (mode, field) ->
+            val request = PhotoSearchFilters(text = " Paris ", mode = mode).request(zone)
+            val sent = with(request) { listOf(query, originalFileName, description, originalPath, ocr) }
+            assertThat(sent.filterNotNull()).containsExactly("Paris")
+            assertThat(field(request)).isEqualTo("Paris")
         }
     }
 

@@ -48,3 +48,28 @@ Then('the seeded search result has focus', async function (this: ImmichWorld) {
 Then('the search reports that no photos or videos matched', async () => {
   await waitForVisible(byText('No matching photos or videos.'))
 })
+
+function seededPerson(world: ImmichWorld, name: string) {
+  const person = world.seededPeople.find((entry) => entry.name === name)
+  assert.ok(person, `No seeded person named "${name}"`)
+  return person
+}
+
+When('I pick {string} in the People filter sheet', async function (this: ImmichWorld, name: string) {
+  const person = seededPerson(this, name)
+  await dpadSelect(byTag('photo_search_filter_PEOPLE'))
+  await waitForVisible(byTag('photo_search_sheet_PEOPLE'))
+  // The circle is the focus target; the name label sits below it, outside the focusable node.
+  await dpadSelect(byTag(`photo_search_person_${person.id}`))
+  await dpadSelect(byTag('photo_search_sheet_show'))
+})
+
+Then('the People filter shows {string}', async (name: string) => {
+  await waitForVisible(byText(`People · ${name}`))
+})
+
+Then('the photos of {string} appear in the search results', async function (this: ImmichWorld, name: string) {
+  for (const assetId of seededPerson(this, name).assetIds) {
+    await waitForVisible(byTag(`photo_search_result_${assetId}`), 20_000)
+  }
+})
