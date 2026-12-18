@@ -4,7 +4,7 @@ import arrow.core.Either
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import nl.giejay.android.tv.immich.api.ApiClient
-import nl.giejay.android.tv.immich.api.model.Folder
+import nl.giejay.android.tv.immich.folders.leafFolderPaths
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import javax.inject.Inject
@@ -38,7 +38,7 @@ class ImmichHomeRepository @Inject constructor(
             val seasonalDeferred = async {
                 client.similarAssets(page = 1, pageCount = 1, contentType = ContentType.IMAGE)
             }
-            val foldersDeferred = async { client.listFolders() }
+            val foldersDeferred = async { client.listFolderPaths() }
 
             val memories = memoriesDeferred.await()
             val albums = albumsDeferred.await()
@@ -61,7 +61,10 @@ class ImmichHomeRepository @Inject constructor(
                         recentAssets = recent.getOrNull()?.assets.orEmpty(),
                         randomAssets = random.getOrNull()?.assets.orEmpty(),
                         seasonalAssets = seasonal.getOrNull()?.assets.orEmpty(),
-                        folderPaths = folders.getOrNull()?.let { collectTopFolderPaths(it) }.orEmpty(),
+                        folderPaths = folders.getOrNull()
+                            ?.let(::leafFolderPaths)
+                            ?.take(FOLDER_PREVIEW_LIMIT)
+                            .orEmpty(),
                     ),
                 )
             }
@@ -69,19 +72,3 @@ class ImmichHomeRepository @Inject constructor(
     }
 }
 
-private fun collectTopFolderPaths(root: Folder): List<String> {
-    val paths = mutableListOf<String>()
-    fun walk(node: Folder) {
-        if (paths.size >= FOLDER_PREVIEW_LIMIT) return
-        if (node.children.isEmpty()) {
-            val full = node.getFullPath()
-            if (full.isNotBlank() && full != "/") {
-                paths += full
-            }
-        } else {
-            node.children.forEach { walk(it) }
-        }
-    }
-    walk(root)
-    return paths
-}

@@ -12,7 +12,7 @@ import nl.giejay.mediaslider.view.MediaSliderController
 /**
  * Remote / D-pad playback controls that stay out of [MediaSliderController]:
  * - Video FF/RW: tap (~10s) vs hold (smooth scrub); edge seek → next/prev asset
- * - Opt-in D-pad Left/Right seek in video ([nl.giejay.mediaslider.config.MediaSliderConfiguration.dpadSeeksInVideo])
+ * - Opt-in D-pad Left/Right seek in video ([nl.giejay.mediaslider.config.PlaybackConfig.dpadSeeksInVideo])
  * - Photo FF/RW → next/prev asset
  * - Photo Play/Pause → toggle slideshow
  * - Video Play/Pause → play/pause current player
@@ -95,7 +95,7 @@ class MediaRemoteControlsKeyEventPlugin : SliderKeyEventPlugin {
         }
 
         if (itemType == SliderItemType.VIDEO &&
-            state.config.dpadSeeksInVideo &&
+            state.config.playback.dpadSeeksInVideo &&
             !state.isControllerVisible
         ) {
             when (event.keyCode) {
@@ -121,7 +121,7 @@ class MediaRemoteControlsKeyEventPlugin : SliderKeyEventPlugin {
         activeController = state.controller
         val itemType = state.currentItemType
         val isSeekKey = isRemoteSeekForward(event.keyCode) || isRemoteSeekRewind(event.keyCode) ||
-            (state.config.dpadSeeksInVideo &&
+            (state.config.playback.dpadSeeksInVideo &&
                 itemType == SliderItemType.VIDEO &&
                 (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT))
         if (!isSeekKey) return SliderKeyEventResult.UNHANDLED

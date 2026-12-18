@@ -11,7 +11,6 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import androidx.preference.SeekBarPreference
-import nl.giejay.android.tv.immich.album.AlbumFragmentDirections
 
 sealed class PrefScreen(
     @StringRes val titleRes: Int,
@@ -113,8 +112,7 @@ open class ActionPref(
 
 /**
  * Opens another [PrefScreen]. The Compose settings hub renders [target] in place as a drill-down;
- * Leanback settings dialogs (album and asset-grid settings) navigate to a dialog for it instead.
- * [key] must equal the target screen's key: the dialog looks the screen up by it.
+ * [key] must equal the target screen's key.
  */
 class ScreenLinkPref(
     key: String,
@@ -125,10 +123,7 @@ class ScreenLinkPref(
     keyOverride = key,
     titleRes = titleRes,
     summaryRes = summaryRes,
-    onClick = { _, navController ->
-        navController.navigate(AlbumFragmentDirections.actionGlobalToSettingsDialog(key))
-        true
-    },
+    onClick = { _, _ -> false },
 )
 
 sealed class EnumPref<T>(

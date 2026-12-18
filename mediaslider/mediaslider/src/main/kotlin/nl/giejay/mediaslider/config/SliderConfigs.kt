@@ -1,0 +1,38 @@
+package nl.giejay.mediaslider.config
+
+import nl.giejay.mediaslider.transformations.GlideTransformations
+
+private const val DEFAULT_SLIDER_INTERVAL_SECONDS = 6
+private const val DEFAULT_CUTOFF_PERCENT = 20
+private const val DEFAULT_EFFECT_PERCENT = 50
+private const val DEFAULT_CONTROLS_AUTO_HIDE_MS = 5_000L
+
+/** Playback timing, audio, and controller behavior for a slider session. */
+data class PlaybackConfig(
+    val startPosition: Int = 0,
+    val interval: Int = DEFAULT_SLIDER_INTERVAL_SECONDS,
+    val isVideoSoundEnable: Boolean = true,
+    val useLargeVideoBuffer: Boolean = false,
+    val dpadSeeksInVideo: Boolean = false,
+    val hideMediaCount: Boolean = false,
+    val autoHideControlsMs: Long = DEFAULT_CONTROLS_AUTO_HIDE_MS,
+)
+
+/** Image resolution and cropping options for Glide-backed slide loading. */
+data class ImageConfig(
+    val isOnlyUseThumbnails: Boolean = true,
+    val maxCutOffHeight: Int = DEFAULT_CUTOFF_PERCENT,
+    val maxCutOffWidth: Int = DEFAULT_CUTOFF_PERCENT,
+    val glideTransformation: GlideTransformations = GlideTransformations.CENTER_INSIDE,
+)
+
+/** Page transition and Ken Burns motion parameters for slide playback. */
+data class EffectsConfig(
+    val animationSpeedMillis: Int = 0,
+    val enableSlideAnimation: Boolean = false,
+    val transition: SliderTransition = SliderTransition.SLIDE,
+    val gradiantOverlay: Boolean = false,
+    val zoomAndScrollPanorama: Boolean = false,
+    val zoomEffectPercent: Int = DEFAULT_EFFECT_PERCENT,
+    val panEffectPercent: Int = DEFAULT_EFFECT_PERCENT,
+)

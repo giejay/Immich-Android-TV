@@ -19,8 +19,8 @@ android {
         applicationId "nl.giejay.android.tv.immich"
         minSdkVersion 24
         targetSdkVersion 37
-        versionCode 150
-        versionName "7.0.0"
+        versionCode 157
+        versionName "8.0.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         testOptions.unitTests.includeAndroidResources = true
@@ -36,6 +36,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+        }
         release {
             minifyEnabled true
             shrinkResources true
@@ -141,6 +144,7 @@ dependencies {
     implementation libs.hilt.android
     implementation libs.glide
     implementation libs.okhttp3.integration
+    implementation libs.jxl.coder
 
     // Google Play Services for identity
     implementation libs.play.services.auth
@@ -157,6 +161,10 @@ dependencies {
 
     ksp libs.glide.ksp
     ksp libs.hilt.compiler
+
+    androidTestImplementation libs.androidx.junit
+    androidTestImplementation libs.androidx.runner
+    androidTestImplementation libs.mockwebserver
 
     // Testing libraries
     testImplementation libs.junit

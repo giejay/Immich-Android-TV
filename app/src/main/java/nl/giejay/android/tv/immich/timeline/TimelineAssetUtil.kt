@@ -3,21 +3,11 @@ package nl.giejay.android.tv.immich.timeline
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetExifInfo
 import nl.giejay.android.tv.immich.api.model.TimelineAsset
-import nl.giejay.android.tv.immich.api.util.ApiUtil
-import nl.giejay.android.tv.immich.card.Card
 import nl.giejay.android.tv.immich.shared.util.toSliderItem
 import nl.giejay.mediaslider.model.SliderItem
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import java.util.Date
 import kotlin.math.roundToInt
-
-fun TimelineAsset.toCard(): Card = Card(
-    title = "",
-    description = null,
-    id = id,
-    thumbnailUrl = ApiUtil.getThumbnailUrl(id, "thumbnail"),
-    backgroundUrl = ApiUtil.getThumbnailUrl(id, "preview")
-)
 
 /**
  * Bucket rows only carry a thin payload — materialize a partial [Asset] so slider construction

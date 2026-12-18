@@ -9,16 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,16 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.home.HomeSectionSetting
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
-import nl.giejay.android.tv.immich.ui.components.BentoSwitch
-import nl.giejay.android.tv.immich.ui.components.TvChip
-import nl.giejay.android.tv.immich.ui.components.TvPillButton
 import nl.giejay.android.tv.immich.ui.components.focusMemory
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
@@ -45,10 +35,8 @@ import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
 
 private const val SWATCH_SIZE_DP = 28
-private const val HOME_MENU_WIDTH_DP = 250
-private const val SECTION_ROW_HEIGHT_DP = 30
-private const val ROW_GAP_DP = 2
-private val AVAILABLE_THEMES = listOf(ThemeId.BENTO, ThemeId.CLASSIC)
+private const val HOME_MENU_WIDTH_DP = 240
+private val AVAILABLE_THEMES = listOf(ThemeId.BENTO)
 
 @Composable
 fun AppearanceScreen(
@@ -187,99 +175,7 @@ private fun AccentSwatch(
 }
 
 @Composable
-private fun HomeMenuColumn(
-    sections: List<HomeSectionSetting>,
-    onAction: (AppearanceAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = ImmichTheme.spacing
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = spacing.xs),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionLabel(stringResource(R.string.appearance_home_menu).uppercase())
-            TvPillButton(
-                label = stringResource(R.string.appearance_reset_home),
-                onClick = { onAction(AppearanceAction.ResetHomeLayout) },
-                modifier = Modifier.testTag("appearance_reset_home"),
-            )
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
-        ) {
-            itemsIndexed(sections, key = { _, item -> item.section.name }) { index, item ->
-                val canMove = item.section.canHide
-                val nextCanHide = sections.getOrNull(index + 1)?.section?.canHide == true
-                HomeMenuSectionRow(
-                    item = item,
-                    canMoveUp = canMove && index > 0,
-                    canMoveDown = canMove && index < sections.lastIndex && nextCanHide,
-                    onToggle = { onAction(AppearanceAction.ToggleSection(item.section)) },
-                    onMoveUp = { onAction(AppearanceAction.MoveSectionUp(item.section)) },
-                    onMoveDown = { onAction(AppearanceAction.MoveSectionDown(item.section)) },
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(spacing.xs))
-        Text(
-            text = stringResource(R.string.appearance_hidden_note),
-            style = ImmichTheme.typography.caption,
-            color = ImmichTheme.colors.muted,
-        )
-    }
-}
-
-@Composable
-private fun HomeMenuSectionRow(
-    item: HomeSectionSetting,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onToggle: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-) {
-    val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
-    val rowBg = if (item.visible) Color.Transparent else colors.surfaceRaised
-
-    Row(
-        modifier = Modifier
-            .testTag("appearance_section_${item.section.name}")
-            .fillMaxWidth()
-            .height(SECTION_ROW_HEIGHT_DP.dp)
-            .tvSelectable(
-                shape = ImmichTheme.shapes.chip,
-                selected = false,
-                enabled = item.section.canHide,
-                onClick = onToggle,
-            )
-            .background(rowBg)
-            .padding(horizontal = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-    ) {
-        Text(
-            text = stringResource(item.section.titleRes),
-            style = ImmichTheme.typography.body,
-            color = if (item.visible) colors.onSurface else colors.muted,
-            modifier = Modifier.weight(1f),
-        )
-        TvChip(label = "▲", selected = false, enabled = canMoveUp, onClick = onMoveUp)
-        TvChip(label = "▼", selected = false, enabled = canMoveDown, onClick = onMoveDown)
-        BentoSwitch(checked = item.visible)
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     Text(
         text = text,
         style = ImmichTheme.typography.caption,

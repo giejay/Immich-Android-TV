@@ -21,10 +21,7 @@ class SettingsHubNavigator(
         when (category) {
             SettingsCategory.SERVER -> navController.navigate(HomeFragmentDirections.actionGlobalSignInFragment())
             SettingsCategory.OVERLAY -> navController.navigate(
-                HomeFragmentDirections.actionGlobalToSettingsDialog(
-                    SettingsDialogFragment.TYPE_OVERLAY_EDITOR,
-                    fullscreen = true,
-                ),
+                HomeFragmentDirections.actionGlobalOverlayEditor(),
             )
             SettingsCategory.DONATE -> navController.navigate(HomeFragmentDirections.actionHomeToDonate())
             else -> Unit
@@ -32,8 +29,6 @@ class SettingsHubNavigator(
     }
 
     fun runPrefAction(pref: Pref<*, *, *>?) {
-        // Pickers opened from the inline settings hub stay on the back stack above HomeFragment;
-        // passing an empty returnTo stops their onDestroyView from spawning a legacy Leanback dialog.
         when (pref) {
             SCREENSAVER_ALBUMS -> openAlbumPicker(SelectionType.SET_SCREENSAVER)
             CHANNEL_ALBUMS -> openAlbumPicker(SelectionType.SET_CHANNEL_ALBUMS)
@@ -42,7 +37,6 @@ class SettingsHubNavigator(
                 PeopleFragmentDirections.actionGlobalPeopleFragment(
                     selectionMode = true,
                     selectionType = SelectionType.SET_SCREENSAVER.name,
-                    returnTo = "",
                 ),
             )
             else -> pref?.onClick(context, navController)
@@ -54,7 +48,6 @@ class SettingsHubNavigator(
             AlbumFragmentDirections.actionGlobalAlbumFragment(
                 selectionMode = true,
                 selectionType = selectionType.name,
-                returnTo = "",
             ),
         )
     }

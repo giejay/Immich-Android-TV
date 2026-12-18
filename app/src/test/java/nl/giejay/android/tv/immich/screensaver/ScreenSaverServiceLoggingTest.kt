@@ -48,4 +48,24 @@ class ScreenSaverServiceLoggingTest {
         assertTrue(loggedMessages[0].contains("boom"))
         assertTrue(loggedMessages[0].contains("loadNextBuckets for album abc123"))
     }
+
+    @Test
+    fun `resolveScreenSaverStartAction requires sign-in and enabled setting`() {
+        assertEquals(
+            ScreenSaverStartAction.SHOW_NOT_LOGGED_IN,
+            resolveScreenSaverStartAction(isLoggedIn = false, enabled = true),
+        )
+        assertEquals(
+            ScreenSaverStartAction.SHOW_NOT_LOGGED_IN,
+            resolveScreenSaverStartAction(isLoggedIn = false, enabled = false),
+        )
+        assertEquals(
+            ScreenSaverStartAction.EXIT_SILENTLY,
+            resolveScreenSaverStartAction(isLoggedIn = true, enabled = false),
+        )
+        assertEquals(
+            ScreenSaverStartAction.START,
+            resolveScreenSaverStartAction(isLoggedIn = true, enabled = true),
+        )
+    }
 }

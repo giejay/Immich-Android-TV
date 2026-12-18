@@ -178,9 +178,8 @@ data object EXCLUDE_ASSETS_IN_ALBUM : StringSetPref(
     override fun onClick(context: Context, controller: NavController): Boolean {
         controller.navigate(
             AlbumFragmentDirections.actionGlobalAlbumFragment(
-                true,
-                SelectionType.EXCLUDED_ALBUMS.toString(),
-                "view_content",
+                selectionMode = true,
+                selectionType = SelectionType.EXCLUDED_ALBUMS.name,
             ),
         )
         return true

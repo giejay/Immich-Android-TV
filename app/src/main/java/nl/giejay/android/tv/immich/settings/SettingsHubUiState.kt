@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.settings
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.settings.prefs.PrefSection
 import nl.giejay.android.tv.immich.shared.prefs.PrefScreen
+import nl.giejay.android.tv.immich.shared.prefs.SlideshowTransition
 
 @Immutable
 data class SettingsHubUiState(
@@ -12,6 +13,8 @@ data class SettingsHubUiState(
     val expandedKey: String? = null,
     val sections: List<PrefSection> = emptyList(),
     val focusRequest: PaneFocusRequest? = null,
+    /** Slideshow transition preset, derived from the slide-animation and zoom prefs. */
+    val slideshowTransition: SlideshowTransition = SlideshowTransition.SLIDE,
 ) {
     val currentScreen: PrefScreen? get() = screenStack.lastOrNull()
 
@@ -36,6 +39,7 @@ sealed interface SettingsHubAction {
     data class SelectChoice(val key: String, val value: String) : SettingsHubAction
     data class Toggle(val key: String) : SettingsHubAction
     data class Step(val key: String, val delta: Int) : SettingsHubAction
+    data class SetSlideshowTransition(val transition: SlideshowTransition) : SettingsHubAction
     data object Back : SettingsHubAction
 
     /** Re-reads values, e.g. after returning from an album picker. */

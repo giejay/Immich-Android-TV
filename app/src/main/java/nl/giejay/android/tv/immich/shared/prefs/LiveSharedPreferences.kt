@@ -6,7 +6,9 @@ import io.reactivex.rxjava3.subjects.PublishSubject
 class LiveSharedPreferences(private val preferences: SharedPreferences) {
     private val publisher = PublishSubject.create<String>()
     private val listener =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> publisher.onNext(key) }
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null) publisher.onNext(key)
+        }
 
     private val updates = publisher.doOnSubscribe {
         preferences.registerOnSharedPreferenceChangeListener(listener)

@@ -34,7 +34,6 @@ enum class ThemeId(@StringRes override val titleRes: Int) : EnumWithTitle {
     BENTO(R.string.theme_bento),
     AMBIENT(R.string.theme_ambient),
     GALLERY(R.string.theme_gallery),
-    CLASSIC(R.string.theme_classic),
 }
 
 @Serializable
@@ -104,6 +103,10 @@ data class ThemeShapes(
     val chip: RoundedCornerShape,
     val pill: RoundedCornerShape,
     val dialog: RoundedCornerShape,
+    /** Small rounded photo/cover inside lists and grids, not a card. */
+    val thumbnail: RoundedCornerShape = RoundedCornerShape(8.dp),
+    /** Calm list row (settings/reorder rows), not a card. */
+    val row: RoundedCornerShape = RoundedCornerShape(10.dp),
 )
 
 @Immutable
@@ -116,6 +119,10 @@ data class ThemeSpacing(
     val xl: Dp = 32.dp,
     val screenHorizontal: Dp = 40.dp,
     val screenVertical: Dp = 28.dp,
+    /** Left inset next to a nav rail; Bento tightens this to the design's 20 dp gap. */
+    val contentStart: Dp = screenHorizontal,
+    /** Right inset of the content area. */
+    val contentEnd: Dp = screenHorizontal,
     val gridGap: Dp = 16.dp,
 )
 

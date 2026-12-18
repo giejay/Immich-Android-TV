@@ -24,18 +24,28 @@ import nl.giejay.mediaslider.view.MediaSliderView
 import timber.log.Timber
 
 /**
- * The screensaver has no interactive controls, so the preview must not have any either: BACK
- * leaves the preview and the volume keys reach the system, every other key is swallowed before
- * [nl.giejay.mediaslider.view.MediaSliderController] can act on it.
+ * Mirrors [ScreenSaverService] key handling inside the preview: volume keys reach the system,
+ * OK / Enter exits when the controls bar is hidden, and Up / Down (plus other media/navigation
+ * keys) flow into [MediaSliderView] so controls can be toggled and used in preview too.
  */
-internal class ScreenSaverPreviewSliderView(context: Context) : MediaSliderView(context) {
+internal class ScreenSaverPreviewSliderView(
+    context: Context,
+    private val onExit: () -> Unit,
+) : MediaSliderView(context) {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = when (event.keyCode) {
-        KeyEvent.KEYCODE_BACK,
         KeyEvent.KEYCODE_VOLUME_UP,
         KeyEvent.KEYCODE_VOLUME_DOWN,
         KeyEvent.KEYCODE_VOLUME_MUTE -> false // let it bubble up to the activity / system
 
-        else -> true // consumed here, never reaches the slider controller or the pager
+        KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_ENTER -> if (!isControllerVisible()) {
+            if (event.action == KeyEvent.ACTION_DOWN) onExit()
+            true
+        } else {
+            super.dispatchKeyEvent(event)
+        }
+
+        else -> super.dispatchKeyEvent(event)
     }
 }
 
@@ -55,7 +65,7 @@ class ScreenSaverPreviewFragment : MediaSliderFragment(), ScreenSaverAssetLoader
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return ScreenSaverPreviewSliderView(requireContext()).also {
+        return ScreenSaverPreviewSliderView(requireContext(), onExit = ::exitScreenSaver).also {
             // The dream keeps the screen alive by itself. Without this the TV dims mid preview,
             // or the idle timeout starts the real screensaver on top of it.
             it.keepScreenOn = true

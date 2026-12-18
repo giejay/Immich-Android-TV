@@ -5,7 +5,8 @@ The goal is a codebase that stays small, readable and testable as it grows. When
 conflicts with "getting it done quickly", the rule wins; when a rule seems wrong, raise it in the
 PR instead of quietly working around it.
 
-Architecture and the redesign roadmap: [docs/architecture/redesign.md](docs/architecture/redesign.md).
+Architecture: [docs/architecture/redesign.md](docs/architecture/redesign.md).
+Active slice-by-slice implementation roadmap ("implement next phase"): [docs/architecture/roadmap.md](docs/architecture/roadmap.md).
 
 ## Project map
 
@@ -118,6 +119,11 @@ Every change ships with tests at the lowest level that can catch the bug.
 
 - New features always require both new unit tests and new end-to-end tests.
 - Every PR must execute unit tests, `detekt`, and end-to-end tests before review.
+- **Check for other active E2E / emulator runs first.** Before starting, stopping, or running
+  end-to-end tests (or taking screenshots on an emulator), check whether another project is already
+  using the emulator, ADB, or Appium (`adb devices`, `pgrep -fa "emulator|appium|android-e2e|wdio"`).
+  Never kill, restart, wipe, or hijack an emulator or Appium session that belongs to another
+  running test suite — wait for it to finish or ask the user how to proceed.
 - Tests are named for behaviour: `migratesLeftAlignedFieldsToBottomLeftZone`, not `test1`.
 - Use the existing `CoroutinesTestRule` / `StandardTestDispatcher` setup; no `Thread.sleep`.
 - Every stored-format change (pref, JSON) has a migration test from the previous format.

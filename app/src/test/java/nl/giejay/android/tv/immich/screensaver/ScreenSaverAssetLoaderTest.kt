@@ -23,8 +23,10 @@ import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.Pref
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_SHOW_FAVORITES_ONLY
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import java.util.UUID
 import nl.giejay.android.tv.immich.slider.FavoriteService
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.plugin.MediaRemoteControlsKeyEventPlugin
@@ -187,7 +189,8 @@ class ScreenSaverAssetLoaderTest {
                     page = any(),
                     pageCount = any(),
                     contentType = any(),
-                    isFavorite = any()
+                    isFavorite = any(),
+                    monthsBack = any(),
                 )
             ).thenReturn(Either.Right(AssetResponse(listOf(asset("recent-asset")), true)))
         }
@@ -204,7 +207,9 @@ class ScreenSaverAssetLoaderTest {
                     page = any(),
                     pageCount = any(),
                     contentType = any(),
-                    isFavorite = any()
+                    isFavorite = any(),
+                    yearsBack = any(),
+                    periodDays = any(),
                 )
             ).thenReturn(Either.Right(AssetResponse(listOf(asset("similar-asset")), true)))
         }
@@ -273,9 +278,82 @@ class ScreenSaverAssetLoaderTest {
         assertThat(actual.items.single().ids()).containsExactly("normal-asset")
     }
 
+    @Test
+    fun `start queries only initial chunk when hundreds of albums are selected`() = runLoaderTest(
+        type = ScreenSaverType.ALBUMS,
+        albums = (1..200).map { "album-$it" }.toSet(),
+        setupMocks = { apiClient ->
+            whenever(
+                apiClient.listAssets(
+                    page = any(),
+                    pageCount = any(),
+                    random = eq(true),
+                    order = any(),
+                    personIds = any(),
+                    fromDate = anyOrNull(),
+                    endDate = anyOrNull(),
+                    contentType = eq(ContentType.IMAGE),
+                    albumIds = any(),
+                    isFavorite = eq(false),
+                )
+            ).thenAnswer { invocation ->
+                val pageCount = invocation.getArgument<Int>(1)
+                val albumIds = invocation.getArgument<List<String>>(8)
+                assertThat(pageCount).isGreaterThan(0)
+                Either.Right(AssetResponse(listOf(asset("${albumIds.single()}-photo")), true))
+            }
+        },
+    ) { actual, apiClient ->
+        verify(apiClient, times(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)).listAssets(
+            eq(1),
+            eq(10),
+            eq(true),
+            any(),
+            any(),
+            isNull(),
+            isNull(),
+            eq(ContentType.IMAGE),
+            any(),
+            eq(false),
+        )
+        verify(apiClient, never()).listAssetsFromAlbum(any(), any(), any(), any())
+        assertThat(actual.items).hasSize(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)
+        assertThat(actual.loadMore).isNotNull()
+    }
+
+    @Test
+    fun `start never requests pageCount zero when more than fifty people are selected`() = runLoaderTest(
+        type = ScreenSaverType.PEOPLE,
+        people = (1..60).map { UUID.nameUUIDFromBytes("person-$it".toByteArray()).toString() }.toSet(),
+        setupMocks = { apiClient ->
+            whenever(
+                apiClient.listAssets(
+                    page = any(),
+                    pageCount = any(),
+                    random = eq(true),
+                    order = any(),
+                    personIds = any(),
+                    fromDate = anyOrNull(),
+                    endDate = anyOrNull(),
+                    contentType = eq(ContentType.IMAGE),
+                    albumIds = any(),
+                    isFavorite = eq(false),
+                )
+            ).thenAnswer { invocation ->
+                val pageCount = invocation.getArgument<Int>(1)
+                val personId = invocation.getArgument<List<UUID>>(4).single()
+                assertThat(pageCount).isAtLeast(1)
+                Either.Right(AssetResponse(listOf(asset("asset-$personId")), true))
+            }
+        },
+    ) { actual, _ ->
+        assertThat(actual.items).hasSize(60)
+    }
+
     private fun runLoaderTest(
         type: ScreenSaverType = ScreenSaverType.RANDOM,
         albums: Set<String> = emptySet(),
+        people: Set<String> = emptySet(),
         excludedAlbums: Set<String> = emptySet(),
         setupMocks: suspend (ApiClient) -> Unit,
         verifyResult: suspend (MediaSliderConfiguration, ApiClient) -> Unit
@@ -284,6 +362,7 @@ class ScreenSaverAssetLoaderTest {
         setPreference(API_KEY, "api-key")
         setPreference(SCREENSAVER_TYPE, type)
         setPreference(SCREENSAVER_ALBUMS, albums)
+        setPreference(SCREENSAVER_PEOPLE, people)
         setPreference(EXCLUDE_ASSETS_IN_ALBUM, excludedAlbums)
         setPreference(SCREENSAVER_SHOW_FAVORITES_ONLY, false)
 

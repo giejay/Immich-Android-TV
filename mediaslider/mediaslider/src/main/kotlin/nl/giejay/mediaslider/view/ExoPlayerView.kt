@@ -52,7 +52,7 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
             .setLoadControl(createLoadControl(config))
             .build()
         playerView.player = player
-        if (!config.isVideoSoundEnable) player?.volume = 0f
+        if (!config.playback.isVideoSoundEnable) player?.volume = 0f
 
         player?.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -145,7 +145,7 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
     @OptIn(UnstableApi::class)
     private fun createLoadControl(config: MediaSliderConfiguration): DefaultLoadControl {
         val builder = DefaultLoadControl.Builder()
-        if (config.useLargeVideoBuffer) {
+        if (config.playback.useLargeVideoBuffer) {
             builder
                 .setBufferDurationsMs(
                     MIN_BUFFER_MS,

@@ -30,6 +30,16 @@ npm run test:android:report
 npm run test:android:retry -- --all
 ```
 
+## Slow scenarios
+
+Scenarios tagged `@slow` (such as the 3,000-album picker in `large_album_library.feature`) are
+skipped unless `E2E_RUN_SLOW=1` is set. Run them locally when you change what they cover; the
+GitHub workflow never sets it.
+
+```bash
+E2E_RUN_SLOW=1 npm run test:android -- --feature large_album_library
+```
+
 ## Ports
 
 Slot *i* binds host port `22830 + i` (`E2E_IMMICH_PORT`) for `immich-server`, forwarded to `http://localhost:2283` inside the slot's emulator via `adb reverse`.

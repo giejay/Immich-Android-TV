@@ -1,7 +1,7 @@
 import { Given, Then, When } from '@cucumber/cucumber'
 import { clearAndLaunchApp } from '@giejay/android-e2e-runner/device'
 import { Key } from '@giejay/android-e2e-runner/keys'
-import { byText, dpadSelect, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
+import { byTag, byText, dpadSelect, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import { immichUrl, seedAlbumWithPhotos } from '../support/immich.js'
 import type { ImmichWorld } from '../support/world.js'
 
@@ -26,9 +26,15 @@ When('I open the album {string}', async (albumName: string) => {
   await dpadSelect(byText(albumName))
 })
 
+When('I toggle Use as screensaver on the album details screen', async () => {
+  await dpadSelect(byTag('album_screensaver_chip'))
+  await browser.pause(400)
+})
+
 When('I open the first photo in the album', async () => {
-  // Album details opens with focus inside the grid; pressing Down then Center opens the first asset.
+  // Album details hero action bar sits above the day-grouped grid; pressing Down then Center opens the first asset.
   await pressKey(Key.Down)
+  await browser.pause(400)
   await pressKey(Key.Center)
 })
 

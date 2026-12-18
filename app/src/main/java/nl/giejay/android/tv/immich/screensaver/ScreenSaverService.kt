@@ -13,6 +13,7 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.ApiClient
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ENABLED
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.util.MediaSliderListener
 import nl.giejay.mediaslider.view.MediaSliderView
@@ -26,10 +27,22 @@ class ScreenSaverService : DreamService(), MediaSliderListener, ScreenSaverAsset
     override fun onDreamingStarted() {
         ioScope = CoroutineScope(Job() + Dispatchers.IO)
         Timber.i("Starting screensaver")
-        if (!PreferenceManager.isLoggedId()) {
-            showScreenSaverMessage(R.string.screensaver_not_possible)
-            finish()
-            return
+        when (
+            resolveScreenSaverStartAction(
+                isLoggedIn = PreferenceManager.isLoggedId(),
+                enabled = PreferenceManager.get(SCREENSAVER_ENABLED),
+            )
+        ) {
+            ScreenSaverStartAction.SHOW_NOT_LOGGED_IN -> {
+                showScreenSaverMessage(R.string.screensaver_not_possible)
+                finish()
+                return
+            }
+            ScreenSaverStartAction.EXIT_SILENTLY -> {
+                finish()
+                return
+            }
+            ScreenSaverStartAction.START -> Unit
         }
         val apiKey = PreferenceManager.get(API_KEY)
         mediaSliderView = MediaSliderView(this)
@@ -76,4 +89,19 @@ class ScreenSaverService : DreamService(), MediaSliderListener, ScreenSaverAsset
         }
         return false
     }
+}
+
+internal enum class ScreenSaverStartAction {
+    START,
+    SHOW_NOT_LOGGED_IN,
+    EXIT_SILENTLY,
+}
+
+internal fun resolveScreenSaverStartAction(
+    isLoggedIn: Boolean,
+    enabled: Boolean,
+): ScreenSaverStartAction = when {
+    !isLoggedIn -> ScreenSaverStartAction.SHOW_NOT_LOGGED_IN
+    !enabled -> ScreenSaverStartAction.EXIT_SILENTLY
+    else -> ScreenSaverStartAction.START
 }

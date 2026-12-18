@@ -84,3 +84,36 @@ Then('the Albums navigation item is focused', async () => {
     `Expected nav_item_ALBUMS to be focused when returning to the rail, but focused node was: ${summary}`,
   )
 })
+
+When('I press right to focus the first album', async () => {
+  await pressKey(Key.Right)
+  await browser.pause(400)
+})
+
+When('I press enter on the remote', async () => {
+  await pressKey(Key.Enter)
+  await browser.pause(400)
+})
+
+Then('the album details header is visible', async () => {
+  await waitForVisible(byTag('album_play_slideshow'), 10_000)
+})
+
+When('I press back on the remote', async () => {
+  await pressKey(Key.Back)
+  await browser.pause(400)
+})
+
+Then('the Albums screen is visible', async () => {
+  await waitForVisible(byTag('albums_grid'), 10_000)
+})
+
+Then('the Home navigation item is focused', async () => {
+  const summary = await focusedSummary()
+  const navHome = await $(byTag('nav_item_HOME'))
+  const isFocused = (await navHome.getAttribute('focused')) === 'true'
+  assert.ok(
+    isFocused,
+    `Expected nav_item_HOME to be focused, but focused node was: ${summary}`,
+  )
+})

@@ -11,11 +11,20 @@ data class AssetExifInfo(
     val exifImageWidth: Int? = null,
     val exifImageHeight: Int? = null,
     val city: String? = null,
+    val state: String? = null,
     val country: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     @Serializable(with = DateSerializer::class)
     val dateTimeOriginal: Date? = null,
     val make: String? = null,
     val model: String? = null,
+    val lensModel: String? = null,
+    val fNumber: Double? = null,
+    val focalLength: Double? = null,
+    val exposureTime: String? = null,
+    val iso: Int? = null,
+    val fileSizeInByte: Long? = null,
 )
 
 @Serializable

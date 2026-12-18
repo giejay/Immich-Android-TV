@@ -69,7 +69,7 @@ class TimelineStoryProgressPlugin : SliderViewPlugin, SliderControllerPlugin, Sl
             startStoryProgressAnimation(
                 config,
                 context.context,
-                lastIntervalMs.takeIf { it > 0 } ?: (config.interval * MILLIS_PER_SECOND),
+                lastIntervalMs.takeIf { it > 0 } ?: (config.playback.interval * MILLIS_PER_SECOND),
                 handler,
             )
         }

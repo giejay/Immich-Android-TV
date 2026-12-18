@@ -31,7 +31,7 @@ import java.util.UUID
  * - `ignoreUnknownKeys` tolerates extra v3 fields
  * - `explicitNulls = false` omits null request parameters (e.g. `/search/random` without `page`/`order`)
  * - `coerceInputValues = true` falls back to Kotlin defaults when optional fields arrive null
- * - `encodeDefaults = true` includes non-null request defaults (`size`, `withExif`, `isFavorite`)
+ * - `encodeDefaults = true` includes non-null request defaults (`size`, `withExif`)
  */
 @OptIn(ExperimentalSerializationApi::class)
 val ApiJson: Json = Json {

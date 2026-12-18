@@ -145,6 +145,8 @@
     <string name="slide_animation_speed_desc">Vitesse de l’animation de transition en millisecondes</string>
     <string name="show_description_slideshow">Afficher la description</string>
     <string name="show_description_slideshow_desc">Afficher la description de l’élément dans le diaporama</string>
+    <string name="show_progress_bar_slideshow">Afficher la barre de progression</string>
+    <string name="show_progress_bar_slideshow_desc">Afficher une fine barre de progression en bas pendant le diaporama</string>
     <string name="show_media_count_slideshow">Afficher le nombre de médias</string>
     <string name="show_media_count_slideshow_desc">Afficher le nombre total d’éléments et l’élément actuellement sélectionné</string>
     <string name="show_date_slideshow">Afficher la date</string>
@@ -347,4 +349,14 @@
     <string name="search_no_results">Aucune photo ni vidéo trouvée.</string>
     <string name="search_people_selected">Personnes (%1$d)</string>
     <string name="search_people_done">Terminé</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d sous-dossier</item>
+        <item quantity="other">%d sous-dossiers</item>
+    </plurals>
+    <string name="image_cache_size">Taille du cache d’images</string>
+    <string name="image_cache_size_desc">Espace maximal utilisé pour conserver les photos téléchargées sur cet appareil. S’applique au prochain démarrage complet de l’application (fermez-la complètement ou redémarrez la TV) ; une réduction vide alors le cache. Par défaut : 250 MB.</string>
+    <string name="server_check_in_progress">Vérification du serveur…</string>
+    <string name="server_check_not_immich">Cette adresse a répondu, mais pas comme un serveur Immich. Utilisez l’adresse du serveur sans chemin, par exemple https://immich.example.org</string>
+    <string name="server_check_http_error">Le serveur a répondu à /api/server/ping par l’erreur %1$d. Vérifiez l’adresse et votre proxy inverse.</string>
+    <string name="server_check_unreachable">Impossible de joindre le serveur. Vérifiez l’adresse, votre réseau et le réglage de vérification SSL.</string>
 </resources>

@@ -13,7 +13,8 @@
     "test:dry": "android-e2e dry-run",
     "emulators": "android-e2e emulators",
     "typecheck": "tsc --noEmit",
-    "stack:up": "docker compose -p immich-tv-e2e -f docker-compose.e2e.yml up -d --wait",
+    "demo-library": "tsx support/generate_demo_library.ts",
+    "stack:up": "npm run demo-library && docker compose -p immich-tv-e2e -f docker-compose.e2e.yml up -d --wait",
     "stack:down": "docker compose -p immich-tv-e2e -f docker-compose.e2e.yml down -v"
   },
   "devDependencies": {

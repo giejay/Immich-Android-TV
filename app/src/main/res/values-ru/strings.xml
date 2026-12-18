@@ -146,6 +146,8 @@
     <string name="slide_animation_speed_desc">Скорость анимации в миллисекундах</string>
     <string name="show_description_slideshow">Показывать описание</string>
     <string name="show_description_slideshow_desc">Показывать описание элемента в слайд-шоу</string>
+    <string name="show_progress_bar_slideshow">Показывать индикатор прогресса</string>
+    <string name="show_progress_bar_slideshow_desc">Показывать узкую полосу прогресса внизу во время слайд-шоу</string>
     <string name="show_media_count_slideshow">Показывать количество медиа</string>
     <string name="show_media_count_slideshow_desc">Показывать общее количество и текущий элемент</string>
     <string name="show_date_slideshow">Показывать дату</string>
@@ -310,4 +312,16 @@
     <string name="meta_data_padding_dialog_title">Отступ сверху и снизу элемента</string>
     <string name="meta_data_delete_desc">Удалить элемент</string>
     <string name="meta_data_save_desc">Сохранить элемент</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d подпапка</item>
+        <item quantity="few">%d подпапки</item>
+        <item quantity="many">%d подпапок</item>
+        <item quantity="other">%d подпапок</item>
+    </plurals>
+    <string name="image_cache_size">Размер кеша изображений</string>
+    <string name="image_cache_size_desc">Максимальный объём памяти для хранения загруженных фото на устройстве. Применяется при следующем полном запуске приложения (закройте его полностью или перезагрузите ТВ); при уменьшении кеш при этом очищается. По умолчанию: 250 MB.</string>
+    <string name="server_check_in_progress">Проверка сервера…</string>
+    <string name="server_check_not_immich">Этот адрес ответил, но не как сервер Immich. Укажите адрес сервера без пути, например https://immich.example.org</string>
+    <string name="server_check_http_error">Сервер ответил на /api/server/ping ошибкой %1$d. Проверьте адрес и обратный прокси.</string>
+    <string name="server_check_unreachable">Не удалось подключиться к серверу. Проверьте адрес, сеть и настройку проверки SSL.</string>
 </resources>

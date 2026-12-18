@@ -41,7 +41,10 @@ private const val HERO_SCRIM_ALPHA = 0.88f
 private const val SIDE_SCRIM_ALPHA = 0.86f
 private const val SCRIM_SOFT_ALPHA = 0.28f
 private const val SUBTITLE_TEXT_ALPHA = 0.78f
-private const val PLAY_ICON_DP = 11
+private const val PLAY_ICON_DP = 13
+private const val PLAY_BUTTON_HEIGHT_DP = 32
+private const val PLAY_BUTTON_PADDING_DP = 13
+private const val PLAY_BUTTON_GAP_DP = 5
 private const val PEOPLE_AVATAR_DP = 40
 private const val PEOPLE_OVERLAP_STEP_DP = 28
 private const val PEOPLE_MAX_SHOWN = 4
@@ -54,6 +57,7 @@ internal fun BentoHeroTile(
     heroCard: MediaCardModel?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    fallbackThumbnailUrl: String? = null,
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
@@ -71,9 +75,8 @@ internal fun BentoHeroTile(
             .background(colors.surface),
     ) {
         ImmichAsyncImage(
-            url = heroCard?.thumbnailUrl,
+            url = heroCard?.thumbnailUrl ?: fallbackThumbnailUrl,
             contentDescription = title,
-            fallbackLabel = title,
             modifier = Modifier.fillMaxSize(),
         )
         Box(
@@ -138,14 +141,14 @@ private fun BentoHeroFooter(
 @Composable
 private fun HeroPlayBadge() {
     val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
     Row(
         modifier = Modifier
+            .height(PLAY_BUTTON_HEIGHT_DP.dp)
             .clip(ImmichTheme.shapes.pill)
             .background(colors.accent)
-            .padding(horizontal = spacing.md, vertical = spacing.xs),
+            .padding(horizontal = PLAY_BUTTON_PADDING_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(PLAY_BUTTON_GAP_DP.dp),
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_bento_play),
@@ -337,13 +340,17 @@ internal fun BentoSeasonalTile(
                 color = colors.muted,
             )
             Text(
-                text = stringResource(R.string.on_this_day),
+                text = section.titleFormatRes
+                    ?.let { stringResource(it, *section.titleArgs.toTypedArray()) }
+                    ?: stringResource(R.string.on_this_day),
                 style = ImmichTheme.typography.display,
                 color = colors.onSurface,
                 maxLines = 1,
             )
             Text(
-                text = stringResource(R.string.seasonal_subtitle),
+                text = section.subtitleRes
+                    ?.let { stringResource(it, *section.subtitleArgs.toTypedArray()) }
+                    ?: stringResource(R.string.seasonal_subtitle),
                 style = ImmichTheme.typography.caption,
                 color = colors.onSurface.copy(alpha = SUBTITLE_TEXT_ALPHA),
                 maxLines = 1,

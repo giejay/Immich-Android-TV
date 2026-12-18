@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.ImmichApplication
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
+import nl.giejay.android.tv.immich.ui.theme.ThemeId
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,11 +24,16 @@ class PreferencesJvmTest {
             .mapNotNull { it.objectInstance }
 
         assertThat(prefObjects).isNotEmpty()
-        assertThat(screenObjects).hasSize(11)
+        assertThat(screenObjects).hasSize(10)
         assertThat(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM("a1", "Holidays").key())
             .isEqualTo("photos_sorting_a1")
-        assertThat(AlbumDetailsSettingsScreen("a1", "Holidays").key)
-            .isEqualTo("album_settings_a1")
+    }
+
+    @Test
+    fun storedClassicThemeFallsBackToBento() {
+        // "CLASSIC" shipped before the Classic theme was deleted; a stored value must keep working.
+        assertThat(APP_THEME.fromPrefValue("CLASSIC")).isEqualTo(ThemeId.BENTO)
+        assertThat(APP_THEME.fromPrefValue("GALLERY")).isEqualTo(ThemeId.GALLERY)
     }
 
     @Test
@@ -37,9 +43,11 @@ class PreferencesJvmTest {
         assertThat(DISABLE_SSL_VERIFICATION.key()).isEqualTo("disableSSLVerification")
         assertThat(DEBUG_MODE.key()).isEqualTo("debug_mode")
         assertThat(LOAD_BACKGROUND_IMAGE.key()).isEqualTo("load_background_image")
+        assertThat(IMAGE_CACHE_SIZE_MB.key()).isEqualTo("image_cache_size_mb")
         assertThat(HIDDEN_HOME_ITEMS.key()).isEqualTo("hidden_home_items")
         assertThat(USER_ID.key()).isEqualTo("user_id")
         assertThat(SCREENSAVER_START_NOW.key()).isEqualTo("screensaver_start_now")
+        assertThat(SCREENSAVER_ENABLED.key()).isEqualTo("screensaver_enabled")
         assertThat(SCREENSAVER_INTERVAL.key()).isEqualTo("screensaver_interval")
         assertThat(SCREENSAVER_TYPE.key()).isEqualTo("screensaver_type")
         assertThat(SLIDER_INTERVAL.key()).isEqualTo("slider_interval")
@@ -63,10 +71,12 @@ class SharedAppPreferencesRobolectricTest {
 
         appPrefs.save(HOST_NAME, "https://immich.example.com/")
         appPrefs.save(SCREENSAVER_TYPE, ScreenSaverType.PEOPLE)
+        appPrefs.save(SCREENSAVER_ENABLED, false)
         appPrefs.save(PHOTOS_SORTING, PhotosOrder.NEWEST_OLDEST)
 
         assertThat(appPrefs.hostName).isEqualTo("https://immich.example.com")
         assertThat(appPrefs.get(SCREENSAVER_TYPE)).isEqualTo(ScreenSaverType.PEOPLE)
+        assertThat(appPrefs.get(SCREENSAVER_ENABLED)).isFalse()
         assertThat(appPrefs.observe(SCREENSAVER_TYPE).first()).isEqualTo(ScreenSaverType.PEOPLE)
 
         // Specific album sorting inherits global PHOTOS_SORTING until overridden.
@@ -75,8 +85,6 @@ class SharedAppPreferencesRobolectricTest {
         appPrefs.save(albumSortPref, PhotosOrder.RANDOM)
         assertThat(appPrefs.get(albumSortPref)).isEqualTo(PhotosOrder.RANDOM)
 
-        assertThat(AlbumDetailsSettingsScreen("album-42", "Trip").resolveTitle(context))
-            .contains("Trip")
         assertThat(ContentType.IMAGE.getTitle(context)).isEqualTo("Image")
     }
 }

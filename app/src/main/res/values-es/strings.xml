@@ -144,6 +144,8 @@
     <string name="slide_animation_speed_desc">Velocidad de la animación de deslizamiento en milisegundos</string>
     <string name="show_description_slideshow">Mostrar descripción</string>
     <string name="show_description_slideshow_desc">Muestra la descripción del elemento en la presentación</string>
+    <string name="show_progress_bar_slideshow">Mostrar barra de progreso</string>
+    <string name="show_progress_bar_slideshow_desc">Muestra una barra de progreso inferior durante la presentación</string>
     <string name="show_media_count_slideshow">Mostrar contador de elementos</string>
     <string name="show_media_count_slideshow_desc">Muestra el número total de elementos y el elemento seleccionado</string>
     <string name="show_date_slideshow">Mostrar fecha</string>
@@ -319,4 +321,14 @@
     <string name="favorite_removed">Quitado de favoritos</string>
     <string name="favorite_add_failed">No se ha podido añadir a favoritos</string>
     <string name="favorite_remove_failed">No se ha podido quitar de favoritos</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d subcarpeta</item>
+        <item quantity="other">%d subcarpetas</item>
+    </plurals>
+    <string name="image_cache_size">Tamaño de la caché de imágenes</string>
+    <string name="image_cache_size_desc">Espacio máximo para guardar en este dispositivo las fotos descargadas. Se aplica la próxima vez que la app arranque desde cero (ciérrala del todo o reinicia la tele); si lo reduces, la caché se vacía en ese momento. Predeterminado: 250 MB.</string>
+    <string name="server_check_in_progress">Comprobando el servidor…</string>
+    <string name="server_check_not_immich">Esta dirección respondió, pero no como un servidor Immich. Usa la dirección del servidor sin ruta, por ejemplo https://immich.example.org</string>
+    <string name="server_check_http_error">El servidor respondió a /api/server/ping con el error %1$d. Revisa la dirección y tu proxy inverso.</string>
+    <string name="server_check_unreachable">No se pudo conectar con el servidor. Revisa la dirección, tu red y el ajuste de verificación SSL.</string>
 </resources>

@@ -6,6 +6,7 @@ import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.PeopleResponse
 import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
+import nl.giejay.android.tv.immich.api.model.PersonStatistics
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
 import nl.giejay.android.tv.immich.api.model.TimeBucketAssetsResponse
@@ -43,7 +44,10 @@ interface ApiService {
     suspend fun getAsset(@Path("id") id: String): Response<Asset>
 
     @GET("people")
-    suspend fun listPeople(): Response<PeopleResponse>
+    suspend fun listPeople(@Query("withHidden") withHidden: Boolean? = null): Response<PeopleResponse>
+
+    @GET("people/{id}/statistics")
+    suspend fun getPersonStatistics(@Path("id") id: String): Response<PersonStatistics>
 
     @GET("search/suggestions")
     suspend fun searchSuggestions(
@@ -65,7 +69,11 @@ interface ApiService {
         @Query("order") order: String = "desc",
         @Query("visibility") visibility: String? = "timeline",
         @Query("withPartners") withPartners: Boolean? = null,
-        @Query("userId") userId: String? = null
+        @Query("userId") userId: String? = null,
+        // personId (with no userId) is how Immich's own web UI lists a person's photos; unlike
+        // /search it also covers assets that are only reachable through a shared album.
+        @Query("personId") personId: String? = null,
+        @Query("isFavorite") isFavorite: Boolean? = null
     ): Response<List<TimeBucketSummary>>
 
     @GET("timeline/bucket")
@@ -74,7 +82,9 @@ interface ApiService {
         @Query("order") order: String = "desc",
         @Query("visibility") visibility: String? = "timeline",
         @Query("withPartners") withPartners: Boolean? = null,
-        @Query("userId") userId: String? = null
+        @Query("userId") userId: String? = null,
+        @Query("personId") personId: String? = null,
+        @Query("isFavorite") isFavorite: Boolean? = null
     ): Response<TimeBucketAssetsResponse>
 
     @GET("memories")

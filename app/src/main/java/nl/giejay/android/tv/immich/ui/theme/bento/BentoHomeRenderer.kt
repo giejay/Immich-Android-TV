@@ -23,6 +23,15 @@ import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 private const val TOP_GRID_WEIGHT = 2f
 private const val BOTTOM_GRID_WEIGHT = 1f
 
+/**
+ * First library photo in the feed, used as the hero image when there is no memory with a photo.
+ * Keeps the hero from rendering an empty gradient or a letter monogram.
+ */
+internal fun heroFallbackThumbnailUrl(sections: List<HomeSectionState>): String? =
+    sections.firstNotNullOfOrNull { section ->
+        section.cards.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+    }
+
 object BentoHomeRenderer : HomeRenderer {
 
     @Composable
@@ -33,6 +42,8 @@ object BentoHomeRenderer : HomeRenderer {
     ) {
         val spacing = ImmichTheme.spacing
         val byId = sections.associateBy { it.sectionId }
+        // Never leave the hero empty: reuse the first library photo when there is no memory.
+        val fallbackThumbnailUrl = heroFallbackThumbnailUrl(sections)
         // First entry from the nav lands on the hero tile, not the tile nearest the nav item.
         val heroRequester = remember { FocusRequester() }
 
@@ -42,8 +53,8 @@ object BentoHomeRenderer : HomeRenderer {
                 .testTag("bento_home_feed")
                 .focusMemory(heroRequester)
                 .padding(
-                    start = spacing.screenHorizontal,
-                    end = spacing.screenHorizontal,
+                    start = spacing.contentStart,
+                    end = spacing.contentEnd,
                     bottom = spacing.screenVertical,
                 ),
             verticalArrangement = Arrangement.spacedBy(spacing.gridGap),
@@ -52,6 +63,7 @@ object BentoHomeRenderer : HomeRenderer {
                 byId = byId,
                 fallbackSectionId = sections.firstOrNull { it.sectionId != HomeSection.MEMORIES.name }?.sectionId
                     ?: HomeSection.TIMELINE.name,
+                fallbackThumbnailUrl = fallbackThumbnailUrl,
                 onAction = onAction,
                 heroRequester = heroRequester,
                 modifier = Modifier
@@ -73,6 +85,7 @@ object BentoHomeRenderer : HomeRenderer {
 private fun TopBentoArea(
     byId: Map<String, HomeSectionState>,
     fallbackSectionId: String,
+    fallbackThumbnailUrl: String?,
     onAction: (HomeAction) -> Unit,
     heroRequester: FocusRequester,
     modifier: Modifier = Modifier,
@@ -91,6 +104,7 @@ private fun TopBentoArea(
     ) {
         BentoHeroTile(
             heroCard = heroCard,
+            fallbackThumbnailUrl = fallbackThumbnailUrl,
             onClick = {
                 if (heroCard != null) {
                     onAction(HomeAction.OpenCard(HomeSection.MEMORIES.name, heroCard))
@@ -211,6 +225,7 @@ private fun BottomBentoRow(
                 HomeSection.SETTINGS.name -> BentoScreensaverTile(
                     section = section,
                     onClick = { onAction(HomeAction.OpenScreensaverSettings) },
+                    onToggle = { onAction(HomeAction.ToggleScreensaver) },
                     modifier = tileModifier,
                 )
             }

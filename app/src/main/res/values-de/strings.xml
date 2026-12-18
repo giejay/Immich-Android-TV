@@ -131,6 +131,8 @@
     <string name="slide_animation_speed_desc">Dauer des Bildwechsels in Millisekunden</string>
     <string name="show_description_slideshow">Beschreibung zeigen</string>
     <string name="show_description_slideshow_desc">Beschreibung des Bildes in der Diashow zeigen</string>
+    <string name="show_progress_bar_slideshow">Fortschrittsbalken anzeigen</string>
+    <string name="show_progress_bar_slideshow_desc">Schmalen Fortschrittsbalken unten während der Diashow anzeigen</string>
     <string name="show_media_count_slideshow">Anzahl zeigen</string>
     <string name="show_media_count_slideshow_desc">Gesamtzahl der Bilder und Nummer des aktuellen Bildes zeigen</string>
     <string name="show_date_slideshow">Datum zeigen</string>
@@ -306,4 +308,14 @@
     <string name="favorite_removed">Aus Favoriten entfernt</string>
     <string name="favorite_add_failed">Hinzufügen zu Favoriten fehlgeschlagen</string>
     <string name="favorite_remove_failed">Entfernen aus Favoriten fehlgeschlagen</string>
+    <plurals name="folders_subfolder_count">
+        <item quantity="one">%d Unterordner</item>
+        <item quantity="other">%d Unterordner</item>
+    </plurals>
+    <string name="image_cache_size">Größe des Bildcaches</string>
+    <string name="image_cache_size_desc">Maximaler Speicherplatz für heruntergeladene Fotos auf diesem Gerät. Gilt beim nächsten vollständigen Start der App (App ganz beenden oder Fernseher neu starten); beim Verkleinern wird der Cache dabei geleert. Standard: 250 MB.</string>
+    <string name="server_check_in_progress">Server wird geprüft…</string>
+    <string name="server_check_not_immich">Diese Adresse hat geantwortet, aber nicht als Immich-Server. Verwende die Serveradresse ohne Pfad, zum Beispiel https://immich.example.org</string>
+    <string name="server_check_http_error">Der Server hat auf /api/server/ping mit Fehler %1$d geantwortet. Prüfe die Adresse und deinen Reverse-Proxy.</string>
+    <string name="server_check_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse, dein Netzwerk und die Einstellung zur SSL-Überprüfung.</string>
 </resources>

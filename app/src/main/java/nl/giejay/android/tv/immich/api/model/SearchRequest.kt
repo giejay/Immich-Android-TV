@@ -16,5 +16,5 @@ data class SearchRequest(
     val takenAfter: String? = null,
     val withExif: Boolean = true,
     val visibility: String? = null,
-    val isFavorite: Boolean = false,
+    val isFavorite: Boolean? = null,
 )

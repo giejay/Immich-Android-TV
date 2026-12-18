@@ -1,4 +1,4 @@
-﻿package nl.giejay.android.tv.immich.home
+package nl.giejay.android.tv.immich.home
 
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -12,10 +12,12 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.R
@@ -213,6 +215,67 @@ class BentoHomeScreenTest {
     }
 
     @Test
+    fun homeTilesShowTheDesignBadgesAndNeverRenderAHeroMonogram() {
+        val sections = fixtureSections().map { section ->
+            when (section.sectionId) {
+                HomeSection.MEMORIES.name -> section.copy(
+                    // The reported bug: a missing memory photo left the hero showing "BR".
+                    cards = listOf(MediaCardModel(id = "m1", title = "Browse library")),
+                )
+                HomeSection.RECENT.name -> section.copy(badgeCount = 12)
+                HomeSection.SEASONAL.name -> section.copy(
+                    titleFormatRes = R.string.seasonal_title,
+                    titleArgs = listOf("July"),
+                    subtitleRes = R.string.seasonal_span,
+                    subtitleArgs = listOf("July", "2019 \u2013 2025"),
+                )
+                else -> section
+            }
+        }
+        val state = fixtureUiState().copy(sections = sections)
+
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
+                BentoHomeScreen(
+                    state = state,
+                    onSelectDestination = {},
+                    onHomeAction = {},
+                    onRetry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("+12 this week").assertIsDisplayed()
+        composeRule.onNodeWithText("in your library").assertIsDisplayed()
+        composeRule.onNodeWithText("Every July, 2019 \u2013 2025").assertIsDisplayed()
+        composeRule.onNodeWithText("July past").assertIsDisplayed()
+        composeRule.onNodeWithText("BR").assertDoesNotExist()
+        composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_home_badges.png"))
+    }
+
+    @Test
+    fun longPressingTheScreensaverTileTogglesIt() {
+        val actions = mutableListOf<HomeAction>()
+        val state = fixtureUiState()
+
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
+                BentoHomeScreen(
+                    state = state,
+                    onSelectDestination = {},
+                    onHomeAction = { actions.add(it) },
+                    onRetry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("bento_tile_${HomeSection.SETTINGS.name}")
+            .performTouchInput { longClick() }
+
+        assertThat(actions).containsExactly(HomeAction.ToggleScreensaver)
+    }
+
+    @Test
     fun bentoHomeTopNavMatchesRoborazziBaseline() {
         val state = fixtureUiState(NavPosition.TOP)
         composeRule.setContent {
@@ -273,17 +336,16 @@ class BentoHomeScreenTest {
         composeRule.onNodeWithTag("settings_hub_screen").assertIsDisplayed()
         composeRule.onNodeWithText("Appearance & home").assertIsDisplayed()
         composeRule.onNodeWithText("Bento").assertIsDisplayed()
-        composeRule.onNodeWithText("Classic").assertIsDisplayed()
+        composeRule.onNodeWithText("Classic").assertDoesNotExist()
         composeRule.onNodeWithText("Left rail").assertIsDisplayed()
         composeRule.onNodeWithText("Top bar").assertIsDisplayed()
         composeRule.onNodeWithText("Right rail").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("appearance_theme_${ThemeId.CLASSIC.name}").performClick()
+        composeRule.onNodeWithTag("appearance_theme_${ThemeId.BENTO.name}").assertIsDisplayed()
         composeRule.onNodeWithTag("appearance_accent_${AccentPreset.EMERALD.name}").performClick()
         composeRule.onNodeWithTag("appearance_nav_${NavPosition.TOP.name}").performClick()
 
         assertThat(recordedActions).containsExactly(
-            AppearanceAction.SelectTheme(ThemeId.CLASSIC),
             AppearanceAction.SelectAccent(AccentPreset.EMERALD),
             AppearanceAction.SelectNavPosition(NavPosition.TOP),
         ).inOrder()

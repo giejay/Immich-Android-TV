@@ -74,4 +74,21 @@ class SearchRequestVisibilityTest {
             formatted.matches(Regex(""".*(Z|[+-]\d{2}:\d{2})$"""))
         )
     }
+
+    @Test
+    fun `search request omits isFavorite when false and sends true when enabled`() {
+        val defaultRequest = SearchRequest(page = 1, size = 50, albumIds = listOf("album-1"))
+        val unfilteredRequest = buildListAssetsSearchRequest(
+            page = 1, pageCount = 50, albumIds = listOf("album-1"), order = "desc",
+            type = null, personIds = emptyList(), endDate = null, fromDate = null, isFavorite = false
+        )
+        val favoritesOnlyRequest = buildListAssetsSearchRequest(
+            page = 1, pageCount = 50, albumIds = listOf("album-1"), order = "desc",
+            type = null, personIds = emptyList(), endDate = null, fromDate = null, isFavorite = true
+        )
+
+        assertNull(defaultRequest.isFavorite)
+        assertNull(unfilteredRequest.isFavorite)
+        assertEquals(true, favoritesOnlyRequest.isFavorite)
+    }
 }

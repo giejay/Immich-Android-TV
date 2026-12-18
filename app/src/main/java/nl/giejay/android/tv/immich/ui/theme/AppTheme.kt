@@ -35,6 +35,10 @@ data class PersonModel(
     val name: String,
     val thumbnailUrl: String? = null,
     val selected: Boolean = false,
+    /** Small status pill on the card, e.g. the hidden badge. Ignored while [selected]. */
+    val badge: String? = null,
+    /** Number of photos the person appears in, when the server can report it. */
+    val photoCount: Int? = null,
 )
 
 @Immutable
@@ -48,9 +52,21 @@ data class NavDestination(
 data class HomeSectionState(
     val sectionId: String,
     @StringRes val titleRes: Int,
+    /** Concrete title overriding [titleRes] (e.g. Seasonal's "December past"). */
+    @StringRes val titleFormatRes: Int? = null,
+    val titleArgs: List<String> = emptyList(),
     val subtitle: String? = null,
+    /** Localised, formatted alternative to [subtitle], resolved where the text is shown. */
+    @StringRes val subtitleRes: Int? = null,
+    val subtitleArgs: List<String> = emptyList(),
     val cards: List<MediaCardModel> = emptyList(),
     val people: List<PersonModel> = emptyList(),
+    /** Optional backdrop thumbnail url for bottom bento tiles. */
+    val backdropUrl: String? = null,
+    /** Small accent badge, e.g. Recent's "+12 this week". */
+    val badgeCount: Int? = null,
+    /** Whether the screen saver tile's switch is on. */
+    val enabled: Boolean = true,
 )
 
 sealed interface HomeAction {
@@ -58,6 +74,7 @@ sealed interface HomeAction {
     data class OpenCard(val sectionId: String, val card: MediaCardModel) : HomeAction
     data class OpenPerson(val person: PersonModel) : HomeAction
     data object OpenScreensaverSettings : HomeAction
+    data object ToggleScreensaver : HomeAction
 }
 
 interface ThemeComponents {
@@ -74,6 +91,7 @@ interface ThemeComponents {
         model: PersonModel,
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
+        onFocus: () -> Unit = {},
     )
 
     @Composable
@@ -105,7 +123,9 @@ data class AppTheme(
         primaryTextColor = tokens.colors.onSurface.toArgb(),
         secondaryTextColor = tokens.colors.muted.toArgb(),
         accentColor = tokens.colors.accent.toArgb(),
+        onAccentColor = tokens.colors.onAccent.toArgb(),
         surfaceColor = tokens.colors.scrim.toArgb(),
+        borderColor = tokens.colors.border.toArgb(),
     )
 }
 

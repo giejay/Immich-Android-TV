@@ -14,10 +14,17 @@
     "exifImageWidth": 4032,
     "exifImageHeight": 3024,
     "city": "Positano",
+    "state": "Campania",
     "country": "Italy",
+    "latitude": 40.6281,
+    "longitude": 14.4850,
     "dateTimeOriginal": "2026-07-04T14:30:00.000Z",
     "make": "Sony",
-    "model": "ILCE-7CM2"
+    "model": "ILCE-7CM2",
+    "fNumber": 1.8,
+    "focalLength": 24.0,
+    "exposureTime": "1/2000",
+    "iso": 100
   },
   "people": [
     {

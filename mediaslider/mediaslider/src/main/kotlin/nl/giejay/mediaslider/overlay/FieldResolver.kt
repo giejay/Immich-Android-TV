@@ -39,6 +39,7 @@ object FieldResolvers {
     /**
      * Left and centre zones resolve against the main photo; right zones resolve against the
      * secondary photo when displaying a merged portrait pair (falling back to the main photo).
+     * For a pair, render [OverlayLayout.forPortraitPair] so both photos get their fields.
      */
     fun targetItemForZone(zone: OverlayZone, holder: SliderItemViewHolder): SliderItem =
         when (zone) {

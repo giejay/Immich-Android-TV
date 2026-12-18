@@ -10,6 +10,7 @@ private const val HEADLINE_TEXT_SP = 44f
 private const val SCALE_SMALL = 0.85f
 private const val SCALE_MEDIUM = 1.0f
 private const val SCALE_LARGE = 1.2f
+private const val SCALE_XLARGE = 1.45f
 private const val SMALL_FONT_MAX_SP = 16
 private const val MEDIUM_FONT_MAX_SP = 20
 private const val LARGE_FONT_MAX_SP = 32
@@ -52,6 +53,7 @@ enum class TextScale(val factor: Float) {
     S(SCALE_SMALL),
     M(SCALE_MEDIUM),
     L(SCALE_LARGE),
+    XL(SCALE_XLARGE),
 }
 
 /** Background/contrast treatment behind overlay text. */

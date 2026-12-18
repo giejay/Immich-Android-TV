@@ -13,6 +13,9 @@ When('I select the {string} overlay zone', async (zoneLabel: string) => {
 })
 
 When('I add the {string} field', async (chipLabel: string) => {
+  // The calm editor keeps the field palette closed behind the dashed "+ Add field" row, so open
+  // it first and then pick the chip it reveals.
+  await dpadSelect(byTag('overlay_add_field_row'))
   await dpadSelect(byText(chipLabel))
 })
 

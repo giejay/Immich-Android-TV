@@ -1399,8 +1399,8 @@ class TouchImageView @JvmOverloads constructor(context: Context, attrs: Attribut
 
         val xZoomPan = (viewWidth.toFloat() * scaleUp * 0.5f) - (viewWidth.toFloat() * 0.5f)
         val yZoomPan = (viewHeight.toFloat() * scaleUp * 0.5f) - (viewHeight.toFloat() * 0.5f)
-        val holdOrZoomDuration = ((config.interval - 1).toFloat() * 0.03f * 1000f).toLong()
-        val scrollDuration = ((config.interval - 1).toFloat() * 0.8f * 1000f).toLong()
+        val holdOrZoomDuration = ((config.playback.interval - 1).toFloat() * 0.03f * 1000f).toLong()
+        val scrollDuration = ((config.playback.interval - 1).toFloat() * 0.8f * 1000f).toLong()
         val randomizeDirection = floatArrayOf(-1f,1f).random()
         val aspectRatio = getAspectRatio()
         if (aspectRatio > 2.0f) {
@@ -1412,11 +1412,13 @@ class TouchImageView @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     fun zoomAndPanEffect(config: MediaSliderConfiguration, sliderItem: SliderItemViewHolder) {
-        if (!config.isOnlyUseThumbnails && config.interval <= 3)
+        val interval = config.playback.interval
+        val onlyThumbnails = config.image.isOnlyUseThumbnails
+        if (!onlyThumbnails && interval <= 3)
             return
 
-        val zoomEffectPercent = config.zoomEffectPercent.toFloat() / 100.0f
-        val panEffectPercent = config.panEffectPercent.toFloat() / 100.0f
+        val zoomEffectPercent = config.effects.zoomEffectPercent.toFloat() / 100.0f
+        val panEffectPercent = config.effects.panEffectPercent.toFloat() / 100.0f
         val xLimit = (imageWidth * 0.5).toInt()
         val yLimit = (imageHeight * 0.5).toInt()
         fun getRandomScaleValue(): Float {
@@ -1435,12 +1437,13 @@ class TouchImageView @JvmOverloads constructor(context: Context, attrs: Attribut
         var rndX2 = rndX
         var rndY2 = rndY
         var rndScale2 = rndScale
-        val actionDuration = (config.interval * 0.98f * 1000).toLong()
+        val actionDuration = (interval * 0.98f * 1000).toLong()
         var phase1Duration = actionDuration
         var phase2Duration = actionDuration
         var randomAction = 0
-        val onlyUse1PhaseActions = config.interval <= 5
-        val canUseZoomOutActions = config.animationSpeedMillis <= 100 && ((config.isOnlyUseThumbnails && config.interval < 10) || (config.interval >= 10))
+        val onlyUse1PhaseActions = interval <= 5
+        val canUseZoomOutActions = config.effects.animationSpeedMillis <= 100 &&
+            ((onlyThumbnails && interval < 10) || interval >= 10)
         val randomActionLowerLimit = 0
         val randomActionUpperLimit1Phase = 2
         val randomActionUpperLimit1PhaseExcludingZoomOut = 1

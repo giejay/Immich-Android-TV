@@ -11,6 +11,7 @@
 .idea
 .DS_Store
 /build
+/.kotlin
 /captures
 .externalNativeBuild
 .cxx
@@ -22,3 +23,6 @@ service-account-key.json
 e2e/node_modules/
 e2e/reports/
 e2e/.appium/
+
+# Play Store upload service account key
+upload-google-service-account-play.json

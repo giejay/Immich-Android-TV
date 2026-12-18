@@ -34,17 +34,22 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.settings.prefs.PrefRowCallbacks
 import nl.giejay.android.tv.immich.settings.prefs.PrefScreenPane
+import nl.giejay.android.tv.immich.settings.prefs.SlideshowSettingsPane
+import nl.giejay.android.tv.immich.shared.prefs.ViewSlideshowPrefScreen
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
-private const val CATEGORY_SIDEBAR_WIDTH_DP = 176
-private const val CATEGORY_ROW_HEIGHT_DP = 32
-private const val CATEGORY_ICON_DP = 14
+private const val CATEGORY_SIDEBAR_WIDTH_DP = 212
+private const val CATEGORY_ROW_HEIGHT_DP = 38
+private const val CATEGORY_ICON_DP = 18
+private const val CATEGORY_SELECTED_BG_ALPHA = 0.14f
+private const val DIVIDER_ALPHA = 0.6f
 
 /**
  * Settings as one screen: categories on the left, the selected category's settings on the right.
@@ -80,7 +85,12 @@ fun SettingsHubScreen(
             .testTag("settings_hub_screen")
             .fillMaxSize()
             .background(ImmichTheme.colors.background)
-            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical)
+            .padding(
+                start = spacing.contentStart,
+                end = spacing.contentEnd,
+                top = spacing.screenVertical,
+                bottom = spacing.screenVertical,
+            )
             .focusEntryTarget { categoryRequesters[state.selected] },
     ) {
         Text(
@@ -91,7 +101,7 @@ fun SettingsHubScreen(
         Spacer(modifier = Modifier.height(spacing.md))
         Row(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             SettingsCategoryList(
                 selected = state.selected,
@@ -102,6 +112,12 @@ fun SettingsHubScreen(
                     .width(CATEGORY_SIDEBAR_WIDTH_DP.dp)
                     .fillMaxHeight()
                     .focusEntryTarget { categoryRequesters[state.selected] },
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(ImmichTheme.colors.border.copy(alpha = DIVIDER_ALPHA)),
             )
             // Keyed per category so the pane's focus memory starts fresh for each one.
             key(state.selected) {
@@ -128,29 +144,53 @@ private fun SettingsPaneContent(
     onRunPrefAction: (String) -> Unit,
 ) {
     val screen = state.currentScreen
+    val callbacks = PrefRowCallbacks(
+        onToggle = { onAction(SettingsHubAction.Toggle(it)) },
+        onToggleChoice = { onAction(SettingsHubAction.ToggleChoice(it)) },
+        onSelectChoice = { key, value -> onAction(SettingsHubAction.SelectChoice(key, value)) },
+        onStep = { key, delta -> onAction(SettingsHubAction.Step(key, delta)) },
+        onOpenLink = { onAction(SettingsHubAction.OpenLink(it)) },
+        onRunAction = onRunPrefAction,
+    )
     when {
         state.selected.content == SettingsContent.Appearance -> AppearanceScreen(
             state = appearanceState,
             onAction = onAppearanceAction,
             modifier = Modifier.fillMaxSize(),
         )
-        screen != null -> PrefScreenPane(
+        screen != null && screen.key == ViewSlideshowPrefScreen.key -> SlideshowSettingsPane(
             screen = screen,
             sections = state.sections,
-            depth = state.screenStack.size,
-            handlesBack = state.handlesBack,
+            transition = state.slideshowTransition,
             focusRequest = state.focusRequest,
-            callbacks = PrefRowCallbacks(
-                onToggle = { onAction(SettingsHubAction.Toggle(it)) },
-                onToggleChoice = { onAction(SettingsHubAction.ToggleChoice(it)) },
-                onSelectChoice = { key, value -> onAction(SettingsHubAction.SelectChoice(key, value)) },
-                onStep = { key, delta -> onAction(SettingsHubAction.Step(key, delta)) },
-                onOpenLink = { onAction(SettingsHubAction.OpenLink(it)) },
-                onRunAction = onRunPrefAction,
-            ),
+            handlesBack = state.handlesBack,
             onBack = { onAction(SettingsHubAction.Back) },
+            onTransitionChange = { onAction(SettingsHubAction.SetSlideshowTransition(it)) },
+            callbacks = callbacks,
             modifier = Modifier.fillMaxSize(),
         )
+        screen != null -> Column(modifier = Modifier.fillMaxSize()) {
+            if (state.screenStack.size == 1) {
+                Text(
+                    text = stringResource(state.selected.titleRes),
+                    style = ImmichTheme.typography.title,
+                    color = ImmichTheme.colors.onBackground,
+                    modifier = Modifier
+                        .testTag("settings_pane_title")
+                        .padding(bottom = ImmichTheme.spacing.sm),
+                )
+            }
+            PrefScreenPane(
+                screen = screen,
+                sections = state.sections,
+                depth = state.screenStack.size,
+                handlesBack = state.handlesBack,
+                focusRequest = state.focusRequest,
+                callbacks = callbacks,
+                onBack = { onAction(SettingsHubAction.Back) },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -195,7 +235,7 @@ private fun SettingsCategoryRow(
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
-    val bg = if (selected) colors.surfaceRaised else Color.Transparent
+    val bg = if (selected) colors.accent.copy(alpha = CATEGORY_SELECTED_BG_ALPHA) else Color.Transparent
     val iconTint = if (selected) colors.accent else colors.muted
     val textColor = if (selected) colors.onSurface else colors.muted
 
@@ -206,8 +246,9 @@ private fun SettingsCategoryRow(
             .height(CATEGORY_ROW_HEIGHT_DP.dp)
             .focusRequester(requester)
             .tvSelectable(
-                shape = ImmichTheme.shapes.chip,
+                shape = ImmichTheme.shapes.row,
                 selected = selected,
+                bordered = false,
                 onFocusChanged = { focused -> if (focused) onFocused() },
                 onClick = onClick,
             )
@@ -224,9 +265,11 @@ private fun SettingsCategoryRow(
         )
         Text(
             text = stringResource(category.titleRes),
-            style = ImmichTheme.typography.label,
+            style = ImmichTheme.typography.subtitle,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

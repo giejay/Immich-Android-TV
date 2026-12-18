@@ -6,6 +6,7 @@ its HTML source, with the design tokens. Direction C, "Bento", is the first them
 (A) and Gallery (B) must be addable later without touching screens.
 
 Engineering rules that apply to all of this live in [AGENTS.md](../../AGENTS.md).
+Slice-by-slice progress tracker and detailed implementation specs for remaining phases live in [roadmap.md](roadmap.md).
 
 ## Goals
 
@@ -199,6 +200,11 @@ pin them.
 2. **Entering content returns to the item focused there last**, else its first item:
    `Modifier.focusMemory(firstItem)` (Bento home, Appearance), `PaneFocusState` where a pane also
    moves focus itself (settings prefs), and `FocusPreservingHost` for View-based section fragments.
+   Grids inside a lazy container target the entry item explicitly with
+   `Modifier.focusEntryTarget { firstItem }` (`AlbumsScreen`, `PeopleScreen`, the asset feeds), since
+   the lazy layout is a focus group of its own.
+   A content screen never requests focus on first composition: that would take the D-pad away from
+   the nav rail the moment the section opens.
    Don't use Compose's `focusRestorer` for this: in the shell it fell back to the nearest item on
    first entry. Both helpers redirect only D-pad entries; an explicit `requestFocus` keeps its target.
 3. **When content is replaced under the focused item** (drill-down, collapse), the ViewModel says
@@ -206,8 +212,8 @@ pin them.
    wherever Compose re-homes it.
 
 **`ScreenLinkPref`** (new `Pref` type): a pref that opens another `PrefScreen`. Replaces
-`ActionPref` lambdas that navigated to a settings dialog by key, so the Compose renderer can open
-the target in place while Leanback dialogs keep navigating to it.
+`ActionPref` lambdas that navigated to a settings screen by key; the Compose settings hub opens the
+target in place, so its `onClick` answers `false` and the renderer does the navigation.
 
 ## Cautionary example: the timeline package
 
@@ -257,21 +263,20 @@ Each phase is one or a few PRs and leaves the app shippable.
    components, Roborazzi baselines. First Compose screen: the overlay editor (self-contained,
    high value). Retrofit moves to kotlinx.serialization once contract tests are green; Gson removed.
 3. **Shell and home** *(done).* P6, P7, `AppScaffold` with nav position, Bento home, Appearance settings.
-   The Leanback home stays available as "Classic" until phase 4 is done.
-4. **Screens.** Albums, Album details, Folders, People, Photos/Random/Recent/Seasonal grids,
-   Settings (a Compose renderer over the existing `PrefScreen` trees — exhaustive `when` over the
-   sealed `Pref` types).
-   *Settings: in progress.* The settings hub is one screen — categories left, the selected
-   category's prefs right (`PrefRowMapper` → `PrefRow`, rendered by `PrefScreenPane`). View,
-   Screensaver, Channels and Debug render in place: choices expand inline, sub-screens open inside
-   the pane (`ScreenLinkPref`), Back steps out. Server (sign-in), the overlay editor and Donate stay
-   separate full screens. Still on Leanback dialogs: album and asset-grid settings
-   (`AlbumDetailsSettingsScreen`, `GenericAssetsSettingsScreen`), the "Customize overlay" pref
-   actions, and the album/people pickers — they move with the Albums and People screens.
-   4b. **Timeline rebuild** — see "Cautionary example" above.
+4. **Screens** *(in progress — see [roadmap.md](roadmap.md)).* Albums (#318), Album details (#319),
+   People + Person assets (#320), the asset feeds (`Photos`, `Random`, `Recent`, `Seasonal`) with
+   `Partners` (#321) and the two-pane `Folders` screen (#322, which also deleted `FolderFragment`
+   and the `Folder` tree model) are done, along with the inline Settings hub (#314). #321 also deleted
+   `ThemeId.CLASSIC`, `ClassicHomeFragment` and the Leanback settings dialogs, so no theme checks or
+   dual Leanback paths may come back: every remaining slice **deletes** the legacy fragment of the
+   screen it migrates ([roadmap.md](roadmap.md) has the per-slice detail):
+   - **Slice 4b (NEXT):** `TimelineScreen` Compose rebuild + delete legacy `TimelineFragment`,
+     `VerticalCardGridFragment`, `GridFragment` and `SectionFragmentHost` — see "Cautionary example"
+     above. (`TimelineFragment` is `VerticalCardGridFragment`'s last subclass, which is why those two
+     outlived slice 4.5.)
 5. **Slideshow chrome.** Controls bar, details panel, `SliderStyle` from the theme. P4 and P8
    while in there.
-6. **Second theme.** Gallery or Ambient — the real test of the framework. Remove "Classic".
+6. **Second theme.** Gallery or Ambient — the real test of the framework.
 
 ## Decisions
 

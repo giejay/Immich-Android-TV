@@ -27,7 +27,7 @@ services:
       retries: 20
 
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v2.4.1}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.4.2}
     environment:
       DB_HOSTNAME: database
       DB_USERNAME: postgres
@@ -40,6 +40,10 @@ services:
       - "${E2E_IMMICH_PORT:-22830}:2283"
     volumes:
       - upload:/data
+      # Read-only demo tree scanned as an external library, so Folders shows real nested folders.
+      # e2e.config.ts generates the PNGs before the stack starts. `z` relabels the folder so an
+      # SELinux host (Fedora) lets the container read it; Docker without SELinux ignores it.
+      - ./demo-library:/demo-library:ro,z
     depends_on:
       database:
         condition: service_healthy

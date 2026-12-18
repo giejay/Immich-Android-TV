@@ -1,6 +1,5 @@
 package nl.giejay.android.tv.immich.shared.prefs
 
-import android.content.Context
 import androidx.preference.Preference
 import nl.giejay.android.tv.immich.R
 
@@ -10,6 +9,7 @@ data object ViewSlideshowDisplayPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                SLIDER_SHOW_PROGRESS_BAR,
                 SLIDER_ONLY_USE_THUMBNAILS,
                 SLIDER_FORCE_ORIGINAL_VIDEO,
                 SLIDER_DPAD_SEEK_IN_VIDEO,
@@ -27,6 +27,7 @@ data object ViewSlideshowEffectsPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                SLIDER_ANIMATION_SPEED,
                 SLIDER_ZOOM_SCROLL_PANORAMAS,
                 SLIDER_ZOOM_EFFECT,
                 SLIDER_PAN_EFFECT,
@@ -37,12 +38,21 @@ data object ViewSlideshowEffectsPrefScreen : PrefScreen(
     ),
 )
 
+/**
+ * The core slideshow controls live directly on this screen (the pane renders them flat); the
+ * remaining fine-tuning stays one step down in the [ViewSlideshowDisplayPrefScreen] and
+ * [ViewSlideshowEffectsPrefScreen] screens.
+ */
 data object ViewSlideshowPrefScreen : PrefScreen(
     titleRes = R.string.slideshow,
     key = "view_slideshow",
     children = listOf(
         PrefCategory(
             children = listOf(
+                SLIDER_INTERVAL,
+                SLIDER_MERGE_PORTRAIT_PHOTOS,
+                SLIDER_ONLY_USE_THUMBNAILS,
+                SLIDER_METADATA_CUSTOMIZER,
                 ScreenLinkPref(
                     key = "view_slideshow_display",
                     titleRes = R.string.display,
@@ -55,9 +65,6 @@ data object ViewSlideshowPrefScreen : PrefScreen(
                     summaryRes = R.string.effects_desc,
                     target = { ViewSlideshowEffectsPrefScreen },
                 ),
-                SLIDER_INTERVAL,
-                SLIDER_ANIMATION_SPEED,
-                SLIDER_METADATA_CUSTOMIZER,
             ),
         ),
     ),
@@ -87,6 +94,7 @@ data object ViewGeneralPrefScreen : PrefScreen(
         PrefCategory(
             children = listOf(
                 LOAD_BACKGROUND_IMAGE,
+                IMAGE_CACHE_SIZE_MB,
             ),
         ),
     ),
@@ -107,13 +115,13 @@ data object ViewPrefScreen : PrefScreen(
                 ScreenLinkPref(
                     key = "view_ordering",
                     titleRes = R.string.ordering,
-                    summaryRes = R.string.ordering,
+                    summaryRes = R.string.ordering_desc,
                     target = { ViewOrderingPrefScreen },
                 ),
                 ScreenLinkPref(
                     key = "view_slideshow",
                     titleRes = R.string.slideshow,
-                    summaryRes = R.string.slideshow,
+                    summaryRes = R.string.slideshow_desc,
                     target = { ViewSlideshowPrefScreen },
                 ),
                 ScreenLinkPref(
@@ -147,6 +155,7 @@ data object ScreensaverPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                SCREENSAVER_ENABLED,
                 SCREENSAVER_START_NOW,
                 SCREENSAVER_SET,
                 SCREENSAVER_INTERVAL,
@@ -187,43 +196,4 @@ data object DebugPrefScreen : PrefScreen(
     onViewCreated = { prefManager ->
         prefManager.findPreference<Preference>(USER_ID.key())?.summary = PreferenceManager.get(USER_ID)
     },
-)
-
-data class AlbumDetailsSettingsScreen(
-    val albumId: String,
-    val albumName: String,
-) : PrefScreen(
-    titleRes = R.string.settings_for,
-    key = "album_settings_${albumId}",
-    children = listOf(
-        PrefCategory(
-            titleRes = R.string.ordering,
-            children = listOf(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(albumId, albumName)),
-        ),
-        PrefCategory(
-            titleRes = R.string.filtering,
-            children = listOf(
-                FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM(albumId, albumName),
-                FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM(albumId),
-            ),
-        ),
-    ),
-) {
-    override fun resolveTitle(context: Context): String =
-        context.getString(titleRes, albumName)
-}
-
-data object GenericAssetsSettingsScreen : PrefScreen(
-    titleRes = R.string.settings,
-    key = "generic_assets_settings",
-    children = listOf(
-        PrefCategory(
-            titleRes = R.string.ordering,
-            children = listOf(ALL_ASSETS_SORTING),
-        ),
-        PrefCategory(
-            titleRes = R.string.filtering,
-            children = listOf(FILTER_CONTENT_TYPE, ALL_ASSETS_SHOW_FAVORITES_ONLY),
-        ),
-    ),
 )
