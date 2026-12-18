@@ -214,9 +214,56 @@ class ApiClientContractTest {
         val nearestTo = OffsetDateTime.parse(nearestYear["takenBefore"]!!.jsonPrimitive.content)
         val previousFrom = OffsetDateTime.parse(previousYear["takenAfter"]!!.jsonPrimitive.content)
 
-        // ±half the configured period around today, once per requested year.
+        // Whole calendar days centered on today, once per requested year.
         assertThat(ChronoUnit.DAYS.between(nearestFrom, nearestTo)).isEqualTo(4L)
         assertThat(ChronoUnit.YEARS.between(previousFrom, nearestFrom)).isEqualTo(1L)
+    }
+
+    @Test
+    fun similarAssetsWithOneDayPeriodCoversFullCalendarDayForEachYear() = runTest {
+        repeat(2) {
+            server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_random.json")))
+        }
+
+        client.similarAssets(
+            page = 1,
+            pageCount = 10,
+            contentType = ContentType.IMAGE,
+            yearsBack = 2,
+            periodDays = 1,
+        ).getOrNull()!!
+
+        val nearestYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val previousYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val nearestFrom = OffsetDateTime.parse(nearestYear["takenAfter"]!!.jsonPrimitive.content)
+        val nearestTo = OffsetDateTime.parse(nearestYear["takenBefore"]!!.jsonPrimitive.content)
+        val previousFrom = OffsetDateTime.parse(previousYear["takenAfter"]!!.jsonPrimitive.content)
+        val previousTo = OffsetDateTime.parse(previousYear["takenBefore"]!!.jsonPrimitive.content)
+
+        assertThat(nearestFrom.toLocalTime().toSecondOfDay()).isEqualTo(0)
+        assertThat(ChronoUnit.DAYS.between(nearestFrom, nearestTo)).isEqualTo(1L)
+        assertThat(ChronoUnit.DAYS.between(previousFrom, previousTo)).isEqualTo(1L)
+        assertThat(ChronoUnit.YEARS.between(previousFrom, nearestFrom)).isEqualTo(1L)
+    }
+
+    @Test
+    fun similarAssetsWithOddPeriodCoversRequestedFullDays() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_random.json")))
+
+        client.similarAssets(
+            page = 1,
+            pageCount = 10,
+            contentType = ContentType.IMAGE,
+            yearsBack = 1,
+            periodDays = 3,
+        ).getOrNull()!!
+
+        val request = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val from = OffsetDateTime.parse(request["takenAfter"]!!.jsonPrimitive.content)
+        val to = OffsetDateTime.parse(request["takenBefore"]!!.jsonPrimitive.content)
+
+        assertThat(from.toLocalTime().toSecondOfDay()).isEqualTo(0)
+        assertThat(ChronoUnit.DAYS.between(from, to)).isEqualTo(3L)
     }
 
     @Test
