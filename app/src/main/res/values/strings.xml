@@ -524,6 +524,8 @@
     <string name="search_date_last_year">Last year</string>
     <string name="search_in">Search in</string>
     <string name="search_as_you_type">Searches as you type</string>
+    <string name="search_key_ok">OK</string>
+    <string name="search_press_ok_to_type">to type</string>
     <string name="search_mode_selected">Selected</string>
     <string name="search_mode_context_desc">Smart search. Describe what is in the photo.</string>
     <string name="search_mode_file_name_desc">Part of a name, like IMG_2041 or .mp4</string>

@@ -36,18 +36,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.first
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.timeline.TimelineVideoDuration
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import java.text.DateFormat
-import java.util.Locale
 
 internal const val RESULT_COLUMNS = 6
 private const val TILE_ASPECT_RATIO = 1.4f
 private const val CAPTION_SCRIM_ALPHA = 0.75f
-private const val DURATION_PARTS = 3
 private val CaptionScrim = Brush.verticalGradient(
     listOf(Color.Transparent, Color.Black.copy(alpha = CAPTION_SCRIM_ALPHA)),
 )
@@ -156,14 +155,6 @@ private fun TileCaption(asset: Asset, modifier: Modifier) {
     }
 }
 
-/** `0:00:24.000000` → `0:24`, `1:02:03.5` → `1:02:03`; null for photos and unreadable values. */
-internal fun videoDurationLabel(raw: String?): String? {
-    val parts = raw?.substringBefore('.')?.split(':')?.mapNotNull(String::toIntOrNull)
-    if (parts == null || parts.size != DURATION_PARTS) return null
-    val (hours, minutes, seconds) = parts
-    return when {
-        hours == 0 && minutes == 0 && seconds == 0 -> null
-        hours > 0 -> String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
-        else -> String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
-    }
-}
+/** `0:00:24.000000` or `24000` → `0:24`; null for photos and unreadable values. */
+internal fun videoDurationLabel(raw: String?): String? =
+    TimelineVideoDuration.parseSeconds(raw)?.takeIf { it > 0 }?.let(TimelineVideoDuration::format)

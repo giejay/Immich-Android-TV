@@ -12,6 +12,12 @@ class PhotoSearchResultFormattingTest {
     }
 
     @Test
+    fun readsDurationsThatImmichV3SendsAsMilliseconds() {
+        assertThat(videoDurationLabel("30528")).isEqualTo("0:30")
+        assertThat(videoDurationLabel("0")).isNull()
+    }
+
+    @Test
     fun keepsHoursForLongVideos() {
         assertThat(videoDurationLabel("1:02:03.5")).isEqualTo("1:02:03")
     }
@@ -48,5 +54,13 @@ class PhotoSearchResultFormattingTest {
         assertThat(placesValue(brest)).isEqualTo("Brest")
         assertThat(placesValue(PhotoSearchFilters(country = "France"))).isEqualTo("France")
         assertThat(placesValue(PhotoSearchFilters())).isNull()
+    }
+
+    @Test
+    fun queryInputIsOnlyEditingWhileItAlsoHasFocus() {
+        assertThat(queryInputState(focused = false, editing = false)).isEqualTo(QueryInputState.IDLE)
+        assertThat(queryInputState(focused = false, editing = true)).isEqualTo(QueryInputState.IDLE)
+        assertThat(queryInputState(focused = true, editing = false)).isEqualTo(QueryInputState.FOCUSED)
+        assertThat(queryInputState(focused = true, editing = true)).isEqualTo(QueryInputState.EDITING)
     }
 }

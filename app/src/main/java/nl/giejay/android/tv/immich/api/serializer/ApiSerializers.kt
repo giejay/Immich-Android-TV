@@ -97,3 +97,25 @@ object FlexibleNullableStringListSerializer : KSerializer<List<String?>> {
         } ?: emptyList()
     }
 }
+
+/**
+ * Reads a scalar that Immich sends as a string on v2 and as a number on v3 (`duration`:
+ * `"0:00:30.528"` vs `30528` milliseconds), keeping the raw text so callers parse one type.
+ */
+object FlexibleNullableStringSerializer : KSerializer<String?> {
+    private val delegate = String.serializer().nullable
+    override val descriptor: SerialDescriptor = delegate.descriptor
+
+    override fun serialize(encoder: Encoder, value: String?) {
+        delegate.serialize(encoder, value)
+    }
+
+    override fun deserialize(decoder: Decoder): String? {
+        val jsonDecoder = decoder as? JsonDecoder ?: return delegate.deserialize(decoder)
+        return when (val element = jsonDecoder.decodeJsonElement()) {
+            is JsonNull -> null
+            is JsonPrimitive -> element.content
+            else -> element.toString()
+        }
+    }
+}

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -42,10 +43,21 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
 private val SEARCH_ICON_SIZE = 16.dp
+private const val FOCUSED_FILL_ALPHA = 0.08f
+
+/** What the text input is doing, which decides how loudly the bar shows it. */
+internal enum class QueryInputState { IDLE, FOCUSED, EDITING }
+
+internal fun queryInputState(focused: Boolean, editing: Boolean): QueryInputState = when {
+    !focused -> QueryInputState.IDLE
+    editing -> QueryInputState.EDITING
+    else -> QueryInputState.FOCUSED
+}
 
 /**
- * The query bar: Search in on the left, the text in the middle and a quiet "Searches as you type"
- * note on the right. The whole bar takes the accent outline while any part of it has focus.
+ * The query bar: Search in on the left, the text in the middle and a note on the right.
+ * Only the text input lights the bar up: on TV, focus alone does not open the keyboard, so a
+ * focused input tints the bar and tells the viewer to press OK to type. Search in has its own ring.
  */
 @Composable
 internal fun SearchQueryField(
@@ -54,15 +66,21 @@ internal fun SearchQueryField(
     onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
 ) {
     val colors = ImmichTheme.colors
-    var hasFocus by remember { mutableStateOf(false) }
+    var inputFocused by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val inputState = queryInputState(inputFocused, editing)
+    val active = inputState != QueryInputState.IDLE
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .onFocusChanged { hasFocus = it.hasFocus }
             .background(colors.surface, ImmichTheme.shapes.card)
+            .background(
+                if (active) colors.accent.copy(alpha = FOCUSED_FILL_ALPHA) else Color.Transparent,
+                ImmichTheme.shapes.card,
+            )
             .border(
-                if (hasFocus) ImmichTheme.tokens.focus.borderWidth else 1.dp,
-                if (hasFocus) colors.accent else colors.border,
+                if (active) ImmichTheme.tokens.focus.borderWidth else 1.dp,
+                if (active) colors.accent else colors.border,
                 ImmichTheme.shapes.card,
             )
             .padding(ImmichTheme.spacing.xs),
@@ -73,14 +91,54 @@ internal fun SearchQueryField(
         Icon(
             painterResource(R.drawable.ic_bento_search),
             contentDescription = null,
-            tint = colors.muted,
+            tint = if (active) colors.accent else colors.muted,
             modifier = Modifier.size(SEARCH_ICON_SIZE),
         )
-        SearchQueryInput(filters.text, stringResource(filters.mode.hint), firstFilterFocus, onEdit, Modifier.weight(1f))
+        SearchQueryInput(
+            value = filters.text,
+            hint = stringResource(filters.mode.hint),
+            editing = editing,
+            onFocusedChange = { inputFocused = it },
+            onEditingChange = { editing = it },
+            firstFilterFocus = firstFilterFocus,
+            onEdit = onEdit,
+            modifier = Modifier.weight(1f),
+        )
+        QueryTrailingNote(inputState)
+    }
+}
+
+/** "OK to type" while the input waits for the viewer; the quiet "Searches as you type" otherwise. */
+@Composable
+private fun QueryTrailingNote(inputState: QueryInputState) {
+    val colors = ImmichTheme.colors
+    if (inputState == QueryInputState.FOCUSED) {
+        Row(
+            modifier = Modifier.testTag("photo_search_type_hint").padding(end = ImmichTheme.spacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xxs),
+        ) {
+            Text(
+                stringResource(R.string.search_key_ok),
+                style = ImmichTheme.typography.caption,
+                color = colors.onAccent,
+                maxLines = 1,
+                modifier = Modifier
+                    .background(colors.accent, ImmichTheme.shapes.chip)
+                    .padding(horizontal = ImmichTheme.spacing.xs, vertical = 2.dp),
+            )
+            Text(
+                stringResource(R.string.search_press_ok_to_type),
+                style = ImmichTheme.typography.caption,
+                color = colors.onSurface,
+                maxLines = 1,
+            )
+        }
+    } else {
         Text(
             stringResource(R.string.search_as_you_type),
             style = ImmichTheme.typography.caption,
-            color = colors.muted,
+            color = if (inputState == QueryInputState.EDITING) colors.accent else colors.muted,
             maxLines = 1,
             modifier = Modifier.padding(end = ImmichTheme.spacing.sm),
         )
@@ -91,16 +149,18 @@ internal fun SearchQueryField(
 private fun SearchQueryInput(
     value: String,
     hint: String,
+    editing: Boolean,
+    onFocusedChange: (Boolean) -> Unit,
+    onEditingChange: (Boolean) -> Unit,
     firstFilterFocus: FocusRequester,
     onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
     modifier: Modifier,
 ) {
-    var editing by remember { mutableStateOf(false) }
-    var queryFocused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val finishEditing: () -> Unit = {
-        editing = false
+        onEditingChange(false)
         keyboard?.hide()
     }
     BasicTextField(
@@ -108,17 +168,21 @@ private fun SearchQueryInput(
         onValueChange = { text -> onEdit { it.copy(text = text) } },
         modifier = modifier
             .testTag("photo_search_query")
-            .onFocusChanged { queryFocused = it.isFocused; if (!it.hasFocus) editing = false }
+            .onFocusChanged {
+                focused = it.isFocused
+                onFocusedChange(it.isFocused)
+                if (!it.hasFocus) onEditingChange(false)
+            }
             .onPreviewKeyEvent {
                 handleQueryKeyEvent(
                     it,
-                    queryFocused,
+                    focused,
                     editing,
                     firstFilterFocus,
                     focusManager,
                     keyboard,
                     finishEditing,
-                    { editing = it },
+                    onEditingChange,
                 )
             },
         readOnly = !editing,
@@ -127,18 +191,23 @@ private fun SearchQueryInput(
         cursorBrush = SolidColor(ImmichTheme.colors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { finishEditing() }),
-        decorationBox = { innerTextField -> QueryDecoration(value, hint, innerTextField) },
+        decorationBox = { innerTextField -> QueryDecoration(value, hint, focused, innerTextField) },
     )
 }
 
 @Composable
-private fun QueryDecoration(value: String, hint: String, innerTextField: @Composable () -> Unit) {
+private fun QueryDecoration(
+    value: String,
+    hint: String,
+    focused: Boolean,
+    innerTextField: @Composable () -> Unit,
+) {
     Box(contentAlignment = Alignment.CenterStart) {
         if (value.isBlank()) {
             Text(
                 hint,
                 style = ImmichTheme.typography.subtitle,
-                color = ImmichTheme.colors.muted,
+                color = if (focused) ImmichTheme.colors.onSurface else ImmichTheme.colors.muted,
                 maxLines = 1,
             )
         }

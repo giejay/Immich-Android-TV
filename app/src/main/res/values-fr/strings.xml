@@ -327,6 +327,8 @@
     <string name="search_date_last_year">L’année dernière</string>
     <string name="search_in">Rechercher dans</string>
     <string name="search_as_you_type">Recherche pendant la saisie</string>
+    <string name="search_key_ok">OK</string>
+    <string name="search_press_ok_to_type">pour saisir</string>
     <string name="search_mode_selected">Sélectionné</string>
     <string name="search_mode_context_desc">Recherche intelligente. Décrivez le contenu de la photo.</string>
     <string name="search_mode_file_name_desc">Une partie du nom, comme IMG_2041 ou .mp4</string>

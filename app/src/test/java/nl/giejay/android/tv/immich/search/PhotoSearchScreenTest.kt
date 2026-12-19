@@ -73,6 +73,31 @@ class PhotoSearchScreenTest {
     }
 
     @Test
+    fun focusedQueryAsksForOkUntilTypingStarts() {
+        lateinit var inputModeManager: InputModeManager
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                PhotoSearchScreen(PhotoSearchUiState(), {}, {}, {}, {}, {})
+            }
+        }
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        val hint = composeRule.onNodeWithTag("photo_search_type_hint")
+        hint.assertDoesNotExist()
+
+        val field = composeRule.onNodeWithTag("photo_search_query")
+        field.performSemanticsAction(SemanticsActions.RequestFocus)
+        hint.assertIsDisplayed()
+
+        field.performKeyInput { pressKey(Key.DirectionCenter) }
+        hint.assertDoesNotExist()
+        composeRule.onNodeWithText("Searches as you type").assertIsDisplayed()
+
+        field.performKeyInput { pressKey(Key.DirectionDown) }
+        hint.assertDoesNotExist()
+    }
+
+    @Test
     fun focusingTheQueryDoesNotEnableEditingUntilCenterIsPressed() {
         lateinit var inputModeManager: InputModeManager
         composeRule.setContent {
