@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Person
 import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchAssetResponseDto
@@ -96,11 +97,7 @@ class PhotoSearchViewModelTest {
 
         override suspend fun listPeople(): Either<String, List<Person>> = Either.Right(emptyList())
 
-        override suspend fun listSuggestions(
-            type: String,
-            country: String?,
-            state: String?,
-        ): Either<String, List<String>> = Either.Right(emptyList())
+        override suspend fun listMapMarkers(): Either<String, List<MapMarker>> = Either.Right(emptyList())
 
         override suspend fun findPhotos(request: PhotoSearchRequest): Either<String, SearchAssetResponseDto> {
             requests += request

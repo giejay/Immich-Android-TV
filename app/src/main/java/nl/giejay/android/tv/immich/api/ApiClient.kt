@@ -7,6 +7,7 @@ import arrow.core.getOrElse
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetResponse
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
@@ -159,8 +160,8 @@ class ApiClient(private val config: ApiClientConfig) {
         return executeAPICall(200) { service.listPeople() }.map { response -> response.people.filter { !it.name.isNullOrBlank() } }
     }
 
-    suspend fun searchSuggestions(type: String, country: String? = null, state: String? = null): Either<String, List<String>> =
-        executeAPICall(200) { service.searchSuggestions(type, country, state) }
+    suspend fun listMapMarkers(): Either<String, List<MapMarker>> =
+        executeAPICall(200) { service.listMapMarkers() }
 
     suspend fun listPeopleResponse(withHidden: Boolean? = null): Either<String, PeopleResponse> {
         return executeAPICall(200) { service.listPeople(withHidden) }

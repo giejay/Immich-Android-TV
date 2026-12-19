@@ -25,3 +25,11 @@ Feature: Search photos from the TV
     And I pick "Lena" in the People filter sheet
     Then the People filter shows "Lena"
     And the photos of "Lena" appear in the search results
+
+  Scenario: Filter search results by a city card picked from the Places sheet
+    Given the Immich server has a photo taken in Gdynia
+    And the app is signed in to the Immich server
+    When I open Search from the navigation rail
+    And I pick the seeded city in the Places filter sheet
+    Then the Places filter shows the seeded city
+    And the seeded photo appears in the search results

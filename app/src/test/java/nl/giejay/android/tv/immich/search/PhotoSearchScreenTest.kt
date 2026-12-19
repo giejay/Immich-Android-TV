@@ -25,6 +25,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Person
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -32,6 +33,7 @@ import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import kotlin.random.Random
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -209,6 +211,37 @@ class PhotoSearchScreenTest {
 
         composeRule.onNodeWithTag("photo_search_month_6").performClick()
         assertThat(state().filters.from to state().filters.to).isEqualTo("2024-06-01" to "2024-06-30")
+    }
+
+    @Test
+    fun picksACityCardAndShowsItOnThePlacesChip() {
+        val places = searchPlaces(
+            listOf(
+                MapMarker("g1", "Gdynia", "Pomerania", "Poland"),
+                MapMarker("a1", "Amsterdam", "North Holland", "Netherlands"),
+            ),
+            Random(1),
+        )
+        val state = setScreen(PhotoSearchUiState(places = places))
+
+        composeRule.onNodeWithTag("photo_search_filter_PLACES").performClick()
+        composeRule.onNodeWithTag("photo_search_country_Poland").performClick()
+        composeRule.onNodeWithTag("photo_search_place_Amsterdam").assertDoesNotExist()
+        composeRule.onNodeWithTag("photo_search_place_Gdynia").performClick()
+
+        assertThat(state().filters.city).isEqualTo("Gdynia")
+        assertThat(state().filters.state).isEqualTo("Pomerania")
+        composeRule.onNodeWithTag("photo_search_sheet_show").performClick()
+        composeRule.onNodeWithText("Places · Gdynia").assertIsDisplayed()
+    }
+
+    @Test
+    fun saysSoWhenNoPhotoHasALocation() {
+        setScreen(PhotoSearchUiState(places = SearchPlaces()))
+
+        composeRule.onNodeWithTag("photo_search_filter_PLACES").performClick()
+
+        composeRule.onNodeWithText("None of your photos have a location yet.").assertIsDisplayed()
     }
 
     @Test

@@ -7,6 +7,8 @@ export class ImmichWorld extends World {
   seededAlbums: SeededAlbum[] = []
   seededPeople: SeededPerson[] = []
   seededPhotos: string[] = []
+  /** City Immich resolved for the photo seeded by a Places scenario. */
+  seededCity?: string
   seededLibraries: Array<{ id: string; assetCount: number }> = []
 
   requireApiKey(): string {

@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.api.service
 
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.PeopleResponse
@@ -49,12 +50,8 @@ interface ApiService {
     @GET("people/{id}/statistics")
     suspend fun getPersonStatistics(@Path("id") id: String): Response<PersonStatistics>
 
-    @GET("search/suggestions")
-    suspend fun searchSuggestions(
-        @Query("type") type: String,
-        @Query("country") country: String? = null,
-        @Query("state") state: String? = null,
-    ): Response<List<String>>
+    @GET("map/markers")
+    suspend fun listMapMarkers(): Response<List<MapMarker>>
 
     @PUT("assets/{id}")
     suspend fun updateAsset(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>

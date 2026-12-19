@@ -117,7 +117,7 @@ private fun SheetFooter(state: PhotoSearchUiState, onShow: () -> Unit, onClear: 
     Row(horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm)) {
         TvPillButton(label, onShow, Modifier.testTag("photo_search_sheet_show"), emphasized = true)
         TvPillButton(
-            stringResource(R.string.search_place_clear_value),
+            stringResource(R.string.search_sheet_clear),
             onClear,
             Modifier.testTag("photo_search_sheet_clear"),
         )

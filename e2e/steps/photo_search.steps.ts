@@ -1,8 +1,10 @@
-import { Then, When } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 import { $ } from '@wdio/globals'
 import { Key } from '@giejay/android-e2e-runner/keys'
 import { byTag, byText, byTextStartingWith, dpadSelect, isFocusedOn, pressKey, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import assert from 'node:assert/strict'
+import { immichUrl, seedAlbumWithPhotos } from '../support/immich.js'
+import { locatePhoto } from '../support/places.js'
 import type { ImmichWorld } from '../support/world.js'
 
 function seededResult(world: ImmichWorld): string {
@@ -72,4 +74,34 @@ Then('the photos of {string} appear in the search results', async function (this
   for (const assetId of seededPerson(this, name).assetIds) {
     await waitForVisible(byTag(`photo_search_result_${assetId}`), 20_000)
   }
+})
+
+const GDYNIA = { latitude: 54.5189, longitude: 18.5305 }
+
+Given('the Immich server has a photo taken in Gdynia', async function (this: ImmichWorld) {
+  const album = await seedAlbumWithPhotos('Places Album', 1, immichUrl(), this.requireApiKey())
+  this.seededAlbums.push(album)
+  this.seededCity = await locatePhoto(
+    album.assetIds[0],
+    GDYNIA.latitude,
+    GDYNIA.longitude,
+    immichUrl(),
+    this.requireApiKey(),
+  )
+})
+
+function seededCity(world: ImmichWorld): string {
+  assert.ok(world.seededCity, 'A located photo is required')
+  return world.seededCity
+}
+
+When('I pick the seeded city in the Places filter sheet', async function (this: ImmichWorld) {
+  await dpadSelect(byTag('photo_search_filter_PLACES'))
+  await waitForVisible(byTag('photo_search_sheet_PLACES'))
+  await dpadSelect(byTag(`photo_search_place_${seededCity(this)}`))
+  await dpadSelect(byTag('photo_search_sheet_show'))
+})
+
+Then('the Places filter shows the seeded city', async function (this: ImmichWorld) {
+  await waitForVisible(byText(`Places · ${seededCity(this)}`))
 })

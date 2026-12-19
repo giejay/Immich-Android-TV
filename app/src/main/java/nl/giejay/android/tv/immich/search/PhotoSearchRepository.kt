@@ -6,6 +6,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import nl.giejay.android.tv.immich.api.ApiClient
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Person
 import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchAssetResponseDto
@@ -15,11 +16,7 @@ import javax.inject.Provider
 interface PhotoSearchRepository {
     suspend fun findPhotos(request: PhotoSearchRequest): Either<String, SearchAssetResponseDto>
     suspend fun listPeople(): Either<String, List<Person>>
-    suspend fun listSuggestions(
-        type: String,
-        country: String? = null,
-        state: String? = null,
-    ): Either<String, List<String>>
+    suspend fun listMapMarkers(): Either<String, List<MapMarker>>
 }
 
 class ImmichPhotoSearchRepository @Inject constructor(
@@ -30,8 +27,7 @@ class ImmichPhotoSearchRepository @Inject constructor(
 
     override suspend fun listPeople(): Either<String, List<Person>> = client.get().listPeople()
 
-    override suspend fun listSuggestions(type: String, country: String?, state: String?): Either<String, List<String>> =
-        client.get().searchSuggestions(type, country, state)
+    override suspend fun listMapMarkers(): Either<String, List<MapMarker>> = client.get().listMapMarkers()
 }
 
 @Module

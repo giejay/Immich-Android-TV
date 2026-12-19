@@ -1,192 +1,175 @@
 package nl.giejay.android.tv.immich.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.api.util.ApiUtil
+import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
 import nl.giejay.android.tv.immich.ui.components.TvChip
+import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
+private const val PLACE_COLUMNS = 4
+private const val PLACE_CARD_ASPECT_RATIO = 1.1f
+private const val PLACE_SCRIM_ALPHA = 0.8f
+private const val PLACE_SUBTITLE_ALPHA = 0.8f
+private val PlaceScrim = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = PLACE_SCRIM_ALPHA)))
+private val CHECK_BADGE_SIZE = 22.dp
+
+/**
+ * Cities from the viewer's own photos as cards with a random photo taken there. A country chip
+ * filters to a whole country; a card narrows it to that city, and picking it again widens back.
+ */
 @Composable
 internal fun PlacesOptions(
     state: PhotoSearchUiState,
     onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
 ) {
-    val filters = state.filters
-    val initialField = filters.nextPlaceField()
-    var activeField by remember { mutableStateOf(initialField) }
-    var query by remember { mutableStateOf("") }
-    val focusRequesters = remember { PlaceField.entries.associateWith { FocusRequester() } }
-    val options = state.placeSuggestions(activeField)
-    val filteredOptions = options.filter { it.contains(query.trim(), ignoreCase = true) }
-    val cityNeedsQuery = activeField == PlaceField.CITY && filters.state.isBlank() && query.trim().length < 2
-
-    LaunchedEffect(activeField) { focusRequesters.getValue(activeField).requestFocus() }
-
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm),
-    ) {
-        PlaceFieldsRow(
-            filters = filters,
-            activeField = activeField,
-            query = query,
-            focusRequesters = focusRequesters,
-            onFocus = { field -> if (activeField != field) { activeField = field; query = "" } },
-            onQueryChange = { query = it },
-            onClear = { field ->
-                query = ""
-                activeField = field
-                onEdit { it.clearPlaceValue(field) }
-            },
-        )
-        PlaceHelpMessage(state.placesError, activeField, filters, cityNeedsQuery)
-        PlaceSuggestions(
-            options = filteredOptions,
-            activeField = activeField,
-            filters = filters,
-            visible = !cityNeedsQuery,
-            onSelect = { value ->
-                onEdit { it.selectPlace(activeField, value) }
-                query = ""
-                activeField = activeField.nextAfterSelection()
-            },
-        )
+    val places = state.places
+    Column(verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm)) {
+        when {
+            state.placesError != null -> SearchLabel(state.placesError)
+            places == null -> SearchLabel(stringResource(R.string.search_places_loading))
+            places.countries.isEmpty() -> SearchLabel(stringResource(R.string.search_places_none))
+            else -> {
+                CountryChips(places.countries, state.filters, onEdit)
+                PlaceCards(places.citiesIn(state.filters.country), state.filters, onEdit)
+            }
+        }
     }
 }
 
 @Composable
-private fun PlaceFieldsRow(
+private fun CountryChips(
+    countries: List<SearchCountry>,
     filters: PhotoSearchFilters,
-    activeField: PlaceField,
-    query: String,
-    focusRequesters: Map<PlaceField, FocusRequester>,
-    onFocus: (PlaceField) -> Unit,
-    onQueryChange: (String) -> Unit,
-    onClear: (PlaceField) -> Unit,
+    onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs),
-    ) {
-        PlaceField.entries.forEach { field ->
-            PlaceSelectorField(
-                field = field,
-                selectedValue = filters.valueFor(field),
-                active = field == activeField,
-                query = query,
-                enabled = field == PlaceField.COUNTRY || filters.country.isNotBlank(),
-                focusRequester = focusRequesters.getValue(field),
-                modifier = Modifier.weight(1f),
-                onFocus = { onFocus(field) },
-                onQueryChange = onQueryChange,
-                onClear = { onClear(field) },
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs)) {
+        item(key = "all") {
+            TvChip(
+                label = stringResource(R.string.search_places_all_countries),
+                selected = filters.country.isBlank(),
+                onClick = { onEdit { it.selectCountry("") } },
+                modifier = Modifier.testTag("photo_search_country_all"),
+            )
+        }
+        items(countries, key = { "country-${it.name}" }) { country ->
+            TvChip(
+                label = stringResource(R.string.search_places_country_count, country.name, country.photoCount),
+                selected = filters.country == country.name,
+                onClick = { onEdit { it.selectCountry(country.name) } },
+                modifier = Modifier.testTag("photo_search_country_${country.name}"),
             )
         }
     }
 }
 
 @Composable
-private fun PlaceHelpMessage(
-    error: String?,
-    activeField: PlaceField,
+private fun PlaceCards(
+    cities: List<SearchPlace>,
     filters: PhotoSearchFilters,
-    cityNeedsQuery: Boolean,
+    onEdit: ((PhotoSearchFilters) -> PhotoSearchFilters) -> Unit,
 ) {
-    val message = when {
-        error != null -> error
-        activeField != PlaceField.COUNTRY && filters.country.isBlank() ->
-            stringResource(R.string.search_place_choose_country)
-        cityNeedsQuery -> stringResource(R.string.search_place_type_to_filter_cities)
-        else -> null
-    } ?: return
-    Text(
-        text = message,
-        style = ImmichTheme.typography.caption,
-        color = if (error != null) ImmichTheme.colors.danger else ImmichTheme.colors.muted,
-    )
-}
-
-@Composable
-private fun PlaceSuggestions(
-    options: List<String>,
-    activeField: PlaceField,
-    filters: PhotoSearchFilters,
-    visible: Boolean,
-    onSelect: (String) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs),
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(PLACE_COLUMNS),
+        contentPadding = PaddingValues(vertical = ImmichTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.sm),
     ) {
-        if (visible) {
-            items(options, key = { "${activeField.name}-$it" }) { value ->
-                TvChip(
-                    label = value,
-                    selected = filters.valueFor(activeField) == value,
-                    onClick = { onSelect(value) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (options.isEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.search_place_no_matches),
-                        style = ImmichTheme.typography.caption,
-                        color = ImmichTheme.colors.muted,
-                    )
-                }
-            }
+        items(cities, key = { "${it.country}/${it.state}/${it.city}" }) { place ->
+            PlaceCard(place, place.isSelectedIn(filters)) { onEdit { it.selectPlace(place) } }
         }
     }
 }
 
-private fun PhotoSearchFilters.selectPlace(field: PlaceField, value: String): PhotoSearchFilters = when (field) {
-    PlaceField.COUNTRY -> copy(country = value, state = "", city = "")
-    PlaceField.REGION -> copy(state = value, city = "")
-    PlaceField.CITY -> copy(city = value)
+@Composable
+private fun PlaceCard(place: SearchPlace, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .aspectRatio(PLACE_CARD_ASPECT_RATIO)
+            .testTag("photo_search_place_${place.city}")
+            .tvSelectable(shape = ImmichTheme.shapes.thumbnail, selected = selected, onClick = onClick)
+            .background(ImmichTheme.colors.surface),
+    ) {
+        ImmichAsyncImage(
+            url = ApiUtil.getThumbnailUrl(place.coverAssetId, "thumbnail"),
+            contentDescription = place.city,
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (selected) CheckBadge(Modifier.align(Alignment.TopEnd).padding(ImmichTheme.spacing.xs))
+        PlaceCaption(place, Modifier.align(Alignment.BottomStart))
+    }
 }
 
-private fun PhotoSearchFilters.clearPlaceValue(field: PlaceField): PhotoSearchFilters = when (field) {
-    PlaceField.COUNTRY -> copy(country = "", state = "", city = "")
-    PlaceField.REGION -> copy(state = "", city = "")
-    PlaceField.CITY -> copy(city = "")
+@Composable
+private fun PlaceCaption(place: SearchPlace, modifier: Modifier) {
+    val area = listOf(place.state, place.country).filter(String::isNotBlank).joinToString(", ")
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(PlaceScrim)
+            .padding(ImmichTheme.spacing.xs),
+    ) {
+        Text(
+            place.city,
+            style = ImmichTheme.typography.label,
+            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            pluralStringResource(R.plurals.search_places_city_detail, place.photoCount, area, place.photoCount),
+            style = ImmichTheme.typography.caption,
+            color = Color.White.copy(alpha = PLACE_SUBTITLE_ALPHA),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
-private fun PhotoSearchFilters.valueFor(field: PlaceField): String = when (field) {
-    PlaceField.COUNTRY -> country
-    PlaceField.REGION -> state
-    PlaceField.CITY -> city
-}
-
-private fun PhotoSearchUiState.placeSuggestions(field: PlaceField): List<String> = when (field) {
-    PlaceField.COUNTRY -> countries
-    PlaceField.REGION -> states
-    PlaceField.CITY -> cities
-}
-
-private fun PhotoSearchFilters.nextPlaceField(): PlaceField = when {
-    country.isBlank() -> PlaceField.COUNTRY
-    state.isBlank() -> PlaceField.REGION
-    else -> PlaceField.CITY
-}
-
-private fun PlaceField.nextAfterSelection(): PlaceField = when (this) {
-    PlaceField.COUNTRY -> PlaceField.REGION
-    PlaceField.REGION -> PlaceField.CITY
-    PlaceField.CITY -> PlaceField.CITY
+@Composable
+private fun CheckBadge(modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .size(CHECK_BADGE_SIZE)
+            .background(ImmichTheme.colors.accent, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_bento_check),
+            contentDescription = stringResource(R.string.search_mode_selected),
+            tint = ImmichTheme.colors.onAccent,
+            modifier = Modifier.padding(ImmichTheme.spacing.xxs),
+        )
+    }
 }

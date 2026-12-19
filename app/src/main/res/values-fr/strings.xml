@@ -353,7 +353,7 @@
     </plurals>
     <string name="search_people_subtitle">Choisissez une ou plusieurs personnes. Les résultats se mettent à jour derrière ce panneau.</string>
     <string name="search_date_subtitle">Choisissez dans les listes, sans saisie.</string>
-    <string name="search_places_subtitle">Choisissez un pays, puis affinez par région ou ville.</string>
+    <string name="search_places_subtitle">Les villes où vous avez pris des photos. Choisissez un pays pour ne voir que ses villes.</string>
     <string name="search_media_subtitle">Afficher les photos, les vidéos ou les deux.</string>
     <string name="search_date_today">Aujourd’hui</string>
     <string name="search_date_quick_picks">Choix rapides</string>
@@ -373,14 +373,15 @@
     </string-array>
     <string name="search_clear_filters">Effacer les filtres</string>
     <string name="search_places">Lieux</string>
-    <string name="search_country">Pays</string>
-    <string name="search_region">Région</string>
-    <string name="search_city">Ville</string>
-    <string name="search_place_field_hint">Choisir ou rechercher</string>
-    <string name="search_place_clear_value">Effacer</string>
-    <string name="search_place_no_matches">Aucun lieu correspondant.</string>
-    <string name="search_place_choose_country">Choisissez d’abord un pays.</string>
-    <string name="search_place_type_to_filter_cities">Saisissez au moins deux lettres pour filtrer les villes.</string>
+    <string name="search_sheet_clear">Effacer</string>
+    <string name="search_places_all_countries">Tous les pays</string>
+    <string name="search_places_country_count">%1$s · %2$d</string>
+    <plurals name="search_places_city_detail">
+        <item quantity="one">%1$s · %2$d photo</item>
+        <item quantity="other">%1$s · %2$d photos</item>
+    </plurals>
+    <string name="search_places_loading">Chargement des lieux…</string>
+    <string name="search_places_none">Aucune de vos photos n’a encore de lieu.</string>
     <string name="search_invalid_date">Saisissez une période valide (AAAA-MM-JJ).</string>
     <string name="search_loading">Recherche en cours…</string>
     <string name="search_no_results">Aucune photo ni vidéo trouvée.</string>

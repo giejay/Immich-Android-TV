@@ -16,6 +16,7 @@ import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import java.time.DateTimeException
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlin.random.Random
 
 private const val SEARCH_DEBOUNCE_MS = 500L
 
@@ -23,9 +24,8 @@ data class PhotoSearchUiState(
     val filters: PhotoSearchFilters = PhotoSearchFilters(),
     val people: List<Person> = emptyList(),
     val peopleError: String? = null,
-    val countries: List<String> = emptyList(),
-    val states: List<String> = emptyList(),
-    val cities: List<String> = emptyList(),
+    /** Null until `/map/markers` has loaded. */
+    val places: SearchPlaces? = null,
     val placesError: String? = null,
     val assets: List<Asset> = emptyList(),
     val nextPage: Int? = null,
@@ -60,9 +60,6 @@ class PhotoSearchViewModel @Inject constructor(
         val previous = state.value.filters
         val updated = updateFilters(previous)
         mutableState.update { it.copy(filters = updated, invalidDate = false) }
-        if (previous.country != updated.country || previous.state != updated.state) {
-            viewModelScope.launch { loadPlaces(updated.country, updated.state) }
-        }
         if (previous != updated) {
             if (previous.hasActiveFilters() && !updated.hasActiveFilters() && updated.text.isBlank()) submit()
             else scheduleSearch(updated)
@@ -79,31 +76,28 @@ class PhotoSearchViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadPlaces(country: String? = null, state: String? = null) {
-        var error: String? = null
-        fun suggestions(result: arrow.core.Either<String, List<String>>): List<String> = result.fold(
-            { message -> error = error ?: message; emptyList() },
-            { it },
+    private suspend fun loadPlaces() {
+        repository.listMapMarkers().fold(
+            { error -> mutableState.update { it.copy(places = SearchPlaces(), placesError = error) } },
+            { markers ->
+                val places = searchPlaces(markers, Random.Default)
+                mutableState.update { it.copy(places = places, placesError = null) }
+            },
         )
-        val countries = suggestions(repository.listSuggestions("country"))
-        val states = if (country.isNullOrBlank()) {
-            emptyList()
-        } else {
-            suggestions(repository.listSuggestions("state", country))
-        }
-        val cities = if (country.isNullOrBlank()) {
-            emptyList()
-        } else {
-            suggestions(repository.listSuggestions("city", country, state))
-        }
-        mutableState.update { it.copy(countries = countries, states = states, cities = cities, placesError = error) }
     }
 
     fun clear() {
         pendingSearch?.cancel()
         searchJob?.cancel()
         activeRequest = null
-        mutableState.update { PhotoSearchUiState(people = it.people, peopleError = it.peopleError) }
+        mutableState.update {
+            PhotoSearchUiState(
+                people = it.people,
+                peopleError = it.peopleError,
+                places = it.places,
+                placesError = it.placesError,
+            )
+        }
     }
 
     fun submit() {
