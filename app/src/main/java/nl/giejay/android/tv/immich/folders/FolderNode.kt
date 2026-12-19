@@ -44,9 +44,24 @@ fun buildFolderTree(paths: List<String>): FolderNode {
     return root.toNode()
 }
 
-/** Deepest paths of [paths], i.e. the folders that contain assets rather than only subfolders. */
-fun leafFolderPaths(paths: List<String>): List<String> =
-    paths.filter { path -> paths.none { other -> other != path && other.startsWith("$path/") } }
+/**
+ * Deepest paths of [paths], i.e. the folders that contain assets rather than only subfolders.
+ *
+ * Linear in the total path length: it collects every ancestor of every path once, instead of
+ * comparing each path with every other one. Libraries have tens of thousands of folders, and the
+ * pairwise version froze the home screen (ANR) while it loaded.
+ */
+fun leafFolderPaths(paths: List<String>): List<String> {
+    val parents = HashSet<String>()
+    paths.forEach { path ->
+        var slash = path.indexOf('/')
+        while (slash >= 0) {
+            parents += path.substring(0, slash)
+            slash = path.indexOf('/', slash + 1)
+        }
+    }
+    return paths.filter { it !in parents }
+}
 
 private class FolderNodeBuilder(private val name: String, private val fullPath: String) {
     private val children = LinkedHashMap<String, FolderNodeBuilder>()
