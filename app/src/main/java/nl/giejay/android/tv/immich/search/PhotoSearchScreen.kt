@@ -60,7 +60,8 @@ fun PhotoSearchScreen(
             ITEMS_BEFORE_RESULTS + initialResultRow / RESULT_COLUMNS
         },
     )
-    LoadMoreNearEnd(listState, state.nextPage != null && !state.loading, state.assets.size, onMore)
+    val canLoadMore = state.nextPage != null && !state.loading && state.error == null
+    LoadMoreNearEnd(listState, canLoadMore, state.assets.size, onMore)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,

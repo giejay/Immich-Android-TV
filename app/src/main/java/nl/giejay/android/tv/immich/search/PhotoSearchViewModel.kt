@@ -61,14 +61,12 @@ class PhotoSearchViewModel @Inject constructor(
         val updated = updateFilters(previous)
         mutableState.update { it.copy(filters = updated, invalidDate = false) }
         if (previous != updated) {
-            if (previous.hasActiveFilters() && !updated.hasActiveFilters() && updated.text.isBlank()) submit()
-            else scheduleSearch(updated)
+            if (updated.text.isBlank() && !updated.hasActiveFilters()) resetResults() else scheduleSearch()
         }
     }
 
-    private fun scheduleSearch(filters: PhotoSearchFilters) {
+    private fun scheduleSearch() {
         pendingSearch?.cancel()
-        if (filters.text.isBlank() && !filters.hasActiveFilters()) return
         pendingSearch = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             pendingSearch = null
@@ -94,16 +92,22 @@ class PhotoSearchViewModel @Inject constructor(
         }
     }
 
-    fun clear() {
+    /**
+     * Nothing left to search for: drop the previous results instead of searching with no criteria,
+     * which would list the whole library, and show the suggestions again.
+     */
+    private fun resetResults() {
         pendingSearch?.cancel()
         searchJob?.cancel()
         activeRequest = null
         mutableState.update {
-            PhotoSearchUiState(
-                people = it.people,
-                peopleError = it.peopleError,
-                places = it.places,
-                placesError = it.placesError,
+            it.copy(
+                assets = emptyList(),
+                nextPage = null,
+                searched = false,
+                loading = false,
+                error = null,
+                returningAssetId = null,
             )
         }
     }
@@ -129,7 +133,8 @@ class PhotoSearchViewModel @Inject constructor(
     fun loadMore() {
         val request = activeRequest ?: return
         val page = state.value.nextPage ?: return
-        if (!state.value.loading) load(request.copy(page = page))
+        // After a failed page, wait for a new search instead of retrying on every scroll frame.
+        if (!state.value.loading && state.value.error == null) load(request.copy(page = page))
     }
 
     private fun validRequest(): PhotoSearchRequest? = try {

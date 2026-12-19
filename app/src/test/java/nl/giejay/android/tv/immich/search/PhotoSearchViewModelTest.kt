@@ -71,7 +71,57 @@ class PhotoSearchViewModelTest {
             .containsExactly(1 to "beach", 2 to "beach").inOrder()
         assertThat(model.state.value.assets.map(Asset::id)).containsExactly("first", "second").inOrder()
         assertThat(model.state.value.nextPage).isNull()
-        model.clear()
+    }
+
+    @Test
+    fun stopsPagingAfterAFailedPageUntilTheNextSearch() = runTest {
+        val repository = FakeRepository()
+        repository.failingPage = 2
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(text = "beach") }
+        model.submit()
+        advanceUntilIdle()
+
+        model.loadMore()
+        advanceUntilIdle()
+        model.loadMore()
+        model.loadMore()
+        advanceUntilIdle()
+
+        assertThat(repository.requests.map { it.page }).containsExactly(1, 2).inOrder()
+        assertThat(model.state.value.error).isEqualTo("Server error")
+    }
+
+    @Test
+    fun deletingTheQueryDropsThePreviousResults() = runTest {
+        val repository = FakeRepository()
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(text = "beach") }
+        advanceUntilIdle()
+        assertThat(model.state.value.assets).isNotEmpty()
+
+        model.edit { it.copy(text = "") }
+        model.loadMore()
+        advanceUntilIdle()
+
+        assertThat(model.state.value.assets).isEmpty()
+        assertThat(model.state.value.searched).isFalse()
+        assertThat(repository.requests).hasSize(1)
+    }
+
+    @Test
+    fun clearingTheLastFilterWithoutAQueryDoesNotSearchTheWholeLibrary() = runTest {
+        val repository = FakeRepository()
+        val model = PhotoSearchViewModel(repository)
+        model.edit { it.copy(media = SearchMedia.VIDEO) }
+        advanceUntilIdle()
+
+        model.edit { it.copy(media = SearchMedia.ALL) }
+        advanceUntilIdle()
+
+        assertThat(repository.requests.map { it.type }).containsExactly("VIDEO")
+        assertThat(model.state.value.searched).isFalse()
+        assertThat(model.state.value.assets).isEmpty()
     }
 
     @Test
@@ -139,8 +189,11 @@ class PhotoSearchViewModelTest {
             return markerResults.removeFirstOrNull() ?: Either.Right(emptyList())
         }
 
+        var failingPage: Int? = null
+
         override suspend fun findPhotos(request: PhotoSearchRequest): Either<String, SearchAssetResponseDto> {
             requests += request
+            if (request.page == failingPage) return Either.Left("Server error")
             val first = Asset(id = "first", type = "IMAGE")
             val result = if (request.page == 1) {
                 SearchAssetResponseDto(items = listOf(first), nextPage = "2")
