@@ -71,11 +71,17 @@ jobs:
           npm ci
           npm run setup:appium
 
+      # Right after boot the emulator sometimes drops off adb for a moment, and the action's
+      # unlock call (`adb shell input keyevent 82`, no retry) then fails before any test runs.
+      # The script leaves a marker when it starts, so only such boot failures get one more try;
+      # a real test failure fails the job straight away.
       - name: Run Android TV E2E tests in emulator
+        id: e2e
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        env:
+        env: &e2e-env
           E2E_SCENARIO: ${{ inputs.scenario }}
-        with:
+        with: &e2e-emulator
           # Google publishes no x86_64 Android TV image for API 34; 36 matches the local Television_4K AVD.
           api-level: 36
           target: android-tv
@@ -84,7 +90,22 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           # The action runs every script line in its own shell, so this must stay one line.
-          script: cd e2e && npm run test:android -- ${E2E_SCENARIO:+--skip-static --name "$E2E_SCENARIO"}
+          script: touch "$RUNNER_TEMP/e2e-started" && cd e2e && npm run test:android -- ${E2E_SCENARIO:+--skip-static --name "$E2E_SCENARIO"}
+
+      - name: Fail if the E2E tests ran and failed
+        if: steps.e2e.outcome == 'failure'
+        run: |
+          if [ -e "$RUNNER_TEMP/e2e-started" ]; then
+            echo "::error::E2E scenarios failed"
+            exit 1
+          fi
+          echo "::warning::The emulator failed before the E2E tests started; retrying once."
+
+      - name: Retry Android TV E2E tests after an emulator boot failure
+        if: steps.e2e.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        env: *e2e-env
+        with: *e2e-emulator
 
       - name: Upload E2E reports and screenshots
         if: failure()
