@@ -55,4 +55,33 @@ class FolderTreeTest {
         assertThat(leafFolderPaths(listOf("/usr", "/usr/a", "/usr/a/2023", "upload")))
             .containsExactly("/usr/a/2023", "upload")
     }
+
+    @Test
+    fun leafPathsKeepSiblingsThatOnlyShareAPrefix() {
+        assertThat(leafFolderPaths(listOf("/photos/2023", "/photos/2023-trip", "/photos/2023/june")))
+            .containsExactly("/photos/2023-trip", "/photos/2023/june").inOrder()
+    }
+
+    @Test
+    fun leafPathsKeepTheServersOrderAndDuplicates() {
+        assertThat(leafFolderPaths(listOf("upload/b", "upload/a", "upload", "upload/b")))
+            .containsExactly("upload/b", "upload/a", "upload/b").inOrder()
+    }
+
+    @Test
+    fun leafPathsTreatTheRootOfAbsolutePathsAsAParent() {
+        assertThat(leafFolderPaths(listOf("", "/usr", "/usr/a"))).containsExactly("/usr/a")
+    }
+
+    @Test(timeout = 5_000)
+    fun leafPathsOfAHugeLibraryFinishQuickly() {
+        val paths = (0 until 200).flatMap { year ->
+            listOf("/library/$year") + (0 until 250).map { album -> "/library/$year/album-$album" }
+        }
+
+        val leaves = leafFolderPaths(paths)
+
+        assertThat(leaves).hasSize(200 * 250)
+        assertThat(leaves).doesNotContain("/library/0")
+    }
 }
