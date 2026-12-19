@@ -507,6 +507,81 @@
     <string name="overlay_remove_field">Remove</string>
     <string name="overlay_reusing_slideshow_notice">Screensaver is set to reuse the Slideshow overlay layout. Turn off "Use slideshow overlay" to customize it separately.</string>
     <string name="overlay_preview_label">Live preview</string>
+    <string name="photo_search">Search</string>
+    <string name="search_context">Anything</string>
+    <string name="search_file_name">File name</string>
+    <string name="search_description">Description</string>
+    <string name="search_folder">Folder</string>
+    <string name="search_ocr">Text in photo</string>
+    <string name="search_all_media">All media</string>
+    <string name="search_videos">Videos</string>
+    <string name="search_media">Media</string>
+    <string name="search_date">Date</string>
+    <string name="search_date_any">Any time</string>
+    <string name="search_date_last_7_days">Past 7 days</string>
+    <string name="search_date_last_30_days">Past 30 days</string>
+    <string name="search_date_this_year">This year</string>
+    <string name="search_date_last_year">Last year</string>
+    <string name="search_in">Search in</string>
+    <string name="search_as_you_type">Searches as you type</string>
+    <string name="search_key_ok">OK</string>
+    <string name="search_press_ok_to_type">to type</string>
+    <string name="search_mode_selected">Selected</string>
+    <string name="search_mode_context_desc">Smart search. Describe what is in the photo.</string>
+    <string name="search_mode_file_name_desc">Part of a name, like IMG_2041 or .mp4</string>
+    <string name="search_mode_folder_desc">Part of a path, like Holiday/2023</string>
+    <string name="search_mode_description_desc">Captions you added in Immich</string>
+    <string name="search_mode_ocr_desc">Words found in the picture: signs, tickets, letters</string>
+    <string name="search_hint_context">Describe a photo, e.g. “dog on the beach”</string>
+    <string name="search_hint_file_name">Part of a file name, e.g. IMG_2041</string>
+    <string name="search_hint_folder">Part of a folder path, e.g. Holiday/2023</string>
+    <string name="search_hint_description">Words from a caption, e.g. birthday</string>
+    <string name="search_hint_ocr">Text in the picture, e.g. boarding pass</string>
+    <string name="search_people_more">%1$s +%2$d</string>
+    <string name="search_results_for">%1$s for “%2$s”</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
+    </plurals>
+    <string name="search_show_results">Show results</string>
+    <plurals name="search_show_result_count">
+        <item quantity="one">Show %1$s result</item>
+        <item quantity="other">Show %1$s results</item>
+    </plurals>
+    <string name="search_people_subtitle">Pick one or more. Results update behind this panel.</string>
+    <string name="search_date_subtitle">Pick from the lists. No typing needed.</string>
+    <string name="search_places_subtitle">Cities you took photos in. Pick a country to see only its cities.</string>
+    <string name="search_media_subtitle">Show photos, videos or both.</string>
+    <string name="search_date_today">Today</string>
+    <string name="search_date_quick_picks">Quick picks</string>
+    <string name="search_date_year">Year</string>
+    <string name="search_date_month_optional">Month (optional)</string>
+    <string name="search_date_whole_year_hint">Whole of %1$d. Choose a month to narrow it down.</string>
+    <string name="search_date_month_hint">Choose the same month again for the whole year.</string>
+    <string name="search_suggestions_title">Try describing a photo</string>
+    <string name="search_suggestions_subtitle">Smart search understands what is in your photos, not only their names.</string>
+    <string-array name="search_suggestions">
+        <item>sunset at the beach</item>
+        <item>kids playing in snow</item>
+        <item>birthday cake</item>
+        <item>dog in the garden</item>
+        <item>red car</item>
+        <item>family dinner</item>
+    </string-array>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_places">Places</string>
+    <string name="search_sheet_clear">Clear</string>
+    <string name="search_places_all_countries">All countries</string>
+    <string name="search_places_country_count">%1$s · %2$d</string>
+    <plurals name="search_places_city_detail">
+        <item quantity="one">%1$s · %2$d photo</item>
+        <item quantity="other">%1$s · %2$d photos</item>
+    </plurals>
+    <string name="search_places_loading">Loading places…</string>
+    <string name="search_places_none">None of your photos have a location yet.</string>
+    <string name="search_invalid_date">Enter a valid date range (YYYY-MM-DD).</string>
+    <string name="search_loading">Searching…</string>
+    <string name="search_no_results">No matching photos or videos.</string>
 
     <!-- Phase 5b: Bento design fidelity & calm UX -->
     <plurals name="person_photo_count">

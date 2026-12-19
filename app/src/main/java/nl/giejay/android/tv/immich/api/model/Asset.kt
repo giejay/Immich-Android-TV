@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.api.model
 
 import kotlinx.serialization.Serializable
 import nl.giejay.android.tv.immich.api.serializer.DateSerializer
+import nl.giejay.android.tv.immich.api.serializer.FlexibleNullableStringSerializer
 import java.util.Date
 
 @Serializable
@@ -52,4 +53,10 @@ data class Asset(
     val originalPath: String? = null,
     val originalFileName: String? = null,
     val isFavorite: Boolean = false,
+    /**
+     * Video length as Immich sends it: `H:MM:SS.ffffff` on v2, milliseconds on v3; zero or null
+     * for photos. Parse it with [nl.giejay.android.tv.immich.timeline.TimelineVideoDuration].
+     */
+    @Serializable(with = FlexibleNullableStringSerializer::class)
+    val duration: String? = null,
 )

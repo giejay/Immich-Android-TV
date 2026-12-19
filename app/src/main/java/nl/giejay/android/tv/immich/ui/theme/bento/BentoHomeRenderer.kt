@@ -32,6 +32,20 @@ internal fun heroFallbackThumbnailUrl(sections: List<HomeSectionState>): String?
         section.cards.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
     }
 
+/** Sections the "Browse your library" hero must not open: they are not ways to browse photos. */
+private val NON_BROWSE_SECTIONS = setOf(HomeSection.MEMORIES.name, HomeSection.SEARCH.name, HomeSection.SETTINGS.name)
+
+/**
+ * Where the hero goes when there is no memory to open. Its copy promises the timeline, so the
+ * timeline wins when it is shown; otherwise the first visible section that browses photos.
+ */
+internal fun heroFallbackSectionId(sections: List<HomeSectionState>): String {
+    val ids = sections.map { it.sectionId }
+    return ids.firstOrNull { it == HomeSection.TIMELINE.name }
+        ?: ids.firstOrNull { it !in NON_BROWSE_SECTIONS }
+        ?: HomeSection.TIMELINE.name
+}
+
 object BentoHomeRenderer : HomeRenderer {
 
     @Composable
@@ -61,8 +75,7 @@ object BentoHomeRenderer : HomeRenderer {
         ) {
             TopBentoArea(
                 byId = byId,
-                fallbackSectionId = sections.firstOrNull { it.sectionId != HomeSection.MEMORIES.name }?.sectionId
-                    ?: HomeSection.TIMELINE.name,
+                fallbackSectionId = heroFallbackSectionId(sections),
                 fallbackThumbnailUrl = fallbackThumbnailUrl,
                 onAction = onAction,
                 heroRequester = heroRequester,

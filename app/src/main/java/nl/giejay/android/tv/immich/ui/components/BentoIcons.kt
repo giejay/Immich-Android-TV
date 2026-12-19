@@ -8,6 +8,7 @@ import nl.giejay.android.tv.immich.home.HomeSection
 @DrawableRes
 fun navIconForSection(id: String): Int = when (id) {
     HOME_OVERVIEW_ID -> R.drawable.ic_bento_home
+    HomeSection.SEARCH.name -> R.drawable.ic_bento_search
     HomeSection.TIMELINE.name -> R.drawable.ic_bento_timeline
     HomeSection.ALBUMS.name -> R.drawable.ic_bento_albums
     HomeSection.PEOPLE.name -> R.drawable.ic_bento_people

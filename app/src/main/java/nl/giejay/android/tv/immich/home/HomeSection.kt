@@ -13,6 +13,7 @@ enum class HomeSection(
     val isNavDestination: Boolean = true,
 ) {
     MEMORIES(R.string.memories, isNavDestination = false),
+    SEARCH(R.string.photo_search),
     TIMELINE(R.string.timeline),
     ALBUMS(R.string.albums),
     PEOPLE(R.string.people),

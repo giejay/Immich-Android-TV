@@ -31,6 +31,8 @@ import nl.giejay.android.tv.immich.partners.PartnersScreen
 import nl.giejay.android.tv.immich.partners.PartnersViewModel
 import nl.giejay.android.tv.immich.people.PeopleScreen
 import nl.giejay.android.tv.immich.people.PeopleViewModel
+import nl.giejay.android.tv.immich.search.PhotoSearchRoute
+import nl.giejay.android.tv.immich.search.PhotoSearchViewModel
 import nl.giejay.android.tv.immich.settings.AppearanceViewModel
 import nl.giejay.android.tv.immich.settings.SettingsCategory
 import nl.giejay.android.tv.immich.settings.SettingsHubAction
@@ -73,6 +75,7 @@ class HomeFragment : Fragment() {
     private val foldersViewModel: FoldersViewModel by viewModels()
     private val partnersViewModel: PartnersViewModel by viewModels()
     private val timelineViewModel: TimelineViewModel by viewModels()
+    private val searchViewModel: PhotoSearchViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
 
     private val sliderLauncher by lazy(LazyThreadSafetyMode.NONE) {
@@ -153,6 +156,7 @@ class HomeFragment : Fragment() {
                 )
             }
             HomeSection.TIMELINE.name -> TimelineSection()
+            HomeSection.SEARCH.name -> PhotoSearchRoute(searchViewModel, ::openSearchResult)
             // Keyed on the source: one feed's grid state, focus memory and page requesters must not
             // carry over when the user switches to another feed in the same slot.
             else -> ASSET_FEED_SECTION_IDS[sectionId]?.let { source ->
@@ -273,6 +277,11 @@ class HomeFragment : Fragment() {
                 )
             },
         )
+    }
+
+    private fun openSearchResult(asset: Asset) {
+        searchViewModel.restoreFocusTo(asset.id)
+        launchSlider(searchViewModel.state.value.assets, startAssetId = asset.id)
     }
 
     private fun launchSlider(

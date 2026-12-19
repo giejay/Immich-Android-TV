@@ -7,9 +7,11 @@ import arrow.core.getOrElse
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetResponse
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.Person
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.PeopleResponse
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.UpdateAssetRequest
@@ -135,6 +137,13 @@ class ApiClient(private val config: ApiClientConfig) {
 
     private val service: ApiService = retrofit.create(ApiService::class.java)
 
+
+    suspend fun searchPhotos(request: PhotoSearchRequest): Either<String, SearchResponse> =
+        executeAPICall(200) {
+            if (request.query == null) service.searchPhotoMetadata(request)
+            else service.searchPhotoContext(request)
+        }
+
     private suspend fun search(searchRequest: SearchRequest): Either<String, SearchResponse> {
         return executeAPICall(200) { service.listAssets(searchRequest) }
     }
@@ -150,6 +159,9 @@ class ApiClient(private val config: ApiClientConfig) {
     suspend fun listPeople(): Either<String, List<Person>> {
         return executeAPICall(200) { service.listPeople() }.map { response -> response.people.filter { !it.name.isNullOrBlank() } }
     }
+
+    suspend fun listMapMarkers(): Either<String, List<MapMarker>> =
+        executeAPICall(200) { service.listMapMarkers() }
 
     suspend fun listPeopleResponse(withHidden: Boolean? = null): Either<String, PeopleResponse> {
         return executeAPICall(200) { service.listPeople(withHidden) }

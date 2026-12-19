@@ -2,9 +2,11 @@ package nl.giejay.android.tv.immich.api.service
 
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.MapMarker
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.api.model.Partner
 import nl.giejay.android.tv.immich.api.model.PeopleResponse
+import nl.giejay.android.tv.immich.api.model.PhotoSearchRequest
 import nl.giejay.android.tv.immich.api.model.PersonStatistics
 import nl.giejay.android.tv.immich.api.model.SearchRequest
 import nl.giejay.android.tv.immich.api.model.SearchResponse
@@ -24,6 +26,12 @@ interface ApiService {
     @POST("search/metadata")
     suspend fun listAssets(@Body searchRequest: SearchRequest): Response<SearchResponse>
 
+    @POST("search/metadata")
+    suspend fun searchPhotoMetadata(@Body request: PhotoSearchRequest): Response<SearchResponse>
+
+    @POST("search/smart")
+    suspend fun searchPhotoContext(@Body request: PhotoSearchRequest): Response<SearchResponse>
+
     @POST("search/random")
     suspend fun randomAssets(@Body searchRequest: SearchRequest): Response<List<Asset>>
 
@@ -41,6 +49,9 @@ interface ApiService {
 
     @GET("people/{id}/statistics")
     suspend fun getPersonStatistics(@Path("id") id: String): Response<PersonStatistics>
+
+    @GET("map/markers")
+    suspend fun listMapMarkers(): Response<List<MapMarker>>
 
     @PUT("assets/{id}")
     suspend fun updateAsset(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>

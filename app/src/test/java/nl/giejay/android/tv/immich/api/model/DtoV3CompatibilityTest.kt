@@ -56,6 +56,17 @@ class DtoV3CompatibilityTest {
     }
 
     @Test
+    fun `reads Asset duration sent as v3 milliseconds or a v2 time string`() {
+        fun decode(duration: String) = ApiJson.decodeFromString<Asset>(
+            """{ "id": "video-1", "type": "VIDEO", "duration": $duration }""",
+        ).duration
+
+        assertEquals("30528", decode("30528"))
+        assertEquals("0:00:30.528", decode("\"0:00:30.528\""))
+        assertNull(decode("null"))
+    }
+
+    @Test
     fun `parses SearchAssetResponseDto JSON missing deprecated total as null`() {
         val json = """
             {

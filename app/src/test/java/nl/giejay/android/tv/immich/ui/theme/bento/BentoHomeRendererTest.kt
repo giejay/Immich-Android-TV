@@ -44,4 +44,23 @@ class BentoHomeRendererTest {
         assertThat(heroFallbackThumbnailUrl(emptyList())).isNull()
         assertThat(heroFallbackThumbnailUrl(listOf(section("MEMORIES", null)))).isNull()
     }
+
+    @Test
+    fun heroOpensTheTimelineEvenWhenSearchComesFirst() {
+        val sections = listOf(section("MEMORIES"), section("SEARCH"), section("TIMELINE"), section("ALBUMS"))
+
+        assertThat(heroFallbackSectionId(sections)).isEqualTo("TIMELINE")
+    }
+
+    @Test
+    fun heroOpensTheFirstBrowsingSectionWhenTheTimelineIsHidden() {
+        val sections = listOf(section("MEMORIES"), section("SEARCH"), section("ALBUMS"), section("SETTINGS"))
+
+        assertThat(heroFallbackSectionId(sections)).isEqualTo("ALBUMS")
+    }
+
+    @Test
+    fun heroFallsBackToTheTimelineWhenNothingBrowsableIsShown() {
+        assertThat(heroFallbackSectionId(listOf(section("SEARCH"), section("SETTINGS")))).isEqualTo("TIMELINE")
+    }
 }
