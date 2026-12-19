@@ -236,6 +236,30 @@ class PhotoSearchScreenTest {
     }
 
     @Test
+    fun asksForPlacesOnlyWhenThePlacesSheetOpens() {
+        var requests = 0
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                PhotoSearchScreen(
+                    PhotoSearchUiState(),
+                    onEdit = {},
+                    onClearFilters = {},
+                    onMore = {},
+                    onAsset = {},
+                    onPlacesOpened = { requests++ },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("photo_search_filter_PEOPLE").performClick()
+        composeRule.runOnIdle { assertThat(requests).isEqualTo(0) }
+
+        composeRule.onNodeWithTag("photo_search_sheet_show").performClick()
+        composeRule.onNodeWithTag("photo_search_filter_PLACES").performClick()
+        composeRule.runOnIdle { assertThat(requests).isEqualTo(1) }
+        composeRule.onNodeWithText("Loading places…").assertIsDisplayed()
+    }
+
+    @Test
     fun saysSoWhenNoPhotoHasALocation() {
         setScreen(PhotoSearchUiState(places = SearchPlaces()))
 

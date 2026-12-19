@@ -23,6 +23,40 @@ class PhotoSearchViewModelTest {
     val coroutines = CoroutinesTestRule(StandardTestDispatcher())
 
     @Test
+    fun loadsPlacesOnlyOnceThePlacesSheetAsksForThem() = runTest {
+        val repository = FakeRepository()
+        repository.markerResults += Either.Right(listOf(MapMarker("g1", "Gdynia", "Pomerania", "Poland")))
+        val model = PhotoSearchViewModel(repository)
+        advanceUntilIdle()
+        assertThat(repository.markerCalls).isEqualTo(0)
+
+        model.loadPlaces()
+        model.loadPlaces()
+        advanceUntilIdle()
+        model.loadPlaces()
+        advanceUntilIdle()
+
+        assertThat(repository.markerCalls).isEqualTo(1)
+        assertThat(model.state.value.places?.cities?.map { it.city }).containsExactly("Gdynia")
+    }
+
+    @Test
+    fun retriesPlacesAfterAFailedLoad() = runTest {
+        val repository = FakeRepository()
+        repository.markerResults += Either.Left("Server unreachable")
+        val model = PhotoSearchViewModel(repository)
+
+        model.loadPlaces()
+        advanceUntilIdle()
+        assertThat(model.state.value.placesError).isEqualTo("Server unreachable")
+
+        model.loadPlaces()
+        advanceUntilIdle()
+        assertThat(repository.markerCalls).isEqualTo(2)
+        assertThat(model.state.value.placesError).isNull()
+    }
+
+    @Test
     fun loadsMoreForSubmittedQueryEvenAfterEditingFilters() = runTest {
         val repository = FakeRepository()
         val model = PhotoSearchViewModel(repository)
@@ -97,7 +131,13 @@ class PhotoSearchViewModelTest {
 
         override suspend fun listPeople(): Either<String, List<Person>> = Either.Right(emptyList())
 
-        override suspend fun listMapMarkers(): Either<String, List<MapMarker>> = Either.Right(emptyList())
+        val markerResults = ArrayDeque<Either<String, List<MapMarker>>>()
+        var markerCalls = 0
+
+        override suspend fun listMapMarkers(): Either<String, List<MapMarker>> {
+            markerCalls++
+            return markerResults.removeFirstOrNull() ?: Either.Right(emptyList())
+        }
 
         override suspend fun findPhotos(request: PhotoSearchRequest): Either<String, SearchAssetResponseDto> {
             requests += request

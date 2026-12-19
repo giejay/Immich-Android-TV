@@ -45,6 +45,7 @@ class PhotoSearchViewModel @Inject constructor(
     private var activeRequest: PhotoSearchRequest? = null
     private var searchJob: Job? = null
     private var pendingSearch: Job? = null
+    private var placesJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -52,7 +53,6 @@ class PhotoSearchViewModel @Inject constructor(
                 { error -> mutableState.update { it.copy(peopleError = error) } },
                 { people -> mutableState.update { it.copy(people = people.sortedBy(Person::name)) } },
             )
-            loadPlaces()
         }
     }
 
@@ -76,14 +76,22 @@ class PhotoSearchViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadPlaces() {
-        repository.listMapMarkers().fold(
-            { error -> mutableState.update { it.copy(places = SearchPlaces(), placesError = error) } },
-            { markers ->
-                val places = searchPlaces(markers, Random.Default)
-                mutableState.update { it.copy(places = places, placesError = null) }
-            },
-        )
+    /**
+     * Fetches every geotagged photo for the Places sheet. Called when that sheet opens rather than
+     * with the screen, because `/map/markers` grows with the library; a failed load retries next time.
+     */
+    fun loadPlaces() {
+        val loaded = state.value.places != null && state.value.placesError == null
+        if (loaded || placesJob?.isActive == true) return
+        placesJob = viewModelScope.launch {
+            repository.listMapMarkers().fold(
+                { error -> mutableState.update { it.copy(places = SearchPlaces(), placesError = error) } },
+                { markers ->
+                    val places = searchPlaces(markers, Random.Default)
+                    mutableState.update { it.copy(places = places, placesError = null) }
+                },
+            )
+        }
     }
 
     fun clear() {

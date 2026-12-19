@@ -15,6 +15,7 @@ fun PhotoSearchRoute(viewModel: PhotoSearchViewModel, onAsset: (Asset) -> Unit) 
         onMore = viewModel::loadMore,
         onAsset = onAsset,
         onFocusRestored = viewModel::clearRestoredFocus,
+        onPlacesOpened = viewModel::loadPlaces,
     )
 }
 

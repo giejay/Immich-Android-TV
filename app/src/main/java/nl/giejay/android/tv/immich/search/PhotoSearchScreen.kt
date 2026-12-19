@@ -46,10 +46,12 @@ fun PhotoSearchScreen(
     onMore: () -> Unit,
     onAsset: (Asset) -> Unit,
     onFocusRestored: () -> Unit = {},
+    onPlacesOpened: () -> Unit = {},
 ) {
     val space = ImmichTheme.spacing
     var panel by rememberSaveable { mutableStateOf<PhotoSearchFilterPanel?>(null) }
     BackHandler(enabled = panel != null) { panel = null }
+    LaunchedEffect(panel) { if (panel == PhotoSearchFilterPanel.PLACES) onPlacesOpened() }
     val firstFilterFocus = remember { FocusRequester() }
     val restoreAssetId = state.returningAssetId
     val initialResultRow = state.assets.indexOfFirst { it.id == restoreAssetId }
