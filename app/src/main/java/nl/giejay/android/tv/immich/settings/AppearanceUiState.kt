@@ -14,12 +14,14 @@ data class AppearanceUiState(
     val accent: AccentPreset = AccentPreset.INDIGO,
     val navPosition: NavPosition = NavPosition.LEFT,
     val sections: List<HomeSectionSetting> = HomeLayoutDefaults.defaultLayout(),
+    val showHomeOverview: Boolean = true,
 )
 
 sealed interface AppearanceAction {
     data class SelectTheme(val themeId: ThemeId) : AppearanceAction
     data class SelectAccent(val accent: AccentPreset) : AppearanceAction
     data class SelectNavPosition(val position: NavPosition) : AppearanceAction
+    data object ToggleHomeOverview : AppearanceAction
     data class ToggleSection(val section: HomeSection) : AppearanceAction
     data class MoveSectionUp(val section: HomeSection) : AppearanceAction
     data class MoveSectionDown(val section: HomeSection) : AppearanceAction

@@ -15,6 +15,7 @@ import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
+import nl.giejay.android.tv.immich.shared.prefs.SHOW_HOME_OVERVIEW
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
 import org.junit.Rule
@@ -87,5 +88,23 @@ class AppearanceViewModelTest {
         viewModel.onAction(AppearanceAction.ResetHomeLayout)
 
         assertThat(viewModel.uiState.value.sections).isEqualTo(HomeLayoutDefaults.defaultLayout())
+    }
+
+    @Test
+    fun togglesHomeOverviewAndResetsItWithHomeLayout() = runTest {
+        val (viewModel, prefs) = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.showHomeOverview).isTrue()
+
+        viewModel.onAction(AppearanceAction.ToggleHomeOverview)
+
+        assertThat(prefs.get(SHOW_HOME_OVERVIEW)).isFalse()
+        assertThat(viewModel.uiState.value.showHomeOverview).isFalse()
+
+        viewModel.onAction(AppearanceAction.ResetHomeLayout)
+
+        assertThat(prefs.get(SHOW_HOME_OVERVIEW)).isTrue()
+        assertThat(viewModel.uiState.value.showHomeOverview).isTrue()
     }
 }

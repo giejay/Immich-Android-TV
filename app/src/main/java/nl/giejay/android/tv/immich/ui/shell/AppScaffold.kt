@@ -40,8 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
-import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
 import nl.giejay.android.tv.immich.home.HomeSection
+import nl.giejay.android.tv.immich.home.defaultDestinationId
 import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
@@ -70,18 +70,18 @@ fun AppScaffold(
 ) {
     val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
     var navHasFocus by remember { mutableStateOf(false) }
-    val hasHome = destinations.any { it.id == HOME_OVERVIEW_ID }
+    val defaultId = defaultDestinationId(destinations)
     val focusScope = rememberCoroutineScope()
 
     // Registered before content() so inner BackHandlers (e.g. PrefScreenPane) run first.
-    BackHandler(enabled = !navHasFocus || (hasHome && selectedId != HOME_OVERVIEW_ID)) {
+    BackHandler(enabled = !navHasFocus || selectedId != defaultId) {
         if (!navHasFocus) {
             itemRequesters[selectedId]?.let { runCatching { it.requestFocus() } }
         } else {
-            onSelect(HOME_OVERVIEW_ID)
+            onSelect(defaultId)
             focusScope.launch {
                 withFrameNanos { }
-                itemRequesters[HOME_OVERVIEW_ID]?.let { runCatching { it.requestFocus() } }
+                itemRequesters[defaultId]?.let { runCatching { it.requestFocus() } }
             }
         }
     }

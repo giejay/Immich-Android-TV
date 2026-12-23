@@ -76,3 +76,15 @@ Feature: D-pad navigation in the settings hub
     And I press the "center" key
     Then "pref_row_image_cache_size_mb" has focus
     And "pref_row_image_cache_size_mb" shows "100 MB"
+
+  Scenario: Disabling the Home screen removes it from the navigation rail and Back returns to Timeline
+    Given the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I toggle "appearance_section_HOME"
+    Then "nav_item_HOME" is not visible
+    When I press the "back" key
+    Then "settings_category_APPEARANCE" has focus
+    When I press the "back" key
+    Then "nav_item_SETTINGS" has focus
+    When I press the "back" key
+    Then "nav_item_TIMELINE" has focus

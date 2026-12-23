@@ -14,6 +14,7 @@ import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
+import nl.giejay.android.tv.immich.shared.prefs.SHOW_HOME_OVERVIEW
 import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5000L
@@ -31,6 +32,7 @@ class AppearanceViewModel @Inject constructor(
                 accent = settings.accent,
                 navPosition = settings.navPosition,
                 sections = settings.layout,
+                showHomeOverview = settings.showHomeOverview,
             )
         }.stateIn(
         scope = viewModelScope,
@@ -40,6 +42,7 @@ class AppearanceViewModel @Inject constructor(
             accent = preferences.get(ACCENT_COLOR),
             navPosition = preferences.get(NAV_POSITION),
             sections = HomeLayoutDefaults.defaultLayout(),
+            showHomeOverview = preferences.get(SHOW_HOME_OVERVIEW),
         ),
     )
 
@@ -48,10 +51,15 @@ class AppearanceViewModel @Inject constructor(
             is AppearanceAction.SelectTheme -> preferences.save(APP_THEME, action.themeId)
             is AppearanceAction.SelectAccent -> preferences.save(ACCENT_COLOR, action.accent)
             is AppearanceAction.SelectNavPosition -> preferences.save(NAV_POSITION, action.position)
+            AppearanceAction.ToggleHomeOverview ->
+                preferences.save(SHOW_HOME_OVERVIEW, !preferences.get(SHOW_HOME_OVERVIEW))
             is AppearanceAction.ToggleSection -> toggleSection(action.section)
             is AppearanceAction.MoveSectionUp -> moveSection(action.section, delta = -1)
             is AppearanceAction.MoveSectionDown -> moveSection(action.section, delta = 1)
-            AppearanceAction.ResetHomeLayout -> layoutStore.reset()
+            AppearanceAction.ResetHomeLayout -> {
+                preferences.save(SHOW_HOME_OVERVIEW, SHOW_HOME_OVERVIEW.defaultValue)
+                layoutStore.reset()
+            }
         }
     }
 

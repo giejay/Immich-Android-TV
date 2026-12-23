@@ -275,4 +275,47 @@ class AppScaffoldFocusTest {
         assertThat(settingsBounds.bottom.value).isAtMost(rootBounds.bottom.value)
         assertThat(partnersBounds.bottom.value).isAtMost(settingsBounds.top.value)
     }
+
+    @Test
+    fun pressingBackOnNavRailWithoutHomeNavigatesToTimeline() {
+        val noHomeDestinations = listOf(
+            NavDestination(HomeSection.SEARCH.name, R.string.photo_search),
+            NavDestination(HomeSection.TIMELINE.name, R.string.timeline),
+            NavDestination(HomeSection.ALBUMS.name, R.string.albums),
+            NavDestination(HomeSection.SETTINGS.name, R.string.settings),
+        )
+        val selectedNavId = mutableStateOf(HomeSection.ALBUMS.name)
+        lateinit var inputModeManager: InputModeManager
+        lateinit var backDispatcher: androidx.activity.OnBackPressedDispatcher
+
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            val owner = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!
+            backDispatcher = owner.onBackPressedDispatcher
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AppScaffold(
+                    destinations = noHomeDestinations,
+                    selectedId = selectedNavId.value,
+                    navPosition = NavPosition.LEFT,
+                    onSelect = { selectedNavId.value = it },
+                ) {
+                    Box(modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+
+        composeRule.runOnIdle {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            composeRule.onNodeWithTag("nav_item_${HomeSection.ALBUMS.name}").performSemanticsAction(
+                androidx.compose.ui.semantics.SemanticsActions.RequestFocus,
+            )
+        }
+        composeRule.onNodeWithTag("nav_item_${HomeSection.ALBUMS.name}").assertIsFocused()
+
+        composeRule.runOnIdle { backDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+
+        assertThat(selectedNavId.value).isEqualTo(HomeSection.TIMELINE.name)
+        composeRule.onNodeWithTag("nav_item_${HomeSection.TIMELINE.name}").assertIsFocused()
+    }
 }

@@ -63,6 +63,7 @@ fun AppearanceScreen(
         )
         HomeMenuColumn(
             sections = state.sections,
+            showHomeOverview = state.showHomeOverview,
             onAction = onAction,
             modifier = Modifier
                 .width(HOME_MENU_WIDTH_DP.dp)

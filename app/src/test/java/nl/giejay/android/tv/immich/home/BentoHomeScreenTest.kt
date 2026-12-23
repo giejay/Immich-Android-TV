@@ -342,10 +342,13 @@ class BentoHomeScreenTest {
         composeRule.onNodeWithText("Right rail").assertIsDisplayed()
 
         composeRule.onNodeWithTag("appearance_theme_${ThemeId.BENTO.name}").assertIsDisplayed()
+        composeRule.onNodeWithTag("appearance_section_$HOME_OVERVIEW_ID").assertIsDisplayed()
+        composeRule.onNodeWithTag("appearance_section_$HOME_OVERVIEW_ID").performClick()
         composeRule.onNodeWithTag("appearance_accent_${AccentPreset.EMERALD.name}").performClick()
         composeRule.onNodeWithTag("appearance_nav_${NavPosition.TOP.name}").performClick()
 
         assertThat(recordedActions).containsExactly(
+            AppearanceAction.ToggleHomeOverview,
             AppearanceAction.SelectAccent(AccentPreset.EMERALD),
             AppearanceAction.SelectNavPosition(NavPosition.TOP),
         ).inOrder()

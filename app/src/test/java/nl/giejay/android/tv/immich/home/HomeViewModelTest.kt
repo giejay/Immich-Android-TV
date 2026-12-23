@@ -26,6 +26,7 @@ import nl.giejay.android.tv.immich.shared.prefs.NavPosition
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SHOW_HOME_OVERVIEW
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ThemeId
@@ -45,6 +46,7 @@ class HomeViewModelTest {
         private val stream: Flow<Either<String, HomeSnapshot>>? = null,
     ) : HomeRepository {
         val requestedSectionSets = mutableListOf<Set<HomeSection>>()
+        val loadCount: Int get() = requestedSectionSets.size
 
         override fun loadHomeSnapshot(visibleSections: Set<HomeSection>): Flow<Either<String, HomeSnapshot>> {
             requestedSectionSets += visibleSections
@@ -319,5 +321,57 @@ class HomeViewModelTest {
         assertThat(state.sections.first { it.sectionId == HomeSection.FOLDERS.name }.subtitle)
             .contains("/library/2025")
         assertThat(state.sections.first { it.sectionId == HomeSection.SEASONAL.name }.cards).hasSize(1)
+    }
+
+    @Test
+    fun defaultsToTimelineAndSkipsHomeSnapshotWhenHomeOverviewDisabled() = runTest {
+        val prefs = FakeAppPreferences(mapOf(SHOW_HOME_OVERVIEW.key() to false))
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot()))
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        val state = viewModel.uiState.value
+        assertThat(state.destinations.map { it.id }).doesNotContain(HOME_OVERVIEW_ID)
+        assertThat(state.selectedDestinationId).isEqualTo(HomeSection.TIMELINE.name)
+        assertThat(state.isLoading).isFalse()
+        assertThat(repo.loadCount).isEqualTo(0)
+
+        // Re-enabling Home brings it back in navigation and triggers the initial Home fetch once.
+        prefs.save(SHOW_HOME_OVERVIEW, true)
+
+        assertThat(viewModel.uiState.value.destinations.first().id).isEqualTo(HOME_OVERVIEW_ID)
+        assertThat(repo.loadCount).isEqualTo(1)
+    }
+
+    @Test
+    fun respectsLayoutOrderAndFallbacksWhenHomeOverviewDisabled() = runTest {
+        val prefs = FakeAppPreferences(mapOf(SHOW_HOME_OVERVIEW.key() to false))
+        val store = createStore(prefs)
+        val albumsFirst = HomeLayoutDefaults.defaultLayout().sortedBy {
+            when (it.section) {
+                HomeSection.ALBUMS -> 0
+                HomeSection.SEARCH -> 1
+                else -> 2
+            }
+        }
+        store.save(albumsFirst)
+        val viewModel = HomeViewModel(FakeHomeRepository(Either.Right(sampleSnapshot())), prefs, store)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.selectedDestinationId).isEqualTo(HomeSection.ALBUMS.name)
+
+        // Hiding all browsing sections except Search falls back to Search.
+        store.save(
+            HomeLayoutDefaults.defaultLayout().map {
+                val keep = it.section == HomeSection.SEARCH || !it.section.canHide
+                it.copy(visible = keep)
+            },
+        )
+        assertThat(viewModel.uiState.value.selectedDestinationId).isEqualTo(HomeSection.SEARCH.name)
+
+        // Hiding every hideable section falls back to Settings.
+        store.save(HomeLayoutDefaults.defaultLayout().map { it.copy(visible = !it.section.canHide) })
+        assertThat(viewModel.uiState.value.selectedDestinationId).isEqualTo(HomeSection.SETTINGS.name)
     }
 }

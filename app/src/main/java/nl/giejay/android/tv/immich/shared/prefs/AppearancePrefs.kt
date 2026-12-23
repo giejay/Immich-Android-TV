@@ -50,6 +50,12 @@ data object NAV_POSITION : EnumByTitlePref<NavPosition>(
     override fun getEnumEntries(): Array<NavPosition> = NavPosition.entries.toTypedArray()
 }
 
+data object SHOW_HOME_OVERVIEW : BooleanPref(
+    defaultValue = true,
+    titleRes = R.string.home_overview,
+    summaryRes = R.string.home_overview,
+)
+
 data object HOME_LAYOUT : JsonPref<HomeLayoutConfig>(
     defaultValue = HomeLayoutConfig(
         sections = HomeLayoutDefaults.defaultLayout(),

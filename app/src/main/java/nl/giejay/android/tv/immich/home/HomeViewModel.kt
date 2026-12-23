@@ -25,6 +25,7 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ENABLED
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SHOW_HOME_OVERVIEW
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import javax.inject.Inject
@@ -45,7 +46,16 @@ class HomeViewModel @Inject constructor(
     private val layoutStore: HomeLayoutStore,
 ) : ViewModel() {
 
-    private val contentState = MutableStateFlow(HomeContentState())
+    private val initialShowHome = preferences.get(SHOW_HOME_OVERVIEW)
+    private val initialDestinations = buildDestinations(layoutStore.load(), initialShowHome)
+    private val initialSelectedId = defaultDestinationId(initialDestinations)
+
+    private val contentState = MutableStateFlow(
+        HomeContentState(
+            selectedDestinationId = initialSelectedId,
+            isLoading = initialShowHome,
+        ),
+    )
     private var loadJob: Job? = null
     private var loadedSections: Set<HomeSection> = emptySet()
 
@@ -55,11 +65,11 @@ class HomeViewModel @Inject constructor(
         observeScreensaverTileConfig(preferences),
         preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
     ) { appearance, content, screensaver, loadEdited ->
-        val destinations = buildDestinations(appearance.layout)
+        val destinations = buildDestinations(appearance.layout, appearance.showHomeOverview)
         val selectedId = if (destinations.any { it.id == content.selectedDestinationId }) {
             content.selectedDestinationId
         } else {
-            HOME_OVERVIEW_ID
+            defaultDestinationId(destinations)
         }
         HomeUiState(
             themeId = appearance.themeId,
@@ -84,18 +94,24 @@ class HomeViewModel @Inject constructor(
             themeId = preferences.get(APP_THEME),
             accent = preferences.get(ACCENT_COLOR),
             navPosition = preferences.get(NAV_POSITION),
-            destinations = buildDestinations(HomeLayoutDefaults.defaultLayout()),
+            destinations = initialDestinations,
+            selectedDestinationId = initialSelectedId,
+            isLoading = initialShowHome,
         ),
     )
 
     init {
-        refresh()
+        if (initialShowHome) {
+            refresh()
+        }
         viewModelScope.launch {
             combine(
+                preferences.observe(SHOW_HOME_OVERVIEW),
                 layoutStore.observe(),
                 observeScreensaverTileConfig(preferences),
-                ::requiredSections,
-            ).distinctUntilChanged().collect { required ->
+            ) { showHome, layout, screensaver ->
+                if (showHome) requiredSections(layout, screensaver) else emptySet()
+            }.distinctUntilChanged().collect { required ->
                 if ((required - loadedSections).isNotEmpty()) {
                     refresh(required)
                 }
@@ -186,7 +202,21 @@ private fun observeScreensaverTileConfig(preferences: AppPreferences): Flow<Scre
         )
     }
 
-private fun buildDestinations(layout: List<HomeSectionSetting>): List<NavDestination> {
+internal fun defaultDestinationId(destinations: List<NavDestination>): String {
+    if (destinations.any { it.id == HOME_OVERVIEW_ID }) return HOME_OVERVIEW_ID
+    // Skip Search as an implicit boot landing screen unless it is the only non-Settings destination.
+    return destinations.firstOrNull {
+        it.id != HomeSection.SEARCH.name && it.id != HomeSection.SETTINGS.name
+    }?.id
+        ?: destinations.firstOrNull { it.id != HomeSection.SETTINGS.name }?.id
+        ?: destinations.firstOrNull()?.id
+        ?: HOME_OVERVIEW_ID
+}
+
+private fun buildDestinations(
+    layout: List<HomeSectionSetting>,
+    showHomeOverview: Boolean = true,
+): List<NavDestination> {
     val visibleSections = layout
         .filter { (it.visible || !it.section.canHide) && it.section.isNavDestination }
         .map { NavDestination(id = it.section.name, titleRes = it.section.titleRes) }
@@ -195,5 +225,9 @@ private fun buildDestinations(layout: List<HomeSectionSetting>): List<NavDestina
     } else {
         visibleSections + NavDestination(id = HomeSection.SETTINGS.name, titleRes = HomeSection.SETTINGS.titleRes)
     }
-    return listOf(NavDestination(id = HOME_OVERVIEW_ID, titleRes = R.string.home_overview)) + withSettings
+    return if (showHomeOverview) {
+        listOf(NavDestination(id = HOME_OVERVIEW_ID, titleRes = R.string.home_overview)) + withSettings
+    } else {
+        withSettings
+    }
 }
