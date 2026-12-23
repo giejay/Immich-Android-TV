@@ -237,6 +237,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
                     controller.setCurrentPlayer(player)
                     player.seekTo(0, 0)
                     if (player.playbackState == Player.STATE_IDLE && sliderItem.url != null) {
+                        viewTag.startRotatedTest()
                         prepareMedia(sliderItem.url!!, player, defaultExoFactory)
                     }
                     if (!config.playback.isVideoSoundEnable) {

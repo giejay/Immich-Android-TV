@@ -78,7 +78,7 @@ class ScreenSlidePagerAdapter(private val context: Context,
             )
             view = videoView
             videoView.setupPlayer(config, AmlogicSafeRenderersFactory(context), exoPlayerListener) { player, error ->
-                val shouldRetry = videoView.videoSurface != VideoSurface.TEXTURE_VIEW &&
+                val shouldRetry = videoView.rotatedTest == null && videoView.videoSurface != VideoSurface.TEXTURE_VIEW &&
                         !failedPositions.contains(model.url)
                 Timber.e(error,
                     "Player error at position $position for url ${model.url}. Already failed: ${failedPositions.contains(model.url)}." +
@@ -95,7 +95,7 @@ class ScreenSlidePagerAdapter(private val context: Context,
                     notifyDataSetChanged()
                     true
                 } else {
-                    Toast.makeText(context, "Cannot play video: ${error.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "${videoView.rotatedTest?.label.orEmpty()} Cannot play video: ${error.message}", Toast.LENGTH_LONG).show()
                     false
                 }
             }

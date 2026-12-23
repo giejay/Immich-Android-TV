@@ -2,15 +2,19 @@ package nl.giejay.mediaslider.view
 
 import android.app.ActivityManager
 import android.content.Context
+import android.graphics.Color
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -18,6 +22,7 @@ import com.bumptech.glide.Glide
 import com.zeuskartik.mediaslider.R
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
+import timber.log.Timber
 
 /**
  * Fullscreen video surface + ExoPlayer. Transport controls live in [MediaSliderView]'s
@@ -43,6 +48,10 @@ class ExoPlayerView(
     private var player: ExoPlayer? = null
 
     private var playerView: PlayerView? = null
+
+    /** Set when playback of a video that may be rotated starts; kept for the life of this view. */
+    var rotatedTest: RotatedVideoTest? = null
+        private set
 
     /** What the video is drawn on, or null while only the unread stream can tell. */
     var videoSurface: VideoSurface? = null
@@ -73,7 +82,7 @@ class ExoPlayerView(
         player?.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
                 // Also called without tracks when the player is reset; the next stream decides then.
-                if (!tracks.isEmpty) showOn(tracks.videoSurface(surfaceViewFailed))
+                if (!tracks.isEmpty && rotatedTest == null) showOn(tracks.videoSurface(surfaceViewFailed))
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -97,15 +106,39 @@ class ExoPlayerView(
             override fun onRenderedFirstFrame() {
                 awaitingFirstFrame = false
                 hidePosterOverlay()
+                if (rotatedTest != null) RotatedVideoTest.markDone()
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (rotatedTest != null) RotatedVideoTest.markDone()
                 // if not handled, let listener handle it
                 if (!onPlayerError(player!!, error)) {
                     listener.onPlayerError(error)
                 }
             }
         })
+    }
+
+    /** Call before the player is prepared, because the GPU step cannot be added later. */
+    @OptIn(UnstableApi::class)
+    fun startRotatedTest() {
+        if (orientation == 1 || rotatedTest != null) return
+        val test = RotatedVideoTest.next()
+        rotatedTest = test
+        Timber.i("Rotated video %s: %s", test.label, test.name)
+        if (test.usesGpu) player?.setVideoEffects(listOf(ScaleAndRotateTransformation.Builder().build()))
+        showOn(test.surface)
+        addView(
+            TextView(context).apply {
+                text = test.label
+                textSize = 24f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.BLACK)
+                setPadding(24, 12, 24, 12)
+                elevation = 3f
+            },
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START),
+        )
     }
 
     private fun showOn(surface: VideoSurface) {
