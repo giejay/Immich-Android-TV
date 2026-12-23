@@ -249,8 +249,9 @@ class ApiClientContractTest {
             periodDays = 4,
         ).getOrNull()!!
 
-        val nearestYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
-        val previousYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val (nearestYear, previousYear) = List(2) {
+            Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        }.sortedByDescending { OffsetDateTime.parse(it["takenAfter"]!!.jsonPrimitive.content) }
         val nearestFrom = OffsetDateTime.parse(nearestYear["takenAfter"]!!.jsonPrimitive.content)
         val nearestTo = OffsetDateTime.parse(nearestYear["takenBefore"]!!.jsonPrimitive.content)
         val previousFrom = OffsetDateTime.parse(previousYear["takenAfter"]!!.jsonPrimitive.content)
@@ -258,6 +259,21 @@ class ApiClientContractTest {
         // Whole calendar days centered on today, once per requested year.
         assertThat(ChronoUnit.DAYS.between(nearestFrom, nearestTo)).isEqualTo(4L)
         assertThat(ChronoUnit.YEARS.between(previousFrom, nearestFrom)).isEqualTo(1L)
+    }
+
+    @Test
+    fun similarAssetsWithZeroYearsBackMakesNoRequests() = runTest {
+        val result = client.similarAssets(
+            page = 1,
+            pageCount = 10,
+            contentType = ContentType.IMAGE,
+            yearsBack = 0,
+            periodDays = 30,
+        )
+
+        assertThat(result.getOrNull()?.assets).isEmpty()
+        assertThat(result.getOrNull()?.canLoadMore).isFalse()
+        assertThat(server.requestCount).isEqualTo(0)
     }
 
     @Test
@@ -274,8 +290,9 @@ class ApiClientContractTest {
             periodDays = 1,
         ).getOrNull()!!
 
-        val nearestYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
-        val previousYear = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val (nearestYear, previousYear) = List(2) {
+            Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        }.sortedByDescending { OffsetDateTime.parse(it["takenAfter"]!!.jsonPrimitive.content) }
         val nearestFrom = OffsetDateTime.parse(nearestYear["takenAfter"]!!.jsonPrimitive.content)
         val nearestTo = OffsetDateTime.parse(nearestYear["takenBefore"]!!.jsonPrimitive.content)
         val previousFrom = OffsetDateTime.parse(previousYear["takenAfter"]!!.jsonPrimitive.content)

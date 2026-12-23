@@ -3,16 +3,19 @@ package nl.giejay.android.tv.immich.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Memory
+import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.settings.observeAppearanceSettings
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
@@ -39,10 +42,12 @@ private data class HomeContentState(
 class HomeViewModel @Inject constructor(
     private val repository: HomeRepository,
     private val preferences: AppPreferences,
-    layoutStore: HomeLayoutStore,
+    private val layoutStore: HomeLayoutStore,
 ) : ViewModel() {
 
     private val contentState = MutableStateFlow(HomeContentState())
+    private var loadJob: Job? = null
+    private var loadedSections: Set<HomeSection> = emptySet()
 
     val uiState: StateFlow<HomeUiState> = combine(
         observeAppearanceSettings(preferences, layoutStore),
@@ -85,32 +90,56 @@ class HomeViewModel @Inject constructor(
 
     init {
         refresh()
+        viewModelScope.launch {
+            combine(
+                layoutStore.observe(),
+                observeScreensaverTileConfig(preferences),
+                ::requiredSections,
+            ).distinctUntilChanged().collect { required ->
+                if ((required - loadedSections).isNotEmpty()) {
+                    refresh(required)
+                }
+            }
+        }
     }
 
     fun selectDestination(id: String) {
         contentState.value = contentState.value.copy(selectedDestinationId = id)
     }
 
-    fun refresh() {
+    fun refresh(sections: Set<HomeSection> = currentRequiredSections()) {
+        loadJob?.cancel()
+        loadedSections = sections
         contentState.value = contentState.value.copy(isLoading = true, errorMessage = null)
-        viewModelScope.launch {
-            repository.loadHomeSnapshot().fold(
-                ifLeft = { error ->
-                    contentState.value = contentState.value.copy(
-                        isLoading = false,
-                        errorMessage = error,
-                    )
-                },
-                ifRight = { snapshot ->
-                    contentState.value = contentState.value.copy(
-                        snapshot = snapshot,
-                        isLoading = false,
-                        errorMessage = null,
-                    )
-                },
-            )
+        loadJob = viewModelScope.launch {
+            repository.loadHomeSnapshot(sections).collect { result ->
+                result.fold(
+                    ifLeft = { error ->
+                        loadedSections = emptySet()
+                        contentState.value = contentState.value.copy(
+                            isLoading = false,
+                            errorMessage = error,
+                        )
+                    },
+                    ifRight = { snapshot ->
+                        contentState.value = contentState.value.copy(
+                            snapshot = snapshot,
+                            isLoading = false,
+                            errorMessage = null,
+                        )
+                    },
+                )
+            }
         }
     }
+
+    private fun currentRequiredSections(): Set<HomeSection> = requiredSections(
+        layout = layoutStore.load(),
+        screensaver = ScreensaverTileConfig(
+            type = preferences.get(SCREENSAVER_TYPE),
+            albums = preferences.get(SCREENSAVER_ALBUMS),
+        ),
+    )
 
     fun assetsForMemory(memoryId: String): List<Asset> =
         contentState.value.snapshot.memories
@@ -126,6 +155,20 @@ class HomeViewModel @Inject constructor(
     fun toggleScreensaver() {
         preferences.save(SCREENSAVER_ENABLED, !preferences.get(SCREENSAVER_ENABLED))
     }
+}
+
+private fun requiredSections(
+    layout: List<HomeSectionSetting>,
+    screensaver: ScreensaverTileConfig,
+): Set<HomeSection> {
+    val visible = layout
+        .filter { it.visible || !it.section.canHide }
+        .mapTo(mutableSetOf()) { it.section }
+    // The Settings tile uses screensaver album covers for its backdrop when in Albums mode.
+    if (screensaver.type == ScreenSaverType.ALBUMS && screensaver.albums.isNotEmpty()) {
+        visible += HomeSection.ALBUMS
+    }
+    return visible
 }
 
 private fun observeScreensaverTileConfig(preferences: AppPreferences): Flow<ScreensaverTileConfig> =

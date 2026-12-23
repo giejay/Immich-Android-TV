@@ -4,6 +4,11 @@ import arrow.core.Either
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.getOrElse
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetResponse
@@ -60,6 +65,7 @@ data class ApiClientConfig(
 
 // Immich rejects /search/metadata and /search/random requests with a size above 1000 (400 Bad Request)
 const val MAX_SEARCH_PAGE_SIZE = 1000
+private const val MAX_CONCURRENT_SIMILAR_REQUESTS = 4
 
 // internal so app/src/test can call it directly without instantiating ApiClient/Retrofit
 internal fun buildListAssetsSearchRequest(
@@ -237,6 +243,9 @@ class ApiClient(private val config: ApiClientConfig) {
         yearsBack: Int = PreferenceManager.get(SIMILAR_ASSETS_YEARS_BACK),
         periodDays: Int = PreferenceManager.get(SIMILAR_ASSETS_PERIOD_DAYS),
     ): Either<String, AssetResponse> {
+        if (yearsBack <= 0) {
+            return Either.Right(AssetResponse(emptyList(), false))
+        }
         // Anchor on whole calendar days so odd period lengths (especially 1 day, where 1 / 2 == 0
         // previously produced a zero-second window) cover the full requested number of days
         // regardless of what time of day the screensaver runs.
@@ -244,24 +253,36 @@ class ApiClient(private val config: ApiClientConfig) {
         val safePeriodDays = periodDays.coerceAtLeast(1)
         val daysBefore = (safePeriodDays / 2).toLong()
         val daysAfter = safePeriodDays - daysBefore
-        val map: List<Either<String, AssetResponse>> = (0 until yearsBack).toList().map {
-            listAssets(page,
-                pageCount,
-                true,
-                "desc",
-                fromDate = todayStart.minusDays(daysBefore).minusYears(it.toLong()),
-                endDate = todayStart.plusDays(daysAfter).minusYears(it.toLong()),
-                contentType = contentType,
-                isFavorite = isFavorite)
+        val semaphore = Semaphore(MAX_CONCURRENT_SIMILAR_REQUESTS)
+        val map: List<Either<String, AssetResponse>> = coroutineScope {
+            (0 until yearsBack).map { yearOffset ->
+                async {
+                    semaphore.withPermit {
+                        listAssets(
+                            page,
+                            pageCount,
+                            true,
+                            "desc",
+                            fromDate = todayStart.minusDays(daysBefore).minusYears(yearOffset.toLong()),
+                            endDate = todayStart.plusDays(daysAfter).minusYears(yearOffset.toLong()),
+                            contentType = contentType,
+                            isFavorite = isFavorite,
+                        )
+                    }
+                }
+            }.awaitAll()
         }
-        if (map.all { it.isLeft() }) {
-            return map.first()
+        return if (map.all { it.isLeft() }) {
+            map.first()
+        } else {
+            val responses = map.mapNotNull { it.getOrNull() }
+            Either.Right(
+                AssetResponse(
+                    responses.flatMap { it.assets }.shuffled(),
+                    responses.any { it.canLoadMore },
+                ),
+            )
         }
-        val responses = map.mapNotNull { it.getOrNull() }
-        return Either.Right(AssetResponse(
-            responses.flatMap { it.assets }.shuffled(),
-            responses.any { it.canLoadMore }
-        ))
     }
 
     suspend fun listAssets(page: Int,
