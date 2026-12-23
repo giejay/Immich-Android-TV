@@ -26,13 +26,15 @@ import nl.giejay.mediaslider.config.MediaSliderConfiguration
  * While buffering until the first frame, a full-screen thumbnail covers the black surface
  * with a spinner on top (same idea as the timeline mosaic muted previews).
  *
- * The [VideoSurface] is only created once the player has read the stream, because it depends on how
- * the stream is stored.
+ * The [VideoSurface] depends on how the stream is stored. A video that should be upright gets one
+ * right away, others once the player has read the stream; it is replaced if the stream differs.
  *
+ * @param orientation the asset's EXIF orientation
  * @param surfaceViewFailed whether playing this video on a `SurfaceView` already gave an error
  */
 class ExoPlayerView(
     context: Context,
+    private val orientation: Int,
     private val surfaceViewFailed: Boolean,
 ) : FrameLayout(context) {
     private val surfaceContainer: FrameLayout
@@ -40,7 +42,9 @@ class ExoPlayerView(
     private val loadingView: ProgressBar
     private var player: ExoPlayer? = null
 
-    /** What the video is drawn on, or null while the stream has not been read yet. */
+    private var playerView: PlayerView? = null
+
+    /** What the video is drawn on, or null while only the unread stream can tell. */
     var videoSurface: VideoSurface? = null
         private set
     private var awaitingFirstFrame = false
@@ -64,6 +68,7 @@ class ExoPlayerView(
             .setLoadControl(createLoadControl(config))
             .build()
         if (!config.playback.isVideoSoundEnable) player?.volume = 0f
+        initialVideoSurface(orientation, surfaceViewFailed)?.let(::showOn)
 
         player?.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
@@ -106,11 +111,13 @@ class ExoPlayerView(
     private fun showOn(surface: VideoSurface) {
         if (surface == videoSurface) return
         videoSurface = surface
-        surfaceContainer.removeAllViews()
-        val playerView = LayoutInflater.from(context)
+        val previousView = playerView
+        val newView = LayoutInflater.from(context)
             .inflate(surface.playerLayout, surfaceContainer, false) as PlayerView
-        surfaceContainer.addView(playerView)
-        playerView.player = player
+        surfaceContainer.addView(newView)
+        player?.let { PlayerView.switchTargetView(it, previousView, newView) }
+        surfaceContainer.removeView(previousView)
+        playerView = newView
     }
 
     /**

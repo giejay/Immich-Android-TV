@@ -8,6 +8,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import com.zeuskartik.mediaslider.R
 
+private const val UPRIGHT_ORIENTATION = 1
+
 /** The kind of view a video is drawn on, with the layout holding a `PlayerView` of that kind. */
 enum class VideoSurface(@param:LayoutRes internal val playerLayout: Int) {
     /** The default: the decoder's frames go straight to the display, so the colours are the device's own. */
@@ -18,6 +20,19 @@ enum class VideoSurface(@param:LayoutRes internal val playerLayout: Int) {
      * TVs ignore on a `SurfaceView` (#7), but some devices swap the colours (#358).
      */
     TEXTURE_VIEW(R.layout.player_texture_view),
+}
+
+/**
+ * The surface to start on before the stream has been read, or null when only the stream can tell.
+ * Having it in place early lets the decoder start on it instead of on a temporary surface.
+ *
+ * @param orientation the asset's EXIF orientation; 1 is upright
+ * @param surfaceViewFailed whether playing this video on a `SurfaceView` already gave an error
+ */
+fun initialVideoSurface(orientation: Int, surfaceViewFailed: Boolean): VideoSurface? = when {
+    surfaceViewFailed -> VideoSurface.TEXTURE_VIEW
+    orientation == UPRIGHT_ORIENTATION -> VideoSurface.SURFACE_VIEW
+    else -> null
 }
 
 /**

@@ -71,7 +71,11 @@ class ScreenSlidePagerAdapter(private val context: Context,
                 loadImageIntoView(view, R.id.mBigImage, position, model.mainItem)
             }
         } else if (model.type == SliderItemType.VIDEO) {
-            val videoView = ExoPlayerView(context, surfaceViewFailed = failedPositions.contains(model.url))
+            val videoView = ExoPlayerView(
+                context,
+                orientation = model.mainItem.orientation,
+                surfaceViewFailed = failedPositions.contains(model.url),
+            )
             view = videoView
             videoView.setupPlayer(config, AmlogicSafeRenderersFactory(context), exoPlayerListener) { player, error ->
                 val shouldRetry = videoView.videoSurface != VideoSurface.TEXTURE_VIEW &&
