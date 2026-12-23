@@ -26,6 +26,7 @@ import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.view.ExoPlayerListener
 import nl.giejay.mediaslider.view.ExoPlayerView
 import nl.giejay.mediaslider.view.TouchImageView
+import nl.giejay.mediaslider.view.VideoSurface
 import timber.log.Timber
 
 
@@ -70,16 +71,16 @@ class ScreenSlidePagerAdapter(private val context: Context,
                 loadImageIntoView(view, R.id.mBigImage, position, model.mainItem)
             }
         } else if (model.type == SliderItemType.VIDEO) {
-            // Use texture view for vertical videos OR if this position previously failed with SurfaceView
-            val useTextureView = model.mainItem.orientation != 1 || failedPositions.contains(model.url)
-            view = ExoPlayerView(context, if (useTextureView) R.layout.video_item_texture_view else R.layout.video_item)
-            view.setupPlayer(config, AmlogicSafeRenderersFactory(context), exoPlayerListener) { player, error ->
-                val shouldRetry = !useTextureView && !failedPositions.contains(model.url)
+            val videoView = ExoPlayerView(context, surfaceViewFailed = failedPositions.contains(model.url))
+            view = videoView
+            videoView.setupPlayer(config, AmlogicSafeRenderersFactory(context), exoPlayerListener) { player, error ->
+                val shouldRetry = videoView.videoSurface != VideoSurface.TEXTURE_VIEW &&
+                        !failedPositions.contains(model.url)
                 Timber.e(error,
                     "Player error at position $position for url ${model.url}. Already failed: ${failedPositions.contains(model.url)}." +
                             "Should retry: $shouldRetry. " +
                             "Current index: ${currentIndex()}. " +
-                            "Did use texture view: ${useTextureView}. Error: ${error.message}")
+                            "Video surface: ${videoView.videoSurface}. Error: ${error.message}")
 
                 if (shouldRetry) {
                     model.url?.let { failedPositions.add(it) }

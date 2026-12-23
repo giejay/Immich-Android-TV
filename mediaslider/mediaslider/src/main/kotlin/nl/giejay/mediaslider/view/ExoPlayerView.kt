@@ -2,7 +2,6 @@ package nl.giejay.mediaslider.view
 
 import android.app.ActivityManager
 import android.content.Context
-import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
@@ -10,6 +9,7 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -25,17 +25,29 @@ import nl.giejay.mediaslider.config.MediaSliderConfiguration
  *
  * While buffering until the first frame, a full-screen thumbnail covers the black surface
  * with a spinner on top (same idea as the timeline mosaic muted previews).
+ *
+ * The [VideoSurface] is only created once the player has read the stream, because it depends on how
+ * the stream is stored.
+ *
+ * @param surfaceViewFailed whether playing this video on a `SurfaceView` already gave an error
  */
-class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
-    private val playerView: PlayerView
+class ExoPlayerView(
+    context: Context,
+    private val surfaceViewFailed: Boolean,
+) : FrameLayout(context) {
+    private val surfaceContainer: FrameLayout
     private val posterView: ImageView
     private val loadingView: ProgressBar
     private var player: ExoPlayer? = null
+
+    /** What the video is drawn on, or null while the stream has not been read yet. */
+    var videoSurface: VideoSurface? = null
+        private set
     private var awaitingFirstFrame = false
 
     init {
-        LayoutInflater.from(context).inflate(resourceId, this, true)
-        playerView = findViewById(R.id.video_view)
+        LayoutInflater.from(context).inflate(R.layout.video_item, this, true)
+        surfaceContainer = findViewById(R.id.video_surface_container)
         posterView = findViewById(R.id.video_poster)
         loadingView = findViewById(R.id.video_loading)
     }
@@ -51,10 +63,14 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
             .setRenderersFactory(renderersFactory)
             .setLoadControl(createLoadControl(config))
             .build()
-        playerView.player = player
         if (!config.playback.isVideoSoundEnable) player?.volume = 0f
 
         player?.addListener(object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                // Also called without tracks when the player is reset; the next stream decides then.
+                if (!tracks.isEmpty) showOn(tracks.videoSurface(surfaceViewFailed))
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 // Spinner + poster only for the initial first-frame wait. Mid-stream
                 // BUFFERING (seek/rebuffer) would otherwise flash the spinner constantly
@@ -85,6 +101,16 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
                 }
             }
         })
+    }
+
+    private fun showOn(surface: VideoSurface) {
+        if (surface == videoSurface) return
+        videoSurface = surface
+        surfaceContainer.removeAllViews()
+        val playerView = LayoutInflater.from(context)
+            .inflate(surface.playerLayout, surfaceContainer, false) as PlayerView
+        surfaceContainer.addView(playerView)
+        playerView.player = player
     }
 
     /**
@@ -128,10 +154,6 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, resourceId: Int,
         clearPoster()
         player?.release()
         player = null
-    }
-
-    fun getPlayerView(): PlayerView {
-        return playerView
     }
 
     fun getPlayer(): ExoPlayer? {
