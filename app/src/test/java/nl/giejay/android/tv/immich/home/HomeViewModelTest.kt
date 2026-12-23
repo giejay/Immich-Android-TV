@@ -3,7 +3,10 @@ package nl.giejay.android.tv.immich.home
 import arrow.core.Either
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -39,8 +42,14 @@ class HomeViewModelTest {
 
     private class FakeHomeRepository(
         var nextResult: Either<String, HomeSnapshot>,
+        private val stream: Flow<Either<String, HomeSnapshot>>? = null,
     ) : HomeRepository {
-        override suspend fun loadHomeSnapshot(): Either<String, HomeSnapshot> = nextResult
+        val requestedSectionSets = mutableListOf<Set<HomeSection>>()
+
+        override fun loadHomeSnapshot(visibleSections: Set<HomeSection>): Flow<Either<String, HomeSnapshot>> {
+            requestedSectionSets += visibleSections
+            return stream ?: flow { emit(nextResult) }
+        }
     }
 
     private fun createStore(prefs: FakeAppPreferences): HomeLayoutStore =
@@ -226,5 +235,89 @@ class HomeViewModelTest {
         val settings = viewModel.uiState.value.sections.first { it.sectionId == HomeSection.SETTINGS.name }
         assertThat(settings.backdropUrl)
             .isEqualTo("https://photos.example.com/api/assets/album-2-cover/thumbnail?size=thumbnail&edited=false")
+    }
+
+    @Test
+    fun passesOnlyVisibleSectionsToRepositoryAndReloadsWhenSectionUnhidden() = runTest {
+        val prefs = FakeAppPreferences()
+        val store = createStore(prefs)
+        store.save(
+            HomeLayoutDefaults.defaultLayout().map { entry ->
+                if (entry.section == HomeSection.SEASONAL || entry.section == HomeSection.FOLDERS) {
+                    entry.copy(visible = false)
+                } else {
+                    entry
+                }
+            },
+        )
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot()))
+        val viewModel = HomeViewModel(repo, prefs, store)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(repo.requestedSectionSets).hasSize(1)
+        assertThat(repo.requestedSectionSets.first()).doesNotContain(HomeSection.SEASONAL)
+        assertThat(repo.requestedSectionSets.first()).doesNotContain(HomeSection.FOLDERS)
+
+        store.save(
+            HomeLayoutDefaults.defaultLayout().map { entry ->
+                if (entry.section == HomeSection.SEASONAL) entry.copy(visible = false) else entry
+            },
+        )
+
+        assertThat(repo.requestedSectionSets).hasSize(2)
+        assertThat(repo.requestedSectionSets.last()).contains(HomeSection.FOLDERS)
+        assertThat(repo.requestedSectionSets.last()).doesNotContain(HomeSection.SEASONAL)
+    }
+
+    @Test
+    fun includesAlbumsWhenAlbumsSectionHiddenButScreensaverUsesAlbums() = runTest {
+        val prefs = FakeAppPreferences(
+            mapOf(
+                SCREENSAVER_TYPE.key() to ScreenSaverType.ALBUMS,
+                SCREENSAVER_ALBUMS.key() to setOf("album-1"),
+            ),
+        )
+        val store = createStore(prefs)
+        store.save(
+            HomeLayoutDefaults.defaultLayout().map { entry ->
+                if (entry.section == HomeSection.ALBUMS) entry.copy(visible = false) else entry
+            },
+        )
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot()))
+        val viewModel = HomeViewModel(repo, prefs, store)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(repo.requestedSectionSets.first()).contains(HomeSection.ALBUMS)
+    }
+
+    @Test
+    fun updatesStateProgressivelyAcrossCoreAndDeferredEmissions() = runTest {
+        val prefs = FakeAppPreferences()
+        val stream = MutableSharedFlow<Either<String, HomeSnapshot>>(replay = 0)
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot()), stream = stream)
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.isLoading).isTrue()
+
+        val core = sampleSnapshot().copy(seasonalAssets = emptyList(), folderPaths = emptyList())
+        stream.emit(Either.Right(core))
+
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(
+            viewModel.uiState.value.sections.first { it.sectionId == HomeSection.FOLDERS.name }.subtitle,
+        ).isNull()
+        assertThat(viewModel.uiState.value.sections.first { it.sectionId == HomeSection.SEASONAL.name }.cards).isEmpty()
+
+        stream.emit(Either.Right(sampleSnapshot()))
+
+        val state = viewModel.uiState.value
+        assertThat(state.isLoading).isFalse()
+        assertThat(state.sections.first { it.sectionId == HomeSection.FOLDERS.name }.subtitle)
+            .contains("/library/2025")
+        assertThat(state.sections.first { it.sectionId == HomeSection.SEASONAL.name }.cards).hasSize(1)
     }
 }

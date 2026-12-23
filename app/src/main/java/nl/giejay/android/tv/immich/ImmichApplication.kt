@@ -64,7 +64,7 @@ class ImmichApplication : Application() {
         HomeScreenChannelManager.initSubscriptions()
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
-                HomeScreenChannelManager.scheduleRefresh("app_foreground")
+                HomeScreenChannelManager.scheduleRefresh("app_foreground", force = false)
             }
         })
     }

@@ -34,10 +34,11 @@ import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.util.Debouncer
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val MAX_PROGRAMS_PER_CHANNEL = 15
 private const val DEBOUNCE_KEY = "home_screen_channels_sync"
-private const val REQUEST_CHANNEL_BROWSABLE = 4201
+internal const val REQUEST_CHANNEL_BROWSABLE = 4201
 private const val DEFAULT_CHANNEL_INTERNAL_ID = "default"
 private const val ALBUM_CHANNEL_INTERNAL_ID_PREFIX = "album:"
 
@@ -61,6 +62,7 @@ private fun albumIdFromChannelInternalId(internalId: String) = internalId.remove
 object HomeScreenChannelManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
+    private val pendingForce = AtomicBoolean(false)
     private var subscribed = false
 
     /** Wires pref-change triggers. Idempotent, call once from [ImmichApplication.onCreate]. */
@@ -74,11 +76,15 @@ object HomeScreenChannelManager {
     }
 
     /** Debounced background sync, safe to call from any thread/trigger. */
-    fun scheduleRefresh(reason: String) {
+    fun scheduleRefresh(reason: String, force: Boolean = true) {
+        if (force) {
+            pendingForce.set(true)
+        }
         Debouncer.debounce(DEBOUNCE_KEY, Runnable {
+            val shouldForce = pendingForce.getAndSet(false)
             scope.launch {
-                Timber.d("Syncing home screen channels ($reason)")
-                syncAll(ImmichApplication.appContext!!)
+                Timber.d("Syncing home screen channels ($reason, force=$shouldForce)")
+                syncAll(ImmichApplication.appContext!!, force = shouldForce)
             }
         }, 5, TimeUnit.SECONDS)
     }
@@ -88,7 +94,7 @@ object HomeScreenChannelManager {
      * the enable toggle, and the selected albums. Safe to call concurrently - callers are
      * serialized on [mutex].
      */
-    suspend fun syncAll(context: Context) = mutex.withLock {
+    suspend fun syncAll(context: Context, force: Boolean = true) = mutex.withLock {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return@withLock
         }
@@ -100,9 +106,14 @@ object HomeScreenChannelManager {
             }
             return@withLock
         }
+        if (shouldSkipSync(force, ChannelRegistryStore.lastSyncedAtMs(), System.currentTimeMillis())) {
+            Timber.d("Skipping home screen channel sync (cooldown active)")
+            return@withLock
+        }
         try {
             syncDefaultChannel(context)
             syncAlbumChannels(context)
+            ChannelRegistryStore.recordSync(System.currentTimeMillis())
         } catch (e: Exception) {
             Timber.e(e, "Could not sync home screen channels")
         }
@@ -119,14 +130,33 @@ object HomeScreenChannelManager {
     suspend fun createAlbumChannelAndRequestApproval(activity: Activity, albumId: String, albumName: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         try {
+            var createdNew = false
             val channelId = mutex.withLock {
                 withContext(Dispatchers.IO) {
                     val internalId = albumChannelInternalId(albumId)
-                    findChannel(activity, internalId)?.id
-                        ?: createChannel(activity, internalId, albumName, ChannelDeepLinks.forAlbum(albumId, albumName), requestBrowsable = false)
+                    val existing = findChannel(activity, internalId)
+                    if (existing != null) {
+                        existing.id
+                    } else {
+                        createdNew = true
+                        createChannel(
+                            activity,
+                            internalId,
+                            albumName,
+                            ChannelDeepLinks.forAlbum(albumId, albumName),
+                            requestBrowsable = false,
+                        )
+                    }
                 }
             }
-            requestChannelApproval(activity, channelId)
+            val launched = requestChannelApproval(activity, channelId)
+            if (!launched && createdNew) {
+                mutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        deleteChannel(activity, channelId)
+                    }
+                }
+            }
         } catch (e: Exception) {
             Timber.e(e, "Could not create/approve home screen channel for album $albumId")
             Toast.makeText(activity, activity.getString(R.string.home_screen_channel_error), Toast.LENGTH_SHORT).show()
@@ -146,6 +176,11 @@ object HomeScreenChannelManager {
     }
 
     private suspend fun syncDefaultChannel(context: Context) {
+        val existingChannel = findChannel(context, DEFAULT_CHANNEL_INTERNAL_ID)
+        if (!shouldSyncDefaultChannelPrograms(existingChannel != null, existingChannel?.isBrowsable == true)) {
+            Timber.d("Skipping default home screen channel sync (channel not browsable)")
+            return
+        }
         val apiClient = ApiClient.getClient(ApiClientConfig.fromPrefs())
         // order=desc, not random - a stable order keeps this channel's card order from
         // churning (insert+delete) on every refresh
@@ -160,7 +195,7 @@ object HomeScreenChannelManager {
             null
         }, { it.assets }) ?: return
 
-        val channelId = findChannel(context, DEFAULT_CHANNEL_INTERNAL_ID)?.id
+        val channelId = existingChannel?.id
             ?: createChannel(
                 context,
                 internalProviderId = DEFAULT_CHANNEL_INTERNAL_ID,
@@ -182,7 +217,11 @@ object HomeScreenChannelManager {
             .values
             .forEach { deleteChannel(context, it.id) }
 
-        if (selectedAlbumIds.isEmpty()) {
+        val browsableAlbumIds = selectBrowsableAlbumChannels(
+            selectedAlbumIds = selectedAlbumIds,
+            existingChannelBrowsableByAlbumId = existingAlbumChannels.mapValues { it.value.isBrowsable },
+        )
+        if (browsableAlbumIds.isEmpty()) {
             return
         }
 
@@ -192,7 +231,7 @@ object HomeScreenChannelManager {
             return
         }
 
-        selectedAlbumIds.forEach { albumId ->
+        browsableAlbumIds.forEach { albumId ->
             // only sync programs for a channel the foreground picker already created + had
             // approved - the background sync never creates one itself, see
             // [createAlbumChannelAndRequestApproval]
@@ -219,14 +258,16 @@ object HomeScreenChannelManager {
         }
     }
 
-    private fun requestChannelApproval(activity: Activity, channelId: Long) {
+    private fun requestChannelApproval(activity: Activity, channelId: Long): Boolean {
         val intent = Intent(TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE)
         intent.putExtra(TvContractCompat.EXTRA_CHANNEL_ID, channelId)
-        try {
+        return try {
             @Suppress("DEPRECATION")
             activity.startActivityForResult(intent, REQUEST_CHANNEL_BROWSABLE)
+            true
         } catch (e: ActivityNotFoundException) {
             Timber.w(e, "Device does not support the channel approval dialog")
+            false
         }
     }
 

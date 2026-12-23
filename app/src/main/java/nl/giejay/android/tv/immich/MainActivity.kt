@@ -21,6 +21,8 @@ import nl.giejay.android.tv.immich.api.ApiClientConfig
 import nl.giejay.android.tv.immich.home.HomeFragmentDirections
 import nl.giejay.android.tv.immich.homescreenchannels.ChannelDeepLinks
 import nl.giejay.android.tv.immich.homescreenchannels.DeepLinkTarget
+import nl.giejay.android.tv.immich.homescreenchannels.HomeScreenChannelManager
+import nl.giejay.android.tv.immich.homescreenchannels.REQUEST_CHANNEL_BROWSABLE
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
@@ -95,6 +97,15 @@ class MainActivity : FragmentActivity() {
         if (!screensaverAlbums.isNullOrEmpty()) {
             PreferenceManager.save(SCREENSAVER_TYPE, ScreenSaverType.ALBUMS)
             PreferenceManager.save(SCREENSAVER_ALBUMS, screensaverAlbums)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CHANNEL_BROWSABLE) {
+            HomeScreenChannelManager.scheduleRefresh("channel_approval", force = true)
         }
     }
 

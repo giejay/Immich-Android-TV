@@ -16,6 +16,7 @@ private const val MAX_EXCLUDED_ASSET_IDS_PER_CHANNEL = 200
 @Serializable
 data class ChannelRegistry(
     val excludedAssetIdsByChannel: Map<String, List<String>> = emptyMap(),
+    val lastSyncedAtMs: Long = 0L,
 )
 
 object ChannelRegistryStore {
@@ -44,6 +45,12 @@ object ChannelRegistryStore {
 
     fun excludedAssetIds(channelInternalId: String): List<String> =
         load().excludedAssetIdsByChannel[channelInternalId] ?: emptyList()
+
+    fun lastSyncedAtMs(): Long = load().lastSyncedAtMs
+
+    fun recordSync(timestampMs: Long) {
+        update { registry -> registry.copy(lastSyncedAtMs = timestampMs) }
+    }
 
     fun addExcludedAssetId(channelInternalId: String, assetId: String) {
         update { registry ->

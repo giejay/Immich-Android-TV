@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.home
 
 import arrow.core.Either
+import kotlinx.coroutines.flow.Flow
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.Memory
@@ -17,5 +18,7 @@ data class HomeSnapshot(
 )
 
 interface HomeRepository {
-    suspend fun loadHomeSnapshot(): Either<String, HomeSnapshot>
+    fun loadHomeSnapshot(
+        visibleSections: Set<HomeSection> = HomeSection.entries.toSet(),
+    ): Flow<Either<String, HomeSnapshot>>
 }
