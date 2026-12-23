@@ -254,15 +254,15 @@ class ApiClient(private val config: ApiClientConfig) {
         val daysBefore = (safePeriodDays / 2).toLong()
         val daysAfter = safePeriodDays - daysBefore
         val semaphore = Semaphore(MAX_CONCURRENT_SIMILAR_REQUESTS)
-        val map: List<Either<String, AssetResponse>> = coroutineScope {
+        val resultPerYear: List<Either<String, AssetResponse>> = coroutineScope {
             (0 until yearsBack).map { yearOffset ->
                 async {
                     semaphore.withPermit {
                         listAssets(
-                            page,
-                            pageCount,
-                            true,
-                            "desc",
+                            page = page,
+                            pageCount = pageCount,
+                            random = true,
+                            order = "desc",
                             fromDate = todayStart.minusDays(daysBefore).minusYears(yearOffset.toLong()),
                             endDate = todayStart.plusDays(daysAfter).minusYears(yearOffset.toLong()),
                             contentType = contentType,
@@ -272,10 +272,11 @@ class ApiClient(private val config: ApiClientConfig) {
                 }
             }.awaitAll()
         }
-        return if (map.all { it.isLeft() }) {
-            map.first()
+        // A year that failed is left out; only when every year failed is that an error.
+        return if (resultPerYear.all { it.isLeft() }) {
+            resultPerYear.first()
         } else {
-            val responses = map.mapNotNull { it.getOrNull() }
+            val responses = resultPerYear.mapNotNull { it.getOrNull() }
             Either.Right(
                 AssetResponse(
                     responses.flatMap { it.assets }.shuffled(),

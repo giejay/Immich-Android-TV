@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -219,6 +220,14 @@ private fun AlbumsToolbar(
     }
 }
 
+/** Scrolls only when the item is off screen, and returns once it is laid out and can take focus. */
+private suspend fun LazyGridState.scrollIntoView(index: Int) {
+    withFrameNanos { } // The first layout has to be done before the visible items are known.
+    if (layoutInfo.visibleItemsInfo.any { it.index == index }) return
+    scrollToItem(index)
+    withFrameNanos { }
+}
+
 @Composable
 private fun AlbumsGrid(
     state: AlbumsUiState,
@@ -251,18 +260,14 @@ private fun AlbumsGrid(
             return@LaunchedEffect
         }
         val index = state.items.indexOfFirst { it.card.id == targetId }
-        if (index >= 0) {
-            hasRestoredPosition = true
-            withFrameNanos { }
-            val isVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == index }
-            if (!isVisible) {
-                gridState.scrollToItem(index)
-                withFrameNanos { }
-            }
-            if (openedAlbumId != null) {
-                openedAlbumId = null
-                runCatching { itemRequesters[targetId]?.requestFocus() }
-            }
+        // Not in this list: try again when the list changes.
+        if (index < 0) return@LaunchedEffect
+
+        hasRestoredPosition = true
+        gridState.scrollIntoView(index)
+        if (openedAlbumId != null) {
+            openedAlbumId = null
+            runCatching { itemRequesters[targetId]?.requestFocus() }
         }
     }
 

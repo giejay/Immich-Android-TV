@@ -202,15 +202,19 @@ private fun observeScreensaverTileConfig(preferences: AppPreferences): Flow<Scre
         )
     }
 
+/**
+ * The screen the app opens on: Home when it is shown, otherwise the first screen in the menu.
+ * Search and Settings are poor screens to start on, so they are only used when nothing else is left.
+ */
 internal fun defaultDestinationId(destinations: List<NavDestination>): String {
-    if (destinations.any { it.id == HOME_OVERVIEW_ID }) return HOME_OVERVIEW_ID
-    // Skip Search as an implicit boot landing screen unless it is the only non-Settings destination.
-    return destinations.firstOrNull {
-        it.id != HomeSection.SEARCH.name && it.id != HomeSection.SETTINGS.name
-    }?.id
-        ?: destinations.firstOrNull { it.id != HomeSection.SETTINGS.name }?.id
-        ?: destinations.firstOrNull()?.id
-        ?: HOME_OVERVIEW_ID
+    val ids = destinations.map { it.id }
+    val lastResorts = listOf(HomeSection.SEARCH.name, HomeSection.SETTINGS.name)
+    return when {
+        HOME_OVERVIEW_ID in ids -> HOME_OVERVIEW_ID
+        else -> ids.firstOrNull { it !in lastResorts }
+            ?: lastResorts.firstOrNull { it in ids }
+            ?: HOME_OVERVIEW_ID
+    }
 }
 
 private fun buildDestinations(

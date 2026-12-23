@@ -13,7 +13,7 @@ class AlbumItemCounterTest {
 
     private val octoberOnly = AlbumMonths(
         months = listOf(october),
-        loaded = mapOf(
+        itemsByMonth = mapOf(
             october.timeBucket to
                 timelineOn("2026-10-24", 1..60) + timelineOn("2026-10-25", 1..20, isImage = false),
         ),
@@ -73,7 +73,7 @@ class AlbumItemCounterTest {
     fun completesOnlyTheLastLoadedDay() {
         val months = AlbumMonths(
             months = listOf(september, october),
-            loaded = mapOf(
+            itemsByMonth = mapOf(
                 october.timeBucket to
                     timelineOn("2026-10-23", 1..20) + timelineOn("2026-10-24", 1..45) + timelineOn("2026-10-25", 1..15),
             ),

@@ -39,9 +39,10 @@ class MediaSliderConfiguration(
     fun positionOf(slideIndex: Int): SlidePosition {
         if (totalAssetCount == null) return SlidePosition(slideIndex, items.size)
         val loadedAssets = items.sumOf { it.assetCount }
-        return SlidePosition(
-            index = items.take(slideIndex).sumOf { it.assetCount },
-            totalCount = if (loadMore == null) loadedAssets else maxOf(totalAssetCount, loadedAssets),
-        )
+        val assetsBeforeSlide = items.take(slideIndex).sumOf { it.assetCount }
+        // Without loadMore everything is loaded, and that count is exact. The given total can be off,
+        // because it includes items the app leaves out.
+        val totalCount = if (loadMore == null) loadedAssets else maxOf(totalAssetCount, loadedAssets)
+        return SlidePosition(index = assetsBeforeSlide, totalCount = totalCount)
     }
 }
