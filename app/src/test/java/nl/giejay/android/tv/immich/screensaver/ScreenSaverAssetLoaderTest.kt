@@ -26,6 +26,7 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_SHOW_FAVORITES_ONLY
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_MERGE_PORTRAIT_PHOTOS
 import java.util.UUID
 import nl.giejay.android.tv.immich.slider.FavoriteService
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
@@ -304,7 +305,7 @@ class ScreenSaverAssetLoaderTest {
             }
         },
     ) { actual, apiClient ->
-        verify(apiClient, times(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)).listAssets(
+        verify(apiClient, times(ScreensaverAlbumAssetSource.DEFAULT_PARALLEL_ALBUMS)).listAssets(
             eq(1),
             eq(10),
             eq(true),
@@ -317,8 +318,54 @@ class ScreenSaverAssetLoaderTest {
             eq(false),
         )
         verify(apiClient, never()).listAssetsFromAlbum(any(), any(), any(), any())
-        assertThat(actual.items).hasSize(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)
+        assertThat(actual.items).hasSize(ScreensaverAlbumAssetSource.DEFAULT_PARALLEL_ALBUMS)
         assertThat(actual.loadMore).isNotNull()
+    }
+
+    @Test
+    fun `albums keep taking turns when portrait photos are merged`() = runLoaderTest(
+        type = ScreenSaverType.ALBUMS,
+        albums = (1..5).map { "album-$it" }.toSet(),
+        setupMocks = { apiClient ->
+            whenever(
+                apiClient.listAssets(
+                    page = any(),
+                    pageCount = any(),
+                    random = eq(true),
+                    order = any(),
+                    personIds = any(),
+                    fromDate = anyOrNull(),
+                    endDate = anyOrNull(),
+                    contentType = any(),
+                    albumIds = any(),
+                    isFavorite = any(),
+                )
+            ).thenAnswer { invocation ->
+                val album = invocation.getArgument<List<String>>(8).single()
+                Either.Right(AssetResponse((1..10).map { asset("$album/$it") }, true))
+            }
+        },
+    ) { actual, _ ->
+        assertThat(PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS)).isTrue()
+        val albumsPerRound = actual.items.map { it.ids().single().substringBefore("/") }.chunked(5)
+        assertThat(albumsPerRound).hasSize(10)
+        albumsPerRound.forEach { assertThat(it).containsNoDuplicates() }
+    }
+
+    @Test
+    fun `recent photos play mixed when portrait photos are merged`() {
+        val newestFirst = (1..100).map { "recent-$it" }
+        runLoaderTest(
+            type = ScreenSaverType.RECENT,
+            setupMocks = { apiClient ->
+                whenever(apiClient.recentAssets(any(), any(), any(), any(), any()))
+                    .thenReturn(Either.Right(AssetResponse(newestFirst.map(::asset), false)))
+            },
+        ) { actual, _ ->
+            val shown = actual.items.flatMap { it.ids() }
+            assertThat(shown).containsExactlyElementsIn(newestFirst)
+            assertThat(shown).isNotEqualTo(newestFirst)
+        }
     }
 
     @Test
