@@ -25,11 +25,14 @@ import nl.giejay.android.tv.immich.ImmichApplication
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.ApiClient
 import nl.giejay.android.tv.immich.api.ApiClientConfig
+import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.util.ApiUtil
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.CHANNEL_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.ENABLE_HOME_SCREEN_CHANNELS
+import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.util.Debouncer
 import timber.log.Timber
@@ -70,7 +73,10 @@ object HomeScreenChannelManager {
     fun initSubscriptions() {
         if (subscribed) return
         subscribed = true
-        PreferenceManager.subscribeMultiple(listOf(CHANNEL_ALBUMS, ENABLE_HOME_SCREEN_CHANNELS)) {
+        // Signing in to another account only overwrites the host and key, so without those two the
+        // channels would keep showing the previous account until the cooldown ends.
+        val triggers = listOf(CHANNEL_ALBUMS, ENABLE_HOME_SCREEN_CHANNELS, HOST_NAME, API_KEY)
+        PreferenceManager.subscribeMultiple(triggers) {
             scheduleRefresh("prefs_changed")
         }
     }
@@ -99,6 +105,7 @@ object HomeScreenChannelManager {
             return@withLock
         }
         if (!PreferenceManager.isLoggedId() || !PreferenceManager.get(ENABLE_HOME_SCREEN_CHANNELS)) {
+            ChannelRegistryStore.clearLastSync()
             try {
                 deleteAllChannels(context)
             } catch (e: Exception) {
@@ -110,12 +117,18 @@ object HomeScreenChannelManager {
             Timber.d("Skipping home screen channel sync (cooldown active)")
             return@withLock
         }
-        try {
-            syncDefaultChannel(context)
-            syncAlbumChannels(context)
-            ChannelRegistryStore.recordSync(System.currentTimeMillis())
+        val synced = try {
+            // Both always run: a failing default channel must not hold back the album channels.
+            listOf(syncDefaultChannel(context), syncAlbumChannels(context)).all { it }
         } catch (e: Exception) {
             Timber.e(e, "Could not sync home screen channels")
+            false
+        }
+        // Only a complete sync starts the cooldown, so a failed one is retried on the next foreground.
+        if (synced) {
+            ChannelRegistryStore.recordSync(System.currentTimeMillis())
+        } else {
+            ChannelRegistryStore.clearLastSync()
         }
     }
 
@@ -175,11 +188,12 @@ object HomeScreenChannelManager {
         }
     }
 
-    private suspend fun syncDefaultChannel(context: Context) {
+    /** Returns false when the server could not be reached, so the channel may be out of date. */
+    private suspend fun syncDefaultChannel(context: Context): Boolean {
         val existingChannel = findChannel(context, DEFAULT_CHANNEL_INTERNAL_ID)
         if (!shouldSyncDefaultChannelPrograms(existingChannel != null, existingChannel?.isBrowsable == true)) {
             Timber.d("Skipping default home screen channel sync (channel not browsable)")
-            return
+            return true
         }
         val apiClient = ApiClient.getClient(ApiClientConfig.fromPrefs())
         // order=desc, not random - a stable order keeps this channel's card order from
@@ -193,21 +207,24 @@ object HomeScreenChannelManager {
         ).fold({
             Timber.w("Could not load recent assets for the default home screen channel: $it")
             null
-        }, { it.assets }) ?: return
+        }, { it.assets })
 
-        val channelId = existingChannel?.id
-            ?: createChannel(
-                context,
-                internalProviderId = DEFAULT_CHANNEL_INTERNAL_ID,
-                displayName = context.getString(R.string.channel_recent_photos),
-                appLinkUri = ChannelDeepLinks.forHome(),
-                requestBrowsable = true
-            )
-
-        syncProgramsForChannel(context, DEFAULT_CHANNEL_INTERNAL_ID, channelId, assets)
+        if (assets != null) {
+            val channelId = existingChannel?.id
+                ?: createChannel(
+                    context,
+                    internalProviderId = DEFAULT_CHANNEL_INTERNAL_ID,
+                    displayName = context.getString(R.string.channel_recent_photos),
+                    appLinkUri = ChannelDeepLinks.forHome(),
+                    requestBrowsable = true
+                )
+            syncProgramsForChannel(context, DEFAULT_CHANNEL_INTERNAL_ID, channelId, assets)
+        }
+        return assets != null
     }
 
-    private suspend fun syncAlbumChannels(context: Context) {
+    /** Returns false when the server could not be reached for one or more of the channels. */
+    private suspend fun syncAlbumChannels(context: Context): Boolean {
         val selectedAlbumIds = PreferenceManager.get(CHANNEL_ALBUMS)
         val existingAlbumChannels = queryAlbumChannels(context)
 
@@ -217,45 +234,55 @@ object HomeScreenChannelManager {
             .values
             .forEach { deleteChannel(context, it.id) }
 
+        // only sync programs for a channel the foreground picker already created + had
+        // approved - the background sync never creates one itself, see
+        // [createAlbumChannelAndRequestApproval]
         val browsableAlbumIds = selectBrowsableAlbumChannels(
             selectedAlbumIds = selectedAlbumIds,
             existingChannelBrowsableByAlbumId = existingAlbumChannels.mapValues { it.value.isBrowsable },
         )
-        if (browsableAlbumIds.isEmpty()) {
-            return
-        }
+        return browsableAlbumIds.isEmpty() ||
+            syncAlbumPrograms(context, existingAlbumChannels.filterKeys { it in browsableAlbumIds })
+    }
 
+    private suspend fun syncAlbumPrograms(context: Context, channelsByAlbumId: Map<String, Channel>): Boolean {
         val apiClient = ApiClient.getClient(ApiClientConfig.fromPrefs())
         val albums = apiClient.listAlbums().getOrElse {
             Timber.w("Could not load albums for home screen channels: $it")
-            return
+            return false
         }
+        return channelsByAlbumId.map { (albumId, channel) ->
+            val album = albums.find { it.id == albumId }
+            // An album that is gone from the server has nothing to load, so it is not a failure.
+            album == null || syncAlbumChannel(context, apiClient, album, channel)
+        }.all { it }
+    }
 
-        browsableAlbumIds.forEach { albumId ->
-            // only sync programs for a channel the foreground picker already created + had
-            // approved - the background sync never creates one itself, see
-            // [createAlbumChannelAndRequestApproval]
-            val channel = existingAlbumChannels[albumId] ?: return@forEach
-            val album = albums.find { it.id == albumId } ?: return@forEach
-            val assets = apiClient.listAssets(
-                page = 1,
-                pageCount = MAX_PROGRAMS_PER_CHANNEL,
-                random = false,
-                order = "desc",
-                contentType = ContentType.ALL,
-                albumIds = listOf(albumId)
-            ).getOrElse {
-                Timber.w("Could not load assets for album channel $albumId: $it")
-                return@forEach
-            }.assets
+    private suspend fun syncAlbumChannel(
+        context: Context,
+        apiClient: ApiClient,
+        album: Album,
+        channel: Channel,
+    ): Boolean {
+        val assets = apiClient.listAssets(
+            page = 1,
+            pageCount = MAX_PROGRAMS_PER_CHANNEL,
+            random = false,
+            order = "desc",
+            contentType = ContentType.ALL,
+            albumIds = listOf(album.id)
+        ).getOrElse {
+            Timber.w("Could not load assets for album channel ${album.id}: $it")
+            return false
+        }.assets
 
-            syncProgramsForChannel(context, albumChannelInternalId(albumId), channel.id, assets)
-            // keep the channel name in sync with the album name, in case it was renamed
-            if (channel.displayName != album.albumName) {
-                val updated = Channel.Builder(channel).setDisplayName(album.albumName).build()
-                context.contentResolver.update(TvContractCompat.buildChannelUri(channel.id), updated.toContentValues(), null, null)
-            }
+        syncProgramsForChannel(context, albumChannelInternalId(album.id), channel.id, assets)
+        // keep the channel name in sync with the album name, in case it was renamed
+        if (channel.displayName != album.albumName) {
+            val updated = Channel.Builder(channel).setDisplayName(album.albumName).build()
+            context.contentResolver.update(TvContractCompat.buildChannelUri(channel.id), updated.toContentValues(), null, null)
         }
+        return true
     }
 
     private fun requestChannelApproval(activity: Activity, channelId: Long): Boolean {
