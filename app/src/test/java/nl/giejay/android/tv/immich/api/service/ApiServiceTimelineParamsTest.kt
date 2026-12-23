@@ -19,7 +19,10 @@ class ApiServiceTimelineParamsTest {
             .map { it.value }
 
         // VIS-02: visibility=timeline must remain available (defaults in the Kotlin signature)
-        assertEquals(listOf("order", "visibility", "withPartners", "userId", "personId", "isFavorite"), queryParamNames)
+        assertEquals(
+            listOf("order", "visibility", "withPartners", "userId", "personId", "isFavorite", "albumId"),
+            queryParamNames,
+        )
     }
 
     @Test
@@ -32,7 +35,7 @@ class ApiServiceTimelineParamsTest {
             .map { it.value }
 
         assertEquals(
-            listOf("timeBucket", "order", "visibility", "withPartners", "userId", "personId", "isFavorite"),
+            listOf("timeBucket", "order", "visibility", "withPartners", "userId", "personId", "isFavorite", "albumId"),
             queryParamNames,
         )
     }

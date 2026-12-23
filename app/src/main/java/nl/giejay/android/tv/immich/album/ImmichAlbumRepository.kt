@@ -5,6 +5,8 @@ import nl.giejay.android.tv.immich.api.ApiClient
 import nl.giejay.android.tv.immich.api.MAX_SEARCH_PAGE_SIZE
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
+import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
@@ -79,6 +81,17 @@ class ImmichAlbumRepository @Inject constructor(
             response.assets.filterVisible(contentType, albumName)
         }
     }
+
+    override suspend fun loadAlbumMonths(
+        albumId: String,
+        favoritesOnly: Boolean,
+    ): Either<String, List<TimeBucketSummary>> = withClient { it.getAlbumTimelineBuckets(albumId, favoritesOnly) }
+
+    override suspend fun loadAlbumMonth(
+        albumId: String,
+        month: String,
+        favoritesOnly: Boolean,
+    ): Either<String, List<TimelineAsset>> = withClient { it.getAlbumTimelineBucket(albumId, month, favoritesOnly) }
 
     private suspend inline fun <T> withClient(block: (ApiClient) -> Either<String, T>): Either<String, T> {
         if (!preferences.isLoggedIn()) return Either.Left("Not signed in")

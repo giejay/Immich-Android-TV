@@ -419,6 +419,37 @@ class ApiClient(private val config: ApiClientConfig) {
             )
         }.map { it.toTimelineAssets() }
 
+    /**
+     * Months an album has items in. Album requests leave out `visibility`, so archived items count
+     * too, like they do in [listAssets] and [Album.assetCount].
+     */
+    suspend fun getAlbumTimelineBuckets(
+        albumId: String,
+        favoritesOnly: Boolean,
+    ): Either<String, List<TimeBucketSummary>> =
+        executeAPICall(200) {
+            service.getTimeBuckets(
+                visibility = null,
+                albumId = albumId,
+                isFavorite = resolveIsFavorite(favoritesOnly),
+            )
+        }
+
+    /** Items of one [getAlbumTimelineBuckets] month; thin rows, see [TimelineAsset]. */
+    suspend fun getAlbumTimelineBucket(
+        albumId: String,
+        timeBucket: String,
+        favoritesOnly: Boolean,
+    ): Either<String, List<TimelineAsset>> =
+        executeAPICall(200) {
+            service.getTimeBucket(
+                timeBucket = timeBucket,
+                visibility = null,
+                albumId = albumId,
+                isFavorite = resolveIsFavorite(favoritesOnly),
+            )
+        }.map { it.toTimelineAssets() }
+
     /** "On this day" style memories for the current moment (server filters by day-of-year). */
     suspend fun getMemories(): Either<String, List<Memory>> {
         val date = LocalDate.now().toString()

@@ -43,6 +43,7 @@ fun buildViewerSliderConfig(
     loadMore: LoadMore? = null,
     onAssetSelected: (SliderItemViewHolder) -> Unit = {},
     hideMediaCount: Boolean = false,
+    totalAssetCount: Int? = null,
 ): MediaSliderConfiguration {
     val baseOverlay = PreferenceManager.resolveOverlayLayout(MetaDataScreen.VIEWER)
     val overlay = if (hideMediaCount) baseOverlay.withoutField(MetaDataType.MEDIA_COUNT) else baseOverlay
@@ -60,6 +61,7 @@ fun buildViewerSliderConfig(
         items = items,
         loadMore = loadMore,
         onAssetSelected = onAssetSelected,
+        totalAssetCount = totalAssetCount,
         overlay = overlay,
         sliderStyle = activeSliderStyle(),
     )

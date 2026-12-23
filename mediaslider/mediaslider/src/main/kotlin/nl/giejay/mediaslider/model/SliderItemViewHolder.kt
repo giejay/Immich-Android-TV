@@ -7,6 +7,9 @@ data class SliderItemViewHolder(val mainItem: SliderItem, val secondaryItem: Sli
         return secondaryItem != null
     }
 
+    val assetCount: Int
+        get() = if (hasSecondaryItem()) 2 else 1
+
     val type: SliderItemType
         get() = mainItem.type
 

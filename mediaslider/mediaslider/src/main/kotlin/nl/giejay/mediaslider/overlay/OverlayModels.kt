@@ -107,4 +107,8 @@ data class OverlayLayout(
 data class SlidePosition(
     val index: Int,
     val totalCount: Int,
-)
+) {
+    /** How far this slide is through the collection; the last one is 1. */
+    val fraction: Float
+        get() = if (totalCount <= 0) 0f else (index + 1).coerceIn(1, totalCount).toFloat() / totalCount
+}
