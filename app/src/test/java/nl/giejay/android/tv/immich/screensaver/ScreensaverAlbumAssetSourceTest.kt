@@ -10,78 +10,77 @@ import org.junit.Test
 class ScreensaverAlbumAssetSourceTest {
 
     @Test
-    fun startupQueriesOnlyOneChunkEvenWhenHundredsOfAlbumsSelected() = runTest {
-        val albumIds = (1..355).map { "album-$it" }
-        val randomCalls = mutableListOf<Pair<String, Int>>()
-        val sweepCalls = mutableListOf<String>()
-
-        val source = ScreensaverAlbumAssetSource(
-            albumIds = albumIds,
-            fetchRandom = { albumId, pageCount ->
-                randomCalls += albumId to pageCount
-                val assets = (1..pageCount).map { idx -> testAsset("$albumId-rand-$idx") }
-                Either.Right(AssetResponse(assets, true))
-            },
-            fetchAllInAlbum = { albumId ->
-                sweepCalls += albumId
-                Either.Right(AssetResponse(listOf(testAsset("$albumId-all-1")), false))
-            },
-            shuffleAlbums = { it },
-            shuffleAssets = { it },
-        )
+    fun startupQueriesOnlyOneWaveEvenWhenHundredsOfAlbumsSelected() = runTest {
+        val server = FakeAlbums((1..355).associate { "album-$it" to 50 })
+        val source = server.source()
 
         val first = source.nextBatch().getOrNull()!!
-        assertThat(randomCalls).hasSize(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)
-        assertThat(randomCalls.map { it.second }).containsExactly(10, 10, 10, 10, 10)
-        assertThat(sweepCalls).isEmpty()
-        assertThat(first.assets).hasSize(50)
-        assertThat(first.canLoadMore).isTrue()
 
-        val second = source.nextBatch().getOrNull()!!
-        assertThat(randomCalls).hasSize(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH * 2)
-        assertThat(second.assets).hasSize(50)
-        assertThat(second.assets.map { it.id }).containsNoneIn(first.assets.map { it.id })
-        assertThat(second.canLoadMore).isTrue()
+        assertThat(server.randomCalls).hasSize(ScreensaverAlbumAssetSource.DEFAULT_PARALLEL_ALBUMS)
+        assertThat(server.wholeAlbumCalls).isEmpty()
+        assertThat(first.assets.map(::albumOf)).containsNoDuplicates()
+        assertThat(first.assets).hasSize(ScreensaverAlbumAssetSource.DEFAULT_PARALLEL_ALBUMS)
+        assertThat(first.canLoadMore).isTrue()
     }
 
     @Test
-    fun sharedOnlyManyAlbumsSweepsLazilyOneAlbumAtATime() = runTest {
-        val albumIds = (1..200).map { "shared-$it" }
-        val randomCalls = mutableListOf<String>()
-        val sweepCalls = mutableListOf<String>()
+    fun showsEveryAlbumOnceBeforeAnyAlbumReturns() = runTest {
+        val server = FakeAlbums((1..355).associate { "album-$it" to 50 })
+        val source = server.source()
 
-        val source = ScreensaverAlbumAssetSource(
-            albumIds = albumIds,
-            fetchRandom = { albumId, _ ->
-                randomCalls += albumId
-                Either.Right(AssetResponse(emptyList(), true))
-            },
-            fetchAllInAlbum = { albumId ->
-                sweepCalls += albumId
-                val assets = (1..75).map { idx -> testAsset("$albumId-asset-$idx") }
-                Either.Right(AssetResponse(assets, false))
-            },
-            shuffleAlbums = { it },
-            shuffleAssets = { it },
-        )
+        val shown = source.take(photos = 710).map(::albumOf)
 
-        // Startup queries 1 random chunk (5 albums), sees empty, then sweeps ONLY 1 album.
+        assertThat(shown.take(355).toSet()).hasSize(355)
+        assertThat(shown.drop(355).take(355).toSet()).hasSize(355)
+        // The second round comes out of the reserves, so spreading costs one request per album.
+        assertThat(server.randomCalls).containsNoDuplicates()
+        assertThat(server.wholeAlbumCalls).isEmpty()
+    }
+
+    @Test
+    fun keepsAlternatingAlbumsAfterTheSamplesRunOut() = runTest {
+        val server = FakeAlbums((1..10).associate { "album-$it" to 100 })
+        val source = server.source()
+
+        val shown = source.takeAll().map(::albumOf)
+
+        assertThat(shown).hasSize(1000)
+        shown.chunked(10).forEach { round -> assertThat(round.toSet()).hasSize(10) }
+    }
+
+    @Test
+    fun showsEveryPhotoOnceWhenAlbumsDifferInSize() = runTest {
+        val server = FakeAlbums(mapOf("small" to 3, "medium" to 40, "large" to 200))
+
+        val shown = server.source().takeAll().map { it.id }
+
+        assertThat(shown).containsNoDuplicates()
+        assertThat(shown).hasSize(243)
+    }
+
+    @Test
+    fun fillsTheFirstBatchFromOneRequestWhenOneAlbumIsSelected() = runTest {
+        val server = FakeAlbums(mapOf("only" to 500))
+
+        val first = server.source().nextBatch().getOrNull()!!
+
+        assertThat(first.assets).hasSize(ScreensaverAlbumAssetSource.DEFAULT_TARGET_BATCH_SIZE)
+        assertThat(server.randomCalls).containsExactly("only")
+        assertThat(server.wholeAlbumCalls).isEmpty()
+    }
+
+    @Test
+    fun fetchesSharedAlbumsWholeOnlyWhenTheirTurnComes() = runTest {
+        val server = FakeAlbums((1..200).associate { "shared-$it" to 75 }, omittedFromRandom = true)
+        val source = server.source()
+
         val first = source.nextBatch().getOrNull()!!
-        assertThat(randomCalls).hasSize(5)
-        assertThat(sweepCalls).containsExactly("shared-1")
-        assertThat(first.assets).hasSize(50)
-        assertThat(first.canLoadMore).isTrue()
+        assertThat(first.assets.map(::albumOf).toSet()).hasSize(5)
+        assertThat(server.wholeAlbumCalls).hasSize(5)
 
-        // Second call drains the buffered 25 remaining assets from shared-1 without any new HTTP call.
         val second = source.nextBatch().getOrNull()!!
-        assertThat(sweepCalls).containsExactly("shared-1")
-        assertThat(second.assets).hasSize(25)
-        assertThat(second.canLoadMore).isTrue()
-
-        // Third call sweeps shared-2 from the priority queue.
-        val third = source.nextBatch().getOrNull()!!
-        assertThat(sweepCalls).containsExactly("shared-1", "shared-2")
-        assertThat(third.assets).hasSize(50)
+        assertThat(second.assets.map(::albumOf).toSet()).hasSize(50)
+        assertThat(server.wholeAlbumCalls).hasSize(55)
     }
 
     @Test
@@ -150,37 +149,68 @@ class ScreensaverAlbumAssetSourceTest {
                 }
             },
             filterAssets = { assets -> assets.filterNot { it.id.startsWith("excluded-") } },
-            albumsPerBatch = 1,
+            parallelAlbums = 1,
             shuffleAlbums = { it },
             shuffleAssets = { it },
         )
 
-        // Chunk 1 ("a1") has only an excluded asset -> random returns 1, filtered to 0 -> advances to chunk 2 ("a2")
-        val first = source.nextBatch().getOrNull()!!
-        assertThat(first.assets.map { it.id }).containsExactly("kept-1")
-        assertThat(first.canLoadMore).isTrue()
+        val shown = source.takeAll().map { it.id }
 
-        // Sweep finds "kept-2" from "a1", skips duplicate "kept-1" in "a2", and marks exhausted
-        val second = source.nextBatch().getOrNull()!!
-        assertThat(second.assets.map { it.id }).containsExactly("kept-2")
-        assertThat(second.canLoadMore).isTrue()
-
-        val third = source.nextBatch().getOrNull()!!
-        assertThat(third.assets).isEmpty()
-        assertThat(third.canLoadMore).isFalse()
+        assertThat(shown).containsExactly("kept-1", "kept-2")
+        assertThat(source.nextBatch().getOrNull()!!.assets).isEmpty()
     }
 
-    private fun testAsset(id: String) = Asset(
-        id = id,
-        type = "IMAGE",
-        deviceAssetId = null,
-        exifInfo = null,
-        fileModifiedAt = null,
-        albumName = null,
-        people = null,
-        tags = null,
-        originalPath = null,
-        originalFileName = null,
-        isFavorite = false,
-    )
+    /** Albums whose photos are named `<album>/<number>`, answering like Immich does. */
+    private class FakeAlbums(private val sizes: Map<String, Int>, private val omittedFromRandom: Boolean = false) {
+        val randomCalls = mutableListOf<String>()
+        val wholeAlbumCalls = mutableListOf<String>()
+
+        fun source() = ScreensaverAlbumAssetSource(
+            albumIds = sizes.keys.toList(),
+            fetchRandom = { albumId, pageCount ->
+                randomCalls += albumId
+                val photos = if (omittedFromRandom) emptyList() else photosOf(albumId).shuffled().take(pageCount)
+                Either.Right(AssetResponse(photos, true))
+            },
+            fetchAllInAlbum = { albumId ->
+                wholeAlbumCalls += albumId
+                Either.Right(AssetResponse(photosOf(albumId), false))
+            },
+        )
+
+        private fun photosOf(albumId: String) = (1..sizes.getValue(albumId)).map { testAsset("$albumId/$it") }
+    }
+
+    private fun albumOf(asset: Asset): String = asset.id.substringBefore('/')
+
+    private suspend fun ScreensaverAlbumAssetSource.take(photos: Int): List<Asset> {
+        val shown = mutableListOf<Asset>()
+        while (shown.size < photos) shown += nextBatch().getOrNull()!!.assets
+        return shown.take(photos)
+    }
+
+    private suspend fun ScreensaverAlbumAssetSource.takeAll(): List<Asset> {
+        val shown = mutableListOf<Asset>()
+        do {
+            val batch = nextBatch().getOrNull()!!
+            shown += batch.assets
+        } while (batch.canLoadMore)
+        return shown
+    }
+
+    private companion object {
+        private fun testAsset(id: String) = Asset(
+            id = id,
+            type = "IMAGE",
+            deviceAssetId = null,
+            exifInfo = null,
+            fileModifiedAt = null,
+            albumName = null,
+            people = null,
+            tags = null,
+            originalPath = null,
+            originalFileName = null,
+            isFavorite = false,
+        )
+    }
 }

@@ -304,7 +304,7 @@ class ScreenSaverAssetLoaderTest {
             }
         },
     ) { actual, apiClient ->
-        verify(apiClient, times(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)).listAssets(
+        verify(apiClient, times(ScreensaverAlbumAssetSource.DEFAULT_PARALLEL_ALBUMS)).listAssets(
             eq(1),
             eq(10),
             eq(true),
@@ -317,7 +317,7 @@ class ScreenSaverAssetLoaderTest {
             eq(false),
         )
         verify(apiClient, never()).listAssetsFromAlbum(any(), any(), any(), any())
-        assertThat(actual.items).hasSize(ScreensaverAlbumAssetSource.DEFAULT_ALBUMS_PER_BATCH)
+        assertThat(actual.items).hasSize(ScreensaverAlbumAssetSource.DEFAULT_PARALLEL_ALBUMS)
         assertThat(actual.loadMore).isNotNull()
     }
 
