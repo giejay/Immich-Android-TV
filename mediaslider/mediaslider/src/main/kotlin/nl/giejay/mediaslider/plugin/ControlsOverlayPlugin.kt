@@ -97,7 +97,7 @@ class ControlsOverlayPlugin(
         currentConfig = config
         currentController = context.controller
         refreshAppearance()
-        updateBottomProgress(index = config.playback.startPosition, total = config.items.size)
+        updateBottomProgress(config, slideIndex = config.playback.startPosition)
     }
 
     override fun onPageSettled(
@@ -112,7 +112,7 @@ class ControlsOverlayPlugin(
         currentItem = sliderItem
         currentIndex = sliderItemIndex
         isVideoItem = sliderItem.type == SliderItemType.VIDEO
-        updateBottomProgress(sliderItemIndex, config.items.size)
+        updateBottomProgress(config, sliderItemIndex)
         syncBarState()
     }
 
@@ -414,9 +414,10 @@ class ControlsOverlayPlugin(
         ControlsPillFactory.applyStyle(v, style, isShuffleActive, isFav)
     }
 
-    private fun updateBottomProgress(index: Int, total: Int) {
+    private fun updateBottomProgress(config: MediaSliderConfiguration, slideIndex: Int) {
         val v = views ?: return
-        if (!callbacks.showProgressBar || total <= 1) {
+        val position = config.positionOf(slideIndex)
+        if (!callbacks.showProgressBar || position.totalCount <= 1) {
             v.progressTrack.visibility = View.GONE
             return
         }
@@ -424,9 +425,8 @@ class ControlsOverlayPlugin(
         v.progressTrack.post {
             val trackW = v.progressTrack.width
             if (trackW > 0) {
-                val fraction = ((index + 1).coerceIn(1, total).toFloat() / total.toFloat())
                 v.progressFill.layoutParams = FrameLayout.LayoutParams(
-                    (trackW * fraction).toInt().coerceAtLeast(1),
+                    (trackW * position.fraction).toInt().coerceAtLeast(1),
                     FrameLayout.LayoutParams.MATCH_PARENT,
                 )
             }

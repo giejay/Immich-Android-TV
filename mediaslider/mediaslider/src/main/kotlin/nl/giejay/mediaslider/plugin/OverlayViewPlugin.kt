@@ -19,7 +19,6 @@ import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.OverlayZoneRenderer
 import nl.giejay.mediaslider.overlay.Readability
 import nl.giejay.mediaslider.overlay.ResolvedOverlayEntry
-import nl.giejay.mediaslider.overlay.SlidePosition
 import nl.giejay.mediaslider.overlay.forPortraitPair
 import nl.giejay.mediaslider.view.MediaSliderController
 
@@ -151,7 +150,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
             ),
         )
 
-        val position = SlidePosition(index = sliderItemIndex, totalCount = config.items.size)
+        val position = config.positionOf(sliderItemIndex)
         resolveJob?.cancel()
         resolveJob = context.ioScope.launch {
             val resolvedByZone = OverlayZone.entries.associateWith { zone ->

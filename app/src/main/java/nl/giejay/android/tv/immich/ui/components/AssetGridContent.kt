@@ -193,7 +193,8 @@ private fun AssetGridFocusRestoration(
 private fun DayGroupHeader(group: AssetDayGroup) {
     val spacing = ImmichTheme.spacing
     val colors = ImmichTheme.colors
-    val countLabel = stringResource(R.string.album_item_count, group.items.size)
+    val countLabel = group.itemCount?.let { stringResource(R.string.album_item_count, it) }
+        ?: stringResource(R.string.album_item_count_at_least, group.items.size)
     val meta = listOfNotNull(group.placeLabel, countLabel).joinToString(" · ")
     Row(
         modifier = Modifier

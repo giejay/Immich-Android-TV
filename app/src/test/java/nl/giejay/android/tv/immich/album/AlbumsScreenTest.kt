@@ -24,6 +24,8 @@ import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
+import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
 import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.shared.prefs.AlbumsOrder
@@ -269,6 +271,10 @@ class AlbumsScreenTest {
                     contentType: ContentType,
                     favoritesOnly: Boolean,
                 ) = Either.Right(emptyList<Asset>())
+                override suspend fun loadAlbumMonths(albumId: String, favoritesOnly: Boolean) =
+                    Either.Right(emptyList<TimeBucketSummary>())
+                override suspend fun loadAlbumMonth(albumId: String, month: String, favoritesOnly: Boolean) =
+                    Either.Right(emptyList<TimelineAsset>())
             },
             preferences = prefs,
         )

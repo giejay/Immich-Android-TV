@@ -70,7 +70,8 @@ interface ApiService {
         // personId (with no userId) is how Immich's own web UI lists a person's photos; unlike
         // /search it also covers assets that are only reachable through a shared album.
         @Query("personId") personId: String? = null,
-        @Query("isFavorite") isFavorite: Boolean? = null
+        @Query("isFavorite") isFavorite: Boolean? = null,
+        @Query("albumId") albumId: String? = null,
     ): Response<List<TimeBucketSummary>>
 
     @GET("timeline/bucket")
@@ -81,7 +82,8 @@ interface ApiService {
         @Query("withPartners") withPartners: Boolean? = null,
         @Query("userId") userId: String? = null,
         @Query("personId") personId: String? = null,
-        @Query("isFavorite") isFavorite: Boolean? = null
+        @Query("isFavorite") isFavorite: Boolean? = null,
+        @Query("albumId") albumId: String? = null,
     ): Response<TimeBucketAssetsResponse>
 
     @GET("memories")

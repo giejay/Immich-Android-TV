@@ -42,8 +42,7 @@ class AlbumDetailsScreenTest {
     private fun fixtureState(): AlbumDetailsUiState = AlbumDetailsUiState(
         albumId = "alb-1",
         albumName = "Hiking 2023",
-        photoCount = 98,
-        videoCount = 6,
+        itemCount = AlbumItemCount.PhotosAndVideos(photos = 98, videos = 6),
         dateRangeLabel = "3 – 24 June 2023",
         locationLabel = "Colorado, USA",
         sortOrder = PhotosOrder.OLDEST_NEWEST,
@@ -140,5 +139,38 @@ class AlbumDetailsScreenTest {
         composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("asset_tile_a1").assertIsFocused()
+    }
+
+    @Test
+    fun showsWholeAlbumCountsWhileOnlyTheFirstPageIsLoaded() {
+        showWith(AlbumItemCount.Items(60), dayCount = 60)
+
+        composeRule.onNodeWithText("60 items • 3 – 24 June 2023 • Colorado, USA").assertIsDisplayed()
+        composeRule.onNodeWithText("Longs Peak · 60 items").assertIsDisplayed()
+    }
+
+    @Test
+    fun marksCountsAsALowerBoundWhenTheTotalIsUnknown() {
+        showWith(AlbumItemCount.AtLeast(50), dayCount = null)
+
+        composeRule.onNodeWithText("50+ items • 3 – 24 June 2023 • Colorado, USA").assertIsDisplayed()
+        composeRule.onNodeWithText("Longs Peak · 7+ items").assertIsDisplayed()
+    }
+
+    private fun showWith(itemCount: AlbumItemCount, dayCount: Int?) {
+        val state = fixtureState()
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumDetailsScreen(
+                    state = state.copy(
+                        itemCount = itemCount,
+                        dayGroups = listOf(state.dayGroups.first().copy(itemCount = dayCount)),
+                    ),
+                    onAction = {},
+                    onPlaySlideshow = {},
+                    onOpenAsset = {},
+                )
+            }
+        }
     }
 }
