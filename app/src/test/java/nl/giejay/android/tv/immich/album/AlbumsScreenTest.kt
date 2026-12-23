@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -314,5 +316,59 @@ class AlbumsScreenTest {
         composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("album_card_a13").assertIsFocused()
+    }
+
+    @Test
+    fun returningFromAnAlbumPutsFocusBackOnIt() {
+        val opened = mutableListOf<String>()
+        val restoration = showScrolledGrid(onOpenAlbum = opened::add)
+
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+        assertThat(opened).containsExactly("a13")
+
+        // Opening an album destroys the grid's view; pressing Back creates it again from saved state.
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithTag("album_card_a13").assertIsFocused()
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("album_card_a14").assertIsFocused()
+    }
+
+    @Test
+    fun recreatingTheGridWithoutOpeningAnAlbumDoesNotTakeFocus() {
+        val restoration = showScrolledGrid(onOpenAlbum = {})
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithTag("album_card_a13").assertIsNotFocused()
+    }
+
+    /** Four rows of albums with focus on "a13", the first album of the last row. */
+    private fun showScrolledGrid(onOpenAlbum: (String) -> Unit): StateRestorationTester {
+        lateinit var inputModeManager: InputModeManager
+        val albums = (1..16).map { idx ->
+            AlbumGridItem(card = MediaCardModel(id = "a$idx", title = "Album $idx"), assetCount = idx)
+        }
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumsScreen(
+                    state = fixtureState().copy(items = albums, totalCount = albums.size),
+                    onAction = {},
+                    onOpenAlbum = { id, _ -> onOpenAlbum(id) },
+                )
+            }
+        }
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("album_card_a1").performSemanticsAction(SemanticsActions.RequestFocus)
+        repeat(3) {
+            composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("album_card_a13").assertIsFocused()
+        return restoration
     }
 }

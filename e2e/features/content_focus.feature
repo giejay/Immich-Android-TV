@@ -29,3 +29,13 @@ Feature: D-pad focus when moving between the navigation rail and content
     Then "nav_item_ALBUMS" has focus
     When I press the "right" key
     Then the album "Album 04" has focus
+
+  Scenario: Going back from an album puts focus on that album again
+    Given the Immich server has 8 albums with 1 photo each
+    And the app is signed in to the Immich server
+    When I open the Albums section from the navigation rail
+    And I press the "right" key
+    And I press the "down" key
+    Then the album "Album 04" has focus
+    When I open the focused album and go back
+    Then the album "Album 04" has focus
