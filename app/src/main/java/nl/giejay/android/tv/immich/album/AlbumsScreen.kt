@@ -230,7 +230,10 @@ private fun AlbumsGrid(
 ) {
     val spacing = ImmichTheme.spacing
     val gridState = rememberLazyGridState()
-    var hasRestoredScroll by remember { mutableStateOf(false) }
+    var hasRestoredPosition by remember { mutableStateOf(false) }
+    // Set only while an album is open: the grid takes focus when returning from it, but must leave
+    // focus alone when it is recreated for another reason.
+    var openedAlbumId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val firstRequester = itemRequesters[state.items.firstOrNull()?.card?.id]
 
@@ -241,19 +244,24 @@ private fun AlbumsGrid(
     )
 
     LaunchedEffect(state.items) {
-        if (hasRestoredScroll || state.items.isEmpty()) return@LaunchedEffect
-        val targetId = lastFocusedAlbumId
+        if (hasRestoredPosition || state.items.isEmpty()) return@LaunchedEffect
+        val targetId = openedAlbumId ?: lastFocusedAlbumId
         if (targetId == null) {
-            hasRestoredScroll = true
+            hasRestoredPosition = true
             return@LaunchedEffect
         }
         val index = state.items.indexOfFirst { it.card.id == targetId }
         if (index >= 0) {
-            hasRestoredScroll = true
+            hasRestoredPosition = true
             withFrameNanos { }
             val isVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == index }
             if (!isVisible) {
                 gridState.scrollToItem(index)
+                withFrameNanos { }
+            }
+            if (openedAlbumId != null) {
+                openedAlbumId = null
+                runCatching { itemRequesters[targetId]?.requestFocus() }
             }
         }
     }
@@ -271,7 +279,10 @@ private fun AlbumsGrid(
             AlbumPosterCard(
                 item = item,
                 isPickerMode = state.selectionType != null,
-                onClick = { onClickItem(item) },
+                onClick = {
+                    if (state.selectionType == null) openedAlbumId = item.card.id
+                    onClickItem(item)
+                },
                 onFocus = { onFocusItem(item.card.id) },
                 modifier = Modifier
                     .testTag("album_card_${item.card.id}")
