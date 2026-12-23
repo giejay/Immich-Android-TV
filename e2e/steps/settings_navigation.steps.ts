@@ -36,6 +36,11 @@ When('I open Settings from the navigation rail', async () => {
   await waitForVisible(byTag('settings_hub_screen'))
 })
 
+When('I toggle {string}', async (tag: string) => {
+  await dpadSelect(byTag(tag))
+  await browser.pause(SETTLE_MS)
+})
+
 When('I press the {string} key', async (name: string) => {
   await press(name, 1)
 })

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
+import nl.giejay.android.tv.immich.home.HOME_OVERVIEW_ID
 import nl.giejay.android.tv.immich.home.HomeSection
 import nl.giejay.android.tv.immich.home.HomeSectionSetting
 import nl.giejay.android.tv.immich.ui.components.BentoSwitch
@@ -45,6 +47,7 @@ internal fun HomeMenuColumn(
     sections: List<HomeSectionSetting>,
     onAction: (AppearanceAction) -> Unit,
     modifier: Modifier = Modifier,
+    showHomeOverview: Boolean = true,
 ) {
     val spacing = ImmichTheme.spacing
     var reordering by remember { mutableStateOf<HomeSection?>(null) }
@@ -68,6 +71,15 @@ internal fun HomeMenuColumn(
                 },
             verticalArrangement = Arrangement.spacedBy(ROW_GAP_DP.dp),
         ) {
+            item(key = HOME_OVERVIEW_ID) {
+                HomeOverviewToggleRow(
+                    visible = showHomeOverview,
+                    onClick = {
+                        reordering = null
+                        onAction(AppearanceAction.ToggleHomeOverview)
+                    },
+                )
+            }
             itemsIndexed(sections, key = { _, item -> item.section.name }) { _, item ->
                 HomeMenuSectionRow(
                     item = item,
@@ -133,6 +145,49 @@ private fun HomeMenuFooter(onAction: (AppearanceAction) -> Unit) {
             onClick = { onAction(AppearanceAction.ResetHomeLayout) },
             modifier = Modifier.testTag("appearance_reset_home"),
         )
+    }
+}
+
+/**
+ * Top toggle for the Home overview screen itself; sits above the reorderable section rows and
+ * aligns with them using an empty grip spacer since Home is not reorderable.
+ */
+@Composable
+private fun HomeOverviewToggleRow(
+    visible: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = ImmichTheme.colors
+    val spacing = ImmichTheme.spacing
+    val label = stringResource(R.string.home_overview) +
+        if (visible) "" else stringResource(R.string.appearance_hidden_suffix)
+
+    Row(
+        modifier = Modifier
+            .testTag("appearance_section_$HOME_OVERVIEW_ID")
+            .fillMaxWidth()
+            .height(SECTION_ROW_HEIGHT_DP.dp)
+            .tvSelectable(
+                shape = ImmichTheme.shapes.row,
+                selected = false,
+                bordered = false,
+                enabled = true,
+                onClick = onClick,
+            )
+            .background(if (visible) Color.Transparent else colors.surfaceRaised)
+            .padding(horizontal = spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Spacer(modifier = Modifier.size(HOME_MENU_GRIP_DP.dp))
+        Text(
+            text = label,
+            style = ImmichTheme.typography.body,
+            color = if (visible) colors.onSurface else colors.muted,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+        )
+        BentoSwitch(checked = visible)
     }
 }
 
