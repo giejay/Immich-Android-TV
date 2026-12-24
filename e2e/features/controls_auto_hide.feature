@@ -8,8 +8,12 @@ Feature: Slideshow controls that hide by themselves (#352)
     And I toggle "pref_row_view_slideshow"
     And I toggle "pref_row_view_slideshow_display"
     And I toggle "pref_row_slider_auto_hide_controls"
-    And I toggle "pref_option_slider_auto_hide_controls=3"
-    And I press the "back" key 3 times
+    Then "pref_option_slider_auto_hide_controls=0" has focus
+    When I press the "down" key
+    Then "pref_option_slider_auto_hide_controls=3" has focus
+    When I press the "center" key
+    Then "pref_row_slider_auto_hide_controls" has focus
+    When I press the "back" key 3 times
     And I open the slideshow from album "Idle Album"
     And I open the slideshow controls bar
     Then the slideshow controls bar is hidden
