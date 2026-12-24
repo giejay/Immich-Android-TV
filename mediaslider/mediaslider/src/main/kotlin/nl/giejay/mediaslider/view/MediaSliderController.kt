@@ -1,6 +1,5 @@
 package nl.giejay.mediaslider.view
 
-import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.view.KeyEvent
@@ -17,6 +16,7 @@ import nl.giejay.mediaslider.plugin.ControllerPluginContext
 import nl.giejay.mediaslider.plugin.SliderKeyEventResult
 import nl.giejay.mediaslider.plugin.SliderKeyEventState
 import nl.giejay.mediaslider.util.MediaSliderListener
+import nl.giejay.mediaslider.util.findActivity
 import timber.log.Timber
 
 private const val MILLIS_PER_SECOND = 1_000L
@@ -76,15 +76,13 @@ class MediaSliderController(
         if (::config.isInitialized) {
             config.controllerPlugins.forEach { it.onVideoStateChanged(isPlaying, muted) }
         }
-        if (currentItemTypeOrNull() == SliderItemType.VIDEO && isPlaying) {
-            setKeepScreenOnFlags()
-        }
+        updateKeepScreenOn()
     }
 
     fun onPlayerError(error: PlaybackException) {
         Timber.e(error, "Player error")
         if (slideShowPlaying) goToNextAsset()
-        clearKeepScreenOnFlags()
+        updateKeepScreenOn()
     }
 
     fun toggleSlideshow(showPlayIndicator: Boolean, reverseSlideShowDirection: Boolean = false) {
@@ -94,12 +92,11 @@ class MediaSliderController(
         if (slideShowPlaying) {
             if (itemType == SliderItemType.IMAGE) startTimerNextAsset()
             config.controllerPlugins.forEach { it.onSlideshowStarted(itemType, this, config, context, mainHandler) }
-            setKeepScreenOnFlags()
         } else {
-            clearKeepScreenOnFlags()
             removeGoToAssetCallbackFromMainHandler()
             config.controllerPlugins.forEach { it.onSlideShowStopped(this, mainHandler) }
         }
+        updateKeepScreenOn()
         if (showPlayIndicator) showTemporaryPlayIndicator()
     }
 
@@ -291,7 +288,7 @@ class MediaSliderController(
         currentPlayer?.let {
             if (it.isPlaying || it.isLoading) it.stop()
         }
-        clearKeepScreenOnFlags()
+        updateKeepScreenOn()
     }
 
     fun onDestroy() {
@@ -301,7 +298,9 @@ class MediaSliderController(
         }
         currentPlayer?.release()
         currentPlayer = null
-        clearKeepScreenOnFlags()
+        // A slide that settles after this must not keep the screen on for the rest of the app.
+        slideShowPlaying = false
+        setKeepScreenOn(false)
         removeGoToAssetCallbackFromMainHandler()
     }
 
@@ -317,18 +316,19 @@ class MediaSliderController(
         }, PLAY_INDICATOR_DURATION_MS)
     }
 
-    fun setKeepScreenOnFlags() {
-        if (context is Activity) {
-            context.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            Timber.d("set FLAG_KEEP_SCREEN_ON")
-        }
+    /**
+     * Without this the TV sees a running slideshow as idle time and starts its screensaver on top of
+     * it (#370). Called on every slide, since a photo slideshow has no player that keeps it awake.
+     */
+    private fun updateKeepScreenOn() {
+        val isVideoPlaying = currentItemTypeOrNull() == SliderItemType.VIDEO && currentPlayer?.isPlaying == true
+        setKeepScreenOn(slideShowPlaying || isVideoPlaying)
     }
 
-    fun clearKeepScreenOnFlags() {
-        if (context is Activity) {
-            context.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            Timber.d("clear FLAG_KEEP_SCREEN_ON")
-        }
+    private fun setKeepScreenOn(keepOn: Boolean) {
+        val window = context.findActivity()?.window ?: return
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (keepOn) window.addFlags(flag) else window.clearFlags(flag)
     }
 
     fun restorePagerFocus() {
