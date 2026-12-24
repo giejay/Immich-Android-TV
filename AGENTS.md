@@ -119,11 +119,19 @@ Every change ships with tests at the lowest level that can catch the bug.
 
 - New features always require both new unit tests and new end-to-end tests.
 - Every PR must execute unit tests, `detekt`, and end-to-end tests before review.
-- **Check for other active E2E / emulator runs first.** Before starting, stopping, or running
-  end-to-end tests (or taking screenshots on an emulator), check whether another project is already
-  using the emulator, ADB, or Appium (`adb devices`, `pgrep -fa "emulator|appium|android-e2e|wdio"`).
-  Never kill, restart, wipe, or hijack an emulator or Appium session that belongs to another
-  running test suite — wait for it to finish or ask the user how to proceed.
+- **Never use emulators while another one is active.** Before any end-to-end test, emulator start or
+  emulator screenshot, run `adb devices` and `pgrep -fa "qemu-system|appium|android-e2e|wdio"`. If
+  that shows an emulator, Appium server or test run you did not start yourself in this session, even
+  one that looks idle, then:
+  - don't run end-to-end tests, start another emulator or connect to the running one, not even on
+    other ports or slots;
+  - don't wait for it in the background to start a run later;
+  - never kill, restart, wipe or reuse it;
+  - carry on with everything that needs no emulator (unit tests, `detekt`, `npm run typecheck`,
+    `npm run test:dry`) and report clearly which end-to-end tests and screenshots were not run.
+
+  Run them later only when the user says the emulators are free. This rule goes before the ones that
+  ask for end-to-end tests or screenshots on every PR.
 - Tests are named for behaviour: `migratesLeftAlignedFieldsToBottomLeftZone`, not `test1`.
 - Use the existing `CoroutinesTestRule` / `StandardTestDispatcher` setup; no `Thread.sleep`.
 - Every stored-format change (pref, JSON) has a migration test from the previous format.
@@ -171,7 +179,8 @@ e2e runner only saves screenshots when a scenario fails, so make these yourself.
 ## Before you open a PR
 
 - [ ] `./gradlew assembleDebug test detekt` passes locally (unit tests + detekt).
-- [ ] End-to-end tests are executed and pass for the PR.
+- [ ] End-to-end tests are executed and pass for the PR, or the PR says they were not run because
+      another emulator was active (see "Testing rules").
 - [ ] PR description has manually made PNG screenshots of every changed behaviour or bug fix,
       pushed to the `pr-screenshots` branch and linked by blob URL (see "PR screenshots").
 - [ ] New features always include both new unit tests and new end-to-end tests; changed stored formats have migration tests.
