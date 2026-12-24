@@ -18,7 +18,8 @@
     <string name="clock">Часы</string>
     <string name="country">Страна</string>
     <string name="date">Дата</string>
-    <string name="time">Время</string>
+    <string name="date_time_taken">Дата и время съёмки</string>
+    <string name="time_taken">Время съёмки</string>
     <string name="current_date">Текущая Дата</string>
     <string name="description">Описание</string>
     <string name="filename">Имя файла</string>
