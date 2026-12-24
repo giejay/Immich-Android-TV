@@ -17,7 +17,7 @@ enum class VideoSurface(@param:LayoutRes internal val playerLayout: Int) {
 
     /**
      * Drawn by the GPU as part of the app's window. It honours the stream's rotation flag, which some
-     * TVs ignore on a `SurfaceView` (#7), but some devices swap the colours (#358).
+     * TVs ignore on a `SurfaceView` (#7). Some devices swap the colours here; see [correctSwappedChroma].
      */
     TEXTURE_VIEW(R.layout.player_texture_view),
 }

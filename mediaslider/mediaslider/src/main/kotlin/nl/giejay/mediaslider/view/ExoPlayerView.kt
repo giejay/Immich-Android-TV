@@ -3,6 +3,7 @@ package nl.giejay.mediaslider.view
 import android.app.ActivityManager
 import android.content.Context
 import android.view.LayoutInflater
+import android.view.TextureView
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -114,6 +115,7 @@ class ExoPlayerView(
         val previousView = playerView
         val newView = LayoutInflater.from(context)
             .inflate(surface.playerLayout, surfaceContainer, false) as PlayerView
+        (newView.videoSurfaceView as? TextureView)?.correctSwappedChroma()
         surfaceContainer.addView(newView)
         player?.let { PlayerView.switchTargetView(it, previousView, newView) }
         surfaceContainer.removeView(previousView)
