@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_AUTO_HIDE_CONTROLS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_CORRECT_VERTICAL_VIDEO_COLORS
 import nl.giejay.mediaslider.config.SliderTransition
 import org.junit.Test
@@ -45,5 +46,17 @@ class SliderConfigBuilderTest {
         PreferenceManager.save(SLIDER_CORRECT_VERTICAL_VIDEO_COLORS, true)
 
         assertThat(buildViewerSliderConfig(items = emptyList()).playback.correctSwappedChroma).isTrue()
+    }
+
+    @Test
+    fun hidesPausedControlsAfterTheChosenSecondsAndNeverWhenOff() {
+        PreferenceManager.init(ApplicationProvider.getApplicationContext<Context>())
+        assertThat(buildViewerSliderConfig(items = emptyList()).playback.autoHideControlsWhenPaused).isFalse()
+
+        PreferenceManager.save(SLIDER_AUTO_HIDE_CONTROLS, 4)
+
+        val playback = buildViewerSliderConfig(items = emptyList()).playback
+        assertThat(playback.autoHideControlsWhenPaused).isTrue()
+        assertThat(playback.autoHideControlsMs).isEqualTo(4_000L)
     }
 }

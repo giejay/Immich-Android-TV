@@ -133,6 +133,37 @@ class ControlsOverlayPluginTest {
     }
 
     @Test
+    fun autoHideAlsoDismissesPausedControlsWhenAskedAndEveryKeyRestartsIt() {
+        val bar = root.findViewById<View>(R.id.slideshow_controls_bar)
+        val shadowLooper = Shadows.shadowOf(Looper.getMainLooper())
+        config.playback = config.playback.copy(autoHideControlsMs = 3_000L, autoHideControlsWhenPaused = true)
+
+        plugin.showControls()
+        shadowLooper.idleFor(2_000L, TimeUnit.MILLISECONDS)
+        dispatchKey(controller, KeyEvent.KEYCODE_DPAD_RIGHT)
+        shadowLooper.idleFor(2_000L, TimeUnit.MILLISECONDS)
+        assertThat(bar.isShown).isTrue()
+
+        shadowLooper.idleFor(1_000L, TimeUnit.MILLISECONDS)
+        assertThat(bar.isShown).isFalse()
+        assertThat(controller.isControllerVisible).isFalse()
+    }
+
+    @Test
+    fun pausingTheSlideshowStillHidesTheControlsWhenAsked() {
+        val bar = root.findViewById<View>(R.id.slideshow_controls_bar)
+        val shadowLooper = Shadows.shadowOf(Looper.getMainLooper())
+        config.playback = config.playback.copy(autoHideControlsMs = 3_000L, autoHideControlsWhenPaused = true)
+        controller.toggleSlideshow(showPlayIndicator = false)
+        plugin.showControls()
+
+        controller.toggleSlideshow(showPlayIndicator = false)
+        shadowLooper.idleFor(3_000L, TimeUnit.MILLISECONDS)
+
+        assertThat(bar.isShown).isFalse()
+    }
+
+    @Test
     fun videoControlsShowProgressRowAndStateChangesKeepPollingActive() {
         val videoItem = SliderItemViewHolder(
             SliderItem(

@@ -150,6 +150,9 @@
     <string name="show_progress_bar_slideshow_desc">Показывать узкую полосу прогресса внизу во время слайд-шоу</string>
     <string name="overlay_on_request">Скрывать информацию на фото до нажатия OK</string>
     <string name="overlay_on_request_desc">Фото открываются без информации поверх. OK показывает её вместе с элементами управления; Назад сначала закрывает управление, затем информацию.</string>
+    <string name="auto_hide_controls">Автоматически скрывать элементы управления</string>
+    <string name="auto_hide_controls_desc">Скрывает элементы управления, если столько времени не нажимать кнопки, в том числе на паузе. Если выключено, они скрываются только во время воспроизведения.</string>
+    <string name="auto_hide_controls_off">Выключено</string>
     <string name="show_media_count_slideshow">Показывать количество медиа</string>
     <string name="show_media_count_slideshow_desc">Показывать общее количество и текущий элемент</string>
     <string name="show_date_slideshow">Показывать дату</string>

@@ -135,6 +135,9 @@
     <string name="show_progress_bar_slideshow_desc">Schmalen Fortschrittsbalken unten während der Diashow anzeigen</string>
     <string name="overlay_on_request">Foto-Overlay erst mit OK anzeigen</string>
     <string name="overlay_on_request_desc">Fotos öffnen ohne Overlay. OK zeigt es zusammen mit der Mediensteuerung; Zurück schließt erst die Steuerung, dann das Overlay.</string>
+    <string name="auto_hide_controls">Mediensteuerung automatisch ausblenden</string>
+    <string name="auto_hide_controls_desc">Blendet die Steuerung nach dieser Zeit ohne Tastendruck aus, auch bei Pause. Wenn ausgeschaltet, geschieht das nur während der Wiedergabe.</string>
+    <string name="auto_hide_controls_off">Aus</string>
     <string name="show_media_count_slideshow">Anzahl zeigen</string>
     <string name="show_media_count_slideshow_desc">Gesamtzahl der Bilder und Nummer des aktuellen Bildes zeigen</string>
     <string name="show_date_slideshow">Datum zeigen</string>

@@ -11,6 +11,7 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PLAY_SOUND
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ANIMATION_SPEED
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_AUTO_HIDE_CONTROLS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_CORRECT_VERTICAL_VIDEO_COLORS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_DPAD_SEEK_IN_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
@@ -36,6 +37,7 @@ import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.plugin.ControlsOverlayCallbacks
 import nl.giejay.mediaslider.plugin.ControlsOverlayPlugin
 import nl.giejay.mediaslider.util.LoadMore
+import java.util.concurrent.TimeUnit
 
 /** Single construction site for in-app viewer [MediaSliderConfiguration] instances. */
 fun buildViewerSliderConfig(
@@ -57,7 +59,7 @@ fun buildViewerSliderConfig(
             dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
             correctSwappedChroma = PreferenceManager.get(SLIDER_CORRECT_VERTICAL_VIDEO_COLORS),
             hideMediaCount = hideMediaCount,
-        ),
+        ).withAutoHideControls(seconds = PreferenceManager.get(SLIDER_AUTO_HIDE_CONTROLS)),
         image = sharedImageConfig(),
         effects = sharedEffectsConfig(gradiantOverlay = false),
         items = items,
@@ -68,6 +70,14 @@ fun buildViewerSliderConfig(
         sliderStyle = activeSliderStyle(),
     )
 }
+
+/** 0 seconds is "off": the controls then keep hiding only during playback, after the default time. */
+private fun PlaybackConfig.withAutoHideControls(seconds: Int): PlaybackConfig =
+    if (seconds == 0) {
+        this
+    } else {
+        copy(autoHideControlsMs = TimeUnit.SECONDS.toMillis(seconds.toLong()), autoHideControlsWhenPaused = true)
+    }
 
 /** Single construction site for screensaver [MediaSliderConfiguration] (DreamService & in-app preview). */
 fun buildScreensaverSliderConfig(

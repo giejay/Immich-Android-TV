@@ -60,6 +60,26 @@
         <item>LEFT</item>
         <item>RIGHT</item>
     </array>
+    <string-array name="auto_hide_controls_titles">
+        <item>@string/auto_hide_controls_off</item>
+        <item>@string/interval_3_seconds</item>
+        <item>@string/interval_4_seconds</item>
+        <item>@string/interval_5_seconds</item>
+        <item>@string/interval_10_seconds</item>
+        <item>@string/interval_20_seconds</item>
+        <item>@string/interval_30_seconds</item>
+    </string-array>
+
+    <string-array name="auto_hide_controls_values">
+        <item>0</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>10</item>
+        <item>20</item>
+        <item>30</item>
+    </string-array>
+
     <string-array name="animation_speed_ms">
         <item>0</item>
         <item>100</item>
