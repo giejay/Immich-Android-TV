@@ -13,13 +13,14 @@ import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
-import nl.giejay.mediaslider.overlay.FieldResolvers
+import nl.giejay.mediaslider.overlay.OverlayEntriesByZone
+import nl.giejay.mediaslider.overlay.OverlayEntryLoader
+import nl.giejay.mediaslider.overlay.OverlaySlide
 import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.OverlayZoneRenderer
 import nl.giejay.mediaslider.overlay.Readability
 import nl.giejay.mediaslider.overlay.ResolvedOverlayEntry
-import nl.giejay.mediaslider.overlay.forPortraitPair
 import nl.giejay.mediaslider.view.MediaSliderController
 
 /**
@@ -46,7 +47,11 @@ private data class OverlayDisplayState(
 class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
 
     private var renderer: OverlayZoneRenderer? = null
+    private val entryLoader = OverlayEntryLoader()
     private var resolveJob: Job? = null
+
+    // The slide whose text is on screen, so that settling on it again does not rebuild its views.
+    private var renderedSlide: OverlaySlide? = null
     private var displayState = OverlayDisplayState()
 
     /** Whether the viewer sees any overlay field, or will as soon as the next photo has settled. */
@@ -66,6 +71,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
     }
 
     override fun onLoadConfig(context: SliderViewPluginContext, config: MediaSliderConfiguration) {
+        renderedSlide = null
         // ON_PAUSE treats either visible controls or paused playback as the "paused" state.
         val isPausedOrVisible =
             context.controller.isControllerVisible || !context.controller.slideShowPlaying
@@ -118,8 +124,17 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
 
     override fun onPageSelected(context: SliderViewPluginContext, sliderItemIndex: Int) {
         resolveJob?.cancel()
-        // Clear stale per-slide text immediately when a transition starts; live clocks stay mounted.
-        renderer?.clearDynamicText()
+        val config = displayState.config
+        val slide = config?.items?.getOrNull(sliderItemIndex)?.let { OverlaySlide(config, it, sliderItemIndex) }
+        val entries = slide?.let(entryLoader::loadedEntries)
+        if (entries != null) {
+            // Preloaded: the text changes along with the photo that starts to slide in.
+            render(slide, entries, config)
+        } else {
+            // Clear stale per-slide text immediately; live clocks stay mounted.
+            renderer?.clearDynamicText()
+            renderedSlide = null
+        }
     }
 
     override fun onPageSettled(
@@ -130,17 +145,13 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         handler: Handler,
     ) {
         val zoneRenderer = renderer ?: return
-        // Merged portrait pairs split per-photo metadata across left/right zones while keeping
-        // slide-level fields like CLOCK in place.
-        val layout = if (sliderItem.hasSecondaryItem()) {
-            config.overlay.forPortraitPair()
-        } else {
-            config.overlay
-        }
+        val slide = OverlaySlide(config, sliderItem, sliderItemIndex)
+        resolveJob?.cancel()
 
-        if (!layout.hasAnyFields) {
+        if (!slide.layout.hasAnyFields) {
             // Remove any previously mounted clocks too if the effective layout renders nothing.
             zoneRenderer.clearAll()
+            renderedSlide = null
             applyDisplayState(
                 displayState.copy(
                     config = config,
@@ -159,42 +170,33 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
             ),
         )
 
-        val position = config.positionOf(sliderItemIndex)
-        resolveJob?.cancel()
+        val load = entryLoader.load(context.ioScope, slide)
         resolveJob = context.ioScope.launch {
-            val resolvedByZone = OverlayZone.entries.associateWith { zone ->
-                val fields = layout.fieldsIn(zone)
-                if (fields.isEmpty()) {
-                    // Skip async metadata provider lookups when no fields are assigned to this zone.
-                    emptyList()
-                } else {
-                    val item = FieldResolvers.targetItemForZone(zone, sliderItem)
-                    FieldResolvers.resolveZone(fields, item, position)
-                }
-            }
+            val entries = load.await()
             withContext(Dispatchers.Main) {
-                OverlayZone.entries.forEach { zone ->
-                    zoneRenderer.renderZone(
-                        zone = zone,
-                        entries = resolvedByZone.getValue(zone),
-                        layout = layout,
-                        style = config.sliderStyle,
-                    )
-                }
-                val hasTop = resolvedByZone.any { (zone, entries) ->
-                    zone.isTopZone() && entries.isNotEmpty()
-                }
-                // Copy from the latest displayState so playback/controller changes that arrived
-                // while IO resolution was running are preserved.
-                applyDisplayState(
-                    displayState.copy(
-                        config = config,
-                        hasTopContent = hasTop,
-                        hasContent = resolvedByZone.values.any { it.isNotEmpty() },
-                    ),
-                )
+                render(slide, entries, config)
+                // Only now, so that skipping quickly through photos does not pile up requests.
+                entryLoader.loadNeighbours(context.ioScope, config, sliderItemIndex)
             }
         }
+    }
+
+    private fun render(slide: OverlaySlide, entriesByZone: OverlayEntriesByZone, config: MediaSliderConfiguration) {
+        val zoneRenderer = renderer ?: return
+        if (slide == renderedSlide) return
+        renderedSlide = slide
+        entriesByZone.forEach { (zone, entries) ->
+            zoneRenderer.renderZone(zone, entries, slide.layout, config.sliderStyle)
+        }
+        // Copy from the latest displayState so playback/controller changes that arrived while the
+        // entries were loading are preserved.
+        applyDisplayState(
+            displayState.copy(
+                config = config,
+                hasTopContent = entriesByZone.any { (zone, entries) -> zone.isTopZone() && entries.isNotEmpty() },
+                hasContent = entriesByZone.values.any { it.isNotEmpty() },
+            ),
+        )
     }
 
     override fun onControllerVisibilityChanged(
@@ -250,16 +252,6 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         updateScrims(zoneRenderer, config, newState)
     }
 
-    private fun shouldShowContainer(
-        config: MediaSliderConfiguration,
-        state: OverlayDisplayState,
-    ): Boolean = when (config.overlay.visibility) {
-        // Keep the full-screen overlay layer GONE when zero fields are configured even in ALWAYS/ON_PAUSE.
-        OverlayVisibility.ALWAYS -> config.overlay.hasAnyFields
-        OverlayVisibility.ON_PAUSE -> config.overlay.hasAnyFields && state.isPausedOrControllerVisible
-        OverlayVisibility.NEVER -> false
-    }
-
     private fun updateScrims(
         zoneRenderer: OverlayZoneRenderer,
         config: MediaSliderConfiguration,
@@ -275,6 +267,16 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
         val topVisible = state.hasTopContent && showShadowScrim && !state.isPausedOrControllerVisible
         zoneRenderer.setScrimVisible(bottomVisible = bottomVisible, topVisible = topVisible)
     }
+}
+
+private fun shouldShowContainer(
+    config: MediaSliderConfiguration,
+    state: OverlayDisplayState,
+): Boolean = when (config.overlay.visibility) {
+    // Keep the full-screen overlay layer GONE when zero fields are configured even in ALWAYS/ON_PAUSE.
+    OverlayVisibility.ALWAYS -> config.overlay.hasAnyFields
+    OverlayVisibility.ON_PAUSE -> config.overlay.hasAnyFields && state.isPausedOrControllerVisible
+    OverlayVisibility.NEVER -> false
 }
 
 private fun OverlayZone.isTopZone(): Boolean =

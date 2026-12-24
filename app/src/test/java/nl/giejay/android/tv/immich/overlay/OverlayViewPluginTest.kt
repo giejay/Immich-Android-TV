@@ -8,13 +8,16 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.descendants
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.config.PlaybackConfig
+import nl.giejay.mediaslider.model.MetaDataProvider
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.SliderItem
 import nl.giejay.mediaslider.model.SliderItemType
@@ -38,6 +41,10 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLooper
+
+private val DATE_LAYOUT = OverlayLayout(
+    zones = mapOf(OverlayZone.TOP_LEFT to listOf(OverlayField(MetaDataType.DATE, FieldSize.MEDIUM))),
+)
 
 @RunWith(RobolectricTestRunner::class)
 class OverlayViewPluginTest {
@@ -63,6 +70,23 @@ class OverlayViewPluginTest {
         ),
     )
 
+    private fun holderWithDate(id: String, date: suspend () -> String?): SliderItemViewHolder =
+        SliderItemViewHolder(
+            SliderItem(
+                id = id,
+                url = "https://example.com/$id.jpg",
+                type = SliderItemType.IMAGE,
+                orientation = 0,
+                metaData = mapOf(
+                    MetaDataType.DATE to object : MetaDataProvider {
+                        override suspend fun getValue(): String? = date()
+                    },
+                ),
+                thumbnailUrl = null,
+                isPanorama = false,
+            ),
+        )
+
     private fun testConfig(
         layout: OverlayLayout,
         items: List<SliderItemViewHolder> = listOf(testHolder()),
@@ -71,6 +95,9 @@ class OverlayViewPluginTest {
         items = items,
         overlay = layout,
     )
+
+    private fun textsIn(root: ViewGroup): List<String> =
+        root.descendants.filterIsInstance<TextView>().map { it.text.toString() }.toList()
 
     private fun findAllClocks(root: ViewGroup): List<SafeTextClock> {
         val clocks = mutableListOf<SafeTextClock>()
@@ -156,7 +183,9 @@ class OverlayViewPluginTest {
             readability = Readability.GLASS,
         )
         val slide0 = testHolder(id = "asset-1", date = "Jul 4, 2026", city = "Amsterdam")
-        val slide1 = testHolder(id = "asset-2", date = "Aug 8, 2026", city = "Rotterdam")
+        // Slow to load, so the transition starts before its text is known.
+        val slide1Date = CompletableDeferred<String?>()
+        val slide1 = holderWithDate("asset-2") { slide1Date.await() }
         val config = testConfig(layout, listOf(slide0, slide1))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val controller = mock<MediaSliderController>()
@@ -191,6 +220,7 @@ class OverlayViewPluginTest {
 
         // Slide 1 settles: clocks are reused in place and new metadata renders around them.
         plugin.onPageSettled(pluginContext, config, slide1, 1, handler)
+        slide1Date.complete("Aug 8, 2026")
         ShadowLooper.idleMainLooper()
 
         assertThat(topLeftZone.getChildAt(0)).isSameInstanceAs(clocksAfterSlide0[0])
@@ -198,6 +228,66 @@ class OverlayViewPluginTest {
         assertThat((bottomRightZone.getChildAt(0) as TextView).text.toString()).isEqualTo("Aug 8, 2026")
         assertThat(bottomRightZone.getChildAt(1)).isSameInstanceAs(clocksAfterSlide0[1])
         assertThat((clocksAfterSlide0[1].layoutParams as LinearLayout.LayoutParams).topMargin).isGreaterThan(0)
+    }
+
+    @Test
+    fun showsTheTextOfTheNextPhotoAsSoonAsItStartsToSlideIn() {
+        val loaded = mutableListOf<String>()
+        val slides = List(4) { index ->
+            holderWithDate("asset-$index") {
+                loaded += "asset-$index"
+                "Date $index"
+            }
+        }
+        val root = ConstraintLayout(context)
+        val plugin = OverlayViewPlugin()
+        plugin.attachView(root)
+        val config = testConfig(DATE_LAYOUT, slides)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val pluginContext = SliderViewPluginContext(context, root, mock(), scope) { slides[0] }
+        val handler = Handler(Looper.getMainLooper())
+
+        plugin.onLoadConfig(pluginContext, config)
+        plugin.onPageSettled(pluginContext, config, slides[0], 0, handler)
+        ShadowLooper.idleMainLooper()
+        assertThat(textsIn(root)).containsExactly("Date 0")
+        assertThat(loaded).containsExactly("asset-0", "asset-1").inOrder()
+
+        plugin.onPageSelected(pluginContext, 1)
+        assertThat(textsIn(root)).containsExactly("Date 1")
+
+        plugin.onPageSettled(pluginContext, config, slides[1], 1, handler)
+        ShadowLooper.idleMainLooper()
+        assertThat(textsIn(root)).containsExactly("Date 1")
+        // Each photo is loaded once: asset-0 is still known and asset-2 is next.
+        assertThat(loaded).containsExactly("asset-0", "asset-1", "asset-2").inOrder()
+
+        plugin.onPageSelected(pluginContext, 0)
+        assertThat(textsIn(root)).containsExactly("Date 0")
+    }
+
+    @Test
+    fun neverShowsTheTextOfThePreviousPhotoWhenTheNextOneLoadsSlowly() {
+        val slowDate = CompletableDeferred<String?>()
+        val slides = listOf(holderWithDate("fast") { "Fast" }, holderWithDate("slow") { slowDate.await() })
+        val root = ConstraintLayout(context)
+        val plugin = OverlayViewPlugin()
+        plugin.attachView(root)
+        val config = testConfig(DATE_LAYOUT, slides)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val pluginContext = SliderViewPluginContext(context, root, mock(), scope) { slides[0] }
+        val handler = Handler(Looper.getMainLooper())
+
+        plugin.onPageSettled(pluginContext, config, slides[0], 0, handler)
+        ShadowLooper.idleMainLooper()
+        plugin.onPageSelected(pluginContext, 1)
+        plugin.onPageSettled(pluginContext, config, slides[1], 1, handler)
+        ShadowLooper.idleMainLooper()
+        assertThat(textsIn(root)).isEmpty()
+
+        slowDate.complete("Slow")
+        ShadowLooper.idleMainLooper()
+        assertThat(textsIn(root)).containsExactly("Slow")
     }
 
     @Test
