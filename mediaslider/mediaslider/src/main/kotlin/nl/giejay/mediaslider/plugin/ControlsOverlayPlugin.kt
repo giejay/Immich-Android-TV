@@ -53,7 +53,7 @@ class ControlsOverlayPlugin(
     private var consumedBackDown: Boolean = false
 
     private var handler: Handler? = null
-    private val autoHideRunnable = Runnable { hideControls() }
+    private var autoHide: ControlsAutoHide? = null
     private val videoPollRunnable = object : Runnable {
         override fun run() {
             updateVideoProgress()
@@ -64,7 +64,9 @@ class ControlsOverlayPlugin(
     }
 
     override fun attachView(rootView: ConstraintLayout) {
-        handler = Handler(Looper.getMainLooper())
+        val mainHandler = Handler(Looper.getMainLooper())
+        handler = mainHandler
+        autoHide = ControlsAutoHide(mainHandler, ::hideControls)
         rootParent = rootView
         val context = rootView.context
         val built = ControlsPillFactory.build(context, SliderStyle(), onInteraction = ::rescheduleAutoHide)
@@ -141,14 +143,14 @@ class ControlsOverlayPlugin(
     override fun onSlideShowStopped(controller: MediaSliderController, handler: Handler) {
         currentController = controller
         syncPlayPauseIcon()
-        cancelAutoHide()
+        updateAutoHide()
     }
 
     override fun onVideoStateChanged(isPlaying: Boolean, isMuted: Boolean) {
         syncPlayPauseIcon()
         views?.muteIcon?.setImageResource(if (isMuted) R.drawable.ic_slider_mute else R.drawable.ic_slider_unmute)
         if (isVideoItem) {
-            rescheduleAutoHide()
+            updateAutoHide()
             if (views?.rootContainer?.visibility == View.VISIBLE) {
                 startVideoPolling()
             }
@@ -251,7 +253,7 @@ class ControlsOverlayPlugin(
     }
 
     fun hideControls() {
-        cancelAutoHide()
+        autoHide?.cancel()
         stopVideoPolling()
         views?.rootContainer?.visibility = View.GONE
         currentController?.setControlsVisible(false)
@@ -319,7 +321,7 @@ class ControlsOverlayPlugin(
         object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(seekBar: SeekBar) {
                 isSeeking = true
-                cancelAutoHide()
+                autoHide?.cancel()
             }
 
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -390,11 +392,7 @@ class ControlsOverlayPlugin(
 
     private fun syncPlayPauseIcon() {
         val v = views ?: return
-        val playing = if (isVideoItem) {
-            currentController?.currentPlayer?.isPlaying == true
-        } else {
-            currentController?.slideShowPlaying == true
-        }
+        val playing = isPlaying()
         v.playPauseIcon.setImageResource(if (playing) R.drawable.ic_slider_pause else R.drawable.ic_slider_play)
         v.playPauseButton.contentDescription = v.playPauseButton.context.getString(
             if (playing) R.string.media_pause else R.string.media_play,
@@ -470,21 +468,20 @@ class ControlsOverlayPlugin(
         }
     }
 
-    private fun rescheduleAutoHide() {
-        cancelAutoHide()
-        val isPlaying = if (isVideoItem) {
-            currentController?.currentPlayer?.isPlaying == true
-        } else {
-            currentController?.slideShowPlaying == true
-        }
-        val timeout = currentConfig?.playback?.autoHideControlsMs ?: return
-        if (views?.rootContainer?.visibility == View.VISIBLE && isPlaying && timeout > 0L) {
-            handler?.postDelayed(autoHideRunnable, timeout)
-        }
+    private fun isPlaying(): Boolean = if (isVideoItem) {
+        currentController?.currentPlayer?.isPlaying == true
+    } else {
+        currentController?.slideShowPlaying == true
     }
 
-    private fun cancelAutoHide() {
-        handler?.removeCallbacks(autoHideRunnable)
+    private fun rescheduleAutoHide() {
+        val playback = currentConfig?.playback ?: return
+        if (views?.rootContainer?.visibility == View.VISIBLE) autoHide?.restart(playback, isPlaying())
+    }
+
+    private fun updateAutoHide() {
+        val playback = currentConfig?.playback ?: return
+        if (views?.rootContainer?.visibility == View.VISIBLE) autoHide?.update(playback, isPlaying())
     }
 
     private fun startVideoPolling() {
@@ -497,13 +494,14 @@ class ControlsOverlayPlugin(
     }
 
     private fun cleanup() {
-        cancelAutoHide()
+        autoHide?.cancel()
         stopVideoPolling()
         views?.let { built ->
             (built.rootContainer.parent as? ViewGroup)?.removeView(built.rootContainer)
             (built.progressTrack.parent as? ViewGroup)?.removeView(built.progressTrack)
         }
         handler = null
+        autoHide = null
         views = null
         rootParent = null
         currentController = null

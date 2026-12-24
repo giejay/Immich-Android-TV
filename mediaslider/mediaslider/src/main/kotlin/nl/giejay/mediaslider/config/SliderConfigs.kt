@@ -12,6 +12,8 @@ private const val DEFAULT_CONTROLS_AUTO_HIDE_MS = 5_000L
  *
  * @property correctSwappedChroma whether to correct the colours of videos that the GPU draws, for
  * devices that show those wrong
+ * @property autoHideControlsMs how long the controls stay on screen without any input
+ * @property autoHideControlsWhenPaused whether they also hide while nothing is playing
  */
 data class PlaybackConfig(
     val startPosition: Int = 0,
@@ -22,6 +24,7 @@ data class PlaybackConfig(
     val correctSwappedChroma: Boolean = false,
     val hideMediaCount: Boolean = false,
     val autoHideControlsMs: Long = DEFAULT_CONTROLS_AUTO_HIDE_MS,
+    val autoHideControlsWhenPaused: Boolean = false,
 )
 
 /** Image resolution and cropping options for Glide-backed slide loading. */

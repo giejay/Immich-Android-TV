@@ -186,6 +186,9 @@
     <string name="show_progress_bar_slideshow_desc">Show a slim progress bar at the bottom during slideshow playback</string>
     <string name="overlay_on_request">Hide photo overlay until OK is pressed</string>
     <string name="overlay_on_request_desc">Photos open without the overlay. OK shows it with the media controls; Back closes the controls first, then the overlay.</string>
+    <string name="auto_hide_controls">Auto-hide player controls</string>
+    <string name="auto_hide_controls_desc">Hide the controls after this time without a key press, also while paused. When off, they only hide during playback.</string>
+    <string name="auto_hide_controls_off">Off</string>
 
     <!-- Other preferences -->
     <string name="photos_in_albums">Photos in albums</string>

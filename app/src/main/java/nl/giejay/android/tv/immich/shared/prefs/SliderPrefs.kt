@@ -44,6 +44,15 @@ data object SLIDER_OVERLAY_ON_REQUEST : BooleanPref(
     summaryRes = R.string.overlay_on_request_desc,
 )
 
+/** Seconds without input before the slideshow controls hide, also while paused; 0 is off. */
+data object SLIDER_AUTO_HIDE_CONTROLS : IntListPref(
+    defaultValue = 0,
+    titleRes = R.string.auto_hide_controls,
+    summaryRes = R.string.auto_hide_controls_desc,
+    titlesResourceId = R.array.auto_hide_controls_titles,
+    valuesResourceId = R.array.auto_hide_controls_values,
+)
+
 data object SLIDER_SHOW_MEDIA_COUNT : BooleanPref(
     defaultValue = true,
     titleRes = R.string.show_media_count_slideshow,

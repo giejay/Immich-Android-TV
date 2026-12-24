@@ -11,6 +11,7 @@ data object ViewSlideshowDisplayPrefScreen : PrefScreen(
             children = listOf(
                 SLIDER_SHOW_PROGRESS_BAR,
                 SLIDER_OVERLAY_ON_REQUEST,
+                SLIDER_AUTO_HIDE_CONTROLS,
                 SLIDER_ONLY_USE_THUMBNAILS,
                 SLIDER_FORCE_ORIGINAL_VIDEO,
                 SLIDER_CORRECT_VERTICAL_VIDEO_COLORS,
