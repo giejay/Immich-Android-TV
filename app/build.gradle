@@ -20,7 +20,7 @@ android {
         minSdkVersion 24
         targetSdkVersion 37
         versionCode 159
-        versionName "8.1.0"
+        versionName "8.1.0-test358-2"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         testOptions.unitTests.includeAndroidResources = true
@@ -43,7 +43,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            // TEST BUILD ONLY (#358): installs over the earlier test app.
+            applicationIdSuffix ".debug"
+            signingConfig signingConfigs.debug
         }
     }
 
