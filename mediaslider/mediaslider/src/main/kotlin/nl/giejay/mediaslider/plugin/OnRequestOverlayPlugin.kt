@@ -4,7 +4,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.view.children
 import androidx.core.view.isVisible
 import nl.giejay.mediaslider.config.MediaSliderConfiguration
 import nl.giejay.mediaslider.view.MediaSliderController
@@ -48,12 +47,14 @@ class OnRequestOverlayPlugin(
     }
 
     override fun onKeyDown(event: KeyEvent, state: SliderKeyEventState): SliderKeyEventResult {
-        if (event.keyCode != KeyEvent.KEYCODE_BACK || state.isControllerVisible || !isOverlayShowing()) {
-            return SliderKeyEventResult.UNHANDLED
+        if (event.keyCode != KeyEvent.KEYCODE_BACK) return SliderKeyEventResult.UNHANDLED
+        // Holding Back repeats the key-down. Only the first one decides what the press does, so that a
+        // press that closes the controls does not hide the overlay as well.
+        if (event.repeatCount == 0) {
+            consumedBackDown = !state.isControllerVisible && isOverlayShowing()
+            if (consumedBackDown) layer?.isVisible = false
         }
-        layer?.isVisible = false
-        consumedBackDown = true
-        return SliderKeyEventResult.HANDLED_CONSUME
+        return if (consumedBackDown) SliderKeyEventResult.HANDLED_CONSUME else SliderKeyEventResult.UNHANDLED
     }
 
     // The release belongs to the press that hid the overlay; passing it on would close the viewer too.
@@ -71,8 +72,7 @@ class OnRequestOverlayPlugin(
         layer = null
     }
 
-    // An overlay without fields, or one set to "On pause" while playing, hides itself inside the
-    // layer. Back must not be spent on hiding something that is not on screen.
-    private fun isOverlayShowing(): Boolean =
-        layer?.let { it.isVisible && it.children.any(View::isVisible) } == true
+    // Inside the layer the overlay can still be empty: no fields, only blank ones for this photo, or
+    // "On pause" while playing. Back must not be spent on hiding something that is not on screen.
+    private fun isOverlayShowing(): Boolean = layer?.isVisible == true && overlay.isShowingContent
 }

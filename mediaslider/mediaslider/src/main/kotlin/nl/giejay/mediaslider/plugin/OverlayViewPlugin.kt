@@ -35,6 +35,8 @@ private data class OverlayDisplayState(
     val currentItemType: SliderItemType? = null,
     // Enables the top shadow scrim only when TOP_LEFT or TOP_RIGHT actually rendered content.
     val hasTopContent: Boolean = false,
+    // False when every field is blank for the photo. Keeps its value while the next photo slides in.
+    val hasContent: Boolean = false,
 )
 
 /**
@@ -46,6 +48,10 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
     private var renderer: OverlayZoneRenderer? = null
     private var resolveJob: Job? = null
     private var displayState = OverlayDisplayState()
+
+    /** Whether the viewer sees any overlay field, or will as soon as the next photo has settled. */
+    val isShowingContent: Boolean
+        get() = displayState.hasContent && renderer?.container?.visibility == View.VISIBLE
 
     override fun attachView(rootView: ConstraintLayout) {
         val zoneRenderer = OverlayZoneRenderer(rootView.context)
@@ -81,6 +87,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
                     config = config,
                     isPausedOrControllerVisible = isPausedOrVisible,
                     hasTopContent = false,
+                    hasContent = false,
                 ),
             )
             return
@@ -104,6 +111,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
                 config = config,
                 isPausedOrControllerVisible = isPausedOrVisible,
                 hasTopContent = clockEntriesByZone.keys.any { it.isTopZone() },
+                hasContent = clockEntriesByZone.isNotEmpty(),
             ),
         )
     }
@@ -138,6 +146,7 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
                     config = config,
                     currentItemType = sliderItem.type,
                     hasTopContent = false,
+                    hasContent = false,
                 ),
             )
             return
@@ -177,7 +186,13 @@ class OverlayViewPlugin : SliderViewPlugin, SliderControllerPlugin {
                 }
                 // Copy from the latest displayState so playback/controller changes that arrived
                 // while IO resolution was running are preserved.
-                applyDisplayState(displayState.copy(config = config, hasTopContent = hasTop))
+                applyDisplayState(
+                    displayState.copy(
+                        config = config,
+                        hasTopContent = hasTop,
+                        hasContent = resolvedByZone.values.any { it.isNotEmpty() },
+                    ),
+                )
             }
         }
     }
