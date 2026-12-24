@@ -283,10 +283,11 @@ private fun AlbumMetadataLine(state: AlbumDetailsUiState) {
 /** Null when there is nothing to count, so an empty album shows no "0 items". */
 @Composable
 private fun itemCountLabel(count: AlbumItemCount): String? = when (count) {
-    is AlbumItemCount.PhotosAndVideos -> buildList {
-        if (count.photos > 0) add(stringResource(R.string.album_photos_count, count.photos))
-        if (count.videos > 0) add(stringResource(R.string.album_videos_count, count.videos))
-    }.joinToString(" · ").ifEmpty { null }
+    is AlbumItemCount.PhotosAndVideos -> {
+        val photos = if (count.photos > 0) stringResource(R.string.album_photos_count, count.photos) else null
+        val videos = if (count.videos > 0) stringResource(R.string.album_videos_count, count.videos) else null
+        listOfNotNull(photos, videos).joinToString(" · ").ifEmpty { null }
+    }
     is AlbumItemCount.Items -> stringResource(R.string.album_item_count, count.total)
     is AlbumItemCount.AtLeast ->
         if (count.loaded > 0) stringResource(R.string.album_item_count_at_least, count.loaded) else null

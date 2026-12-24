@@ -119,7 +119,9 @@ object HomeScreenChannelManager {
         }
         val synced = try {
             // Both always run: a failing default channel must not hold back the album channels.
-            listOf(syncDefaultChannel(context), syncAlbumChannels(context)).all { it }
+            val isDefaultSynced = syncDefaultChannel(context)
+            val areAlbumsSynced = syncAlbumChannels(context)
+            isDefaultSynced && areAlbumsSynced
         } catch (e: Exception) {
             Timber.e(e, "Could not sync home screen channels")
             false
@@ -241,21 +243,26 @@ object HomeScreenChannelManager {
             selectedAlbumIds = selectedAlbumIds,
             existingChannelBrowsableByAlbumId = existingAlbumChannels.mapValues { it.value.isBrowsable },
         )
-        return browsableAlbumIds.isEmpty() ||
-            syncAlbumPrograms(context, existingAlbumChannels.filterKeys { it in browsableAlbumIds })
+        // Nothing to sync also counts as a success, and saves the request for the albums.
+        if (browsableAlbumIds.isEmpty()) return true
+        return syncAlbumPrograms(context, existingAlbumChannels.filterKeys { it in browsableAlbumIds })
     }
 
+    /** Returns false when the albums, or the photos of one or more of them, could not be loaded. */
     private suspend fun syncAlbumPrograms(context: Context, channelsByAlbumId: Map<String, Channel>): Boolean {
         val apiClient = ApiClient.getClient(ApiClientConfig.fromPrefs())
         val albums = apiClient.listAlbums().getOrElse {
             Timber.w("Could not load albums for home screen channels: $it")
             return false
         }
-        return channelsByAlbumId.map { (albumId, channel) ->
-            val album = albums.find { it.id == albumId }
+        var isEverythingSynced = true
+        channelsByAlbumId.forEach { (albumId, channel) ->
             // An album that is gone from the server has nothing to load, so it is not a failure.
-            album == null || syncAlbumChannel(context, apiClient, album, channel)
-        }.all { it }
+            val album = albums.find { it.id == albumId } ?: return@forEach
+            // Keep going after a failure, so one album does not hold back the others.
+            if (!syncAlbumChannel(context, apiClient, album, channel)) isEverythingSynced = false
+        }
+        return isEverythingSynced
     }
 
     private suspend fun syncAlbumChannel(

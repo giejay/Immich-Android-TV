@@ -254,15 +254,15 @@ class ApiClient(private val config: ApiClientConfig) {
         val daysBefore = (safePeriodDays / 2).toLong()
         val daysAfter = safePeriodDays - daysBefore
         val semaphore = Semaphore(MAX_CONCURRENT_SIMILAR_REQUESTS)
-        val map: List<Either<String, AssetResponse>> = coroutineScope {
+        val resultPerYear: List<Either<String, AssetResponse>> = coroutineScope {
             (0 until yearsBack).map { yearOffset ->
                 async {
                     semaphore.withPermit {
                         listAssets(
-                            page,
-                            pageCount,
-                            true,
-                            "desc",
+                            page = page,
+                            pageCount = pageCount,
+                            random = true,
+                            order = "desc",
                             fromDate = todayStart.minusDays(daysBefore).minusYears(yearOffset.toLong()),
                             endDate = todayStart.plusDays(daysAfter).minusYears(yearOffset.toLong()),
                             contentType = contentType,
@@ -272,10 +272,11 @@ class ApiClient(private val config: ApiClientConfig) {
                 }
             }.awaitAll()
         }
-        return if (map.all { it.isLeft() }) {
-            map.first()
+        // A year that failed is left out; only when every year failed is that an error.
+        return if (resultPerYear.all { it.isLeft() }) {
+            resultPerYear.first()
         } else {
-            val responses = map.mapNotNull { it.getOrNull() }
+            val responses = resultPerYear.mapNotNull { it.getOrNull() }
             Either.Right(
                 AssetResponse(
                     responses.flatMap { it.assets }.shuffled(),
@@ -416,37 +417,6 @@ class ApiClient(private val config: ApiClientConfig) {
                 order = order,
                 personId = personId.toString(),
                 isFavorite = favoritesOnly.takeIf { it },
-            )
-        }.map { it.toTimelineAssets() }
-
-    /**
-     * Months an album has items in. Album requests leave out `visibility`, so archived items count
-     * too, like they do in [listAssets] and [Album.assetCount].
-     */
-    suspend fun getAlbumTimelineBuckets(
-        albumId: String,
-        favoritesOnly: Boolean,
-    ): Either<String, List<TimeBucketSummary>> =
-        executeAPICall(200) {
-            service.getTimeBuckets(
-                visibility = null,
-                albumId = albumId,
-                isFavorite = resolveIsFavorite(favoritesOnly),
-            )
-        }
-
-    /** Items of one [getAlbumTimelineBuckets] month; thin rows, see [TimelineAsset]. */
-    suspend fun getAlbumTimelineBucket(
-        albumId: String,
-        timeBucket: String,
-        favoritesOnly: Boolean,
-    ): Either<String, List<TimelineAsset>> =
-        executeAPICall(200) {
-            service.getTimeBucket(
-                timeBucket = timeBucket,
-                visibility = null,
-                albumId = albumId,
-                isFavorite = resolveIsFavorite(favoritesOnly),
             )
         }.map { it.toTimelineAssets() }
 

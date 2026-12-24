@@ -10,8 +10,6 @@ import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.AlbumOwner
 import nl.giejay.android.tv.immich.api.model.Asset
-import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
-import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
 import nl.giejay.android.tv.immich.shared.prefs.ALBUMS_SORTING
 import nl.giejay.android.tv.immich.shared.prefs.AlbumsOrder
@@ -57,15 +55,6 @@ class AlbumsViewModelTest {
             contentType: ContentType,
             favoritesOnly: Boolean,
         ): Either<String, List<Asset>> = Either.Right(emptyList())
-        override suspend fun loadAlbumMonths(
-            albumId: String,
-            favoritesOnly: Boolean,
-        ): Either<String, List<TimeBucketSummary>> = Either.Right(emptyList())
-        override suspend fun loadAlbumMonth(
-            albumId: String,
-            month: String,
-            favoritesOnly: Boolean,
-        ): Either<String, List<TimelineAsset>> = Either.Right(emptyList())
     }
 
     private fun sampleAlbums(): List<Album> = listOf(

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +44,6 @@ class AlbumDetailsViewModel @Inject constructor(
     private var activeSettings: AlbumQuerySettings? = null
     private var randomLoader: RandomAlbumAssetLoader? = null
     private var loadJob: Job? = null
-    private var countJob: Job? = null
 
     private val querySettingsFlow = paramsFlow.filterNotNull().flatMapLatest { params ->
         combine(
@@ -136,7 +134,6 @@ class AlbumDetailsViewModel @Inject constructor(
             ifRight = { (incoming, hasMore) ->
                 currentPage += 1
                 val added = appendAssets(incoming, hasMore)
-                refreshCounts(params, settings)
                 added to (added.isNotEmpty() && hasMore)
             },
         )
@@ -152,7 +149,6 @@ class AlbumDetailsViewModel @Inject constructor(
 
     private fun loadFromStart(params: AlbumParams, settings: AlbumQuerySettings) {
         loadJob?.cancel()
-        countJob?.cancel()
         activeSettings = settings
         currentPage = 1
         randomLoader = null
@@ -162,14 +158,14 @@ class AlbumDetailsViewModel @Inject constructor(
             isLoading = true,
             isLoadingMore = false,
             errorMessage = null,
-            months = null,
         )
         loadJob = viewModelScope.launch {
-            val heroId = loadState.value.heroAssetId
-                ?: repository.loadAlbum(params.albumId).getOrNull()?.albumThumbnailAssetId
+            val album = loadState.value.album ?: repository.loadAlbum(params.albumId).getOrNull()
+            val heroId = loadState.value.heroAssetId ?: album?.albumThumbnailAssetId
             fetchPage(params, settings, page = 1).fold(
                 ifLeft = { error ->
                     loadState.value = loadState.value.copy(
+                        album = album,
                         heroAssetId = heroId,
                         isLoading = false,
                         errorMessage = error,
@@ -177,6 +173,7 @@ class AlbumDetailsViewModel @Inject constructor(
                 },
                 ifRight = { (assets, hasMore) ->
                     loadState.value = AlbumAssetsLoadState(
+                        album = album,
                         assets = assets.distinctBy { it.id },
                         heroAssetId = heroId ?: assets.firstOrNull()?.id,
                         hasMore = hasMore,
@@ -184,7 +181,6 @@ class AlbumDetailsViewModel @Inject constructor(
                         isLoadingMore = false,
                         errorMessage = null,
                     )
-                    refreshCounts(params, settings)
                 },
             )
         }
@@ -205,7 +201,6 @@ class AlbumDetailsViewModel @Inject constructor(
                 ifRight = { (incoming, hasMore) ->
                     currentPage += 1
                     appendAssets(incoming, hasMore)
-                    refreshCounts(params, settings)
                 },
             )
         }
@@ -214,31 +209,10 @@ class AlbumDetailsViewModel @Inject constructor(
     private fun appendAssets(incoming: List<Asset>, hasMore: Boolean): List<Asset> {
         val existingIds = loadState.value.assets.mapTo(HashSet()) { it.id }
         val uniqueNew = incoming.filter { existingIds.add(it.id) }
-        // The slideshow appends from a background thread while refreshCounts may be storing months.
         loadState.update {
             it.copy(assets = it.assets + uniqueNew, hasMore = hasMore, isLoadingMore = false)
         }
         return uniqueNew
-    }
-
-    /** While pages are missing, asks the server how many items the album and its last loaded day have. */
-    private fun refreshCounts(params: AlbumParams, settings: AlbumQuerySettings) {
-        countJob?.cancel()
-        val state = loadState.value
-        if (!state.hasMore) return
-        // Random order has no days, so there is no last day to complete.
-        val lastAsset = state.assets.lastOrNull().takeIf { settings.sortOrder != PhotosOrder.RANDOM }
-        countJob = viewModelScope.launch {
-            val months = repository.extendAlbumMonths(
-                known = state.months,
-                albumId = params.albumId,
-                favoritesOnly = settings.favoritesOnly,
-                lastLoadedDay = lastAsset?.let { AlbumDayGrouper.dayOf(it) },
-            )
-            // API calls turn a cancellation into an error result, so a replaced request gets this far.
-            ensureActive()
-            loadState.update { it.copy(months = months) }
-        }
     }
 
     private suspend fun fetchPage(

@@ -81,7 +81,14 @@ private fun List<Asset>.mergeUnorderedPortraits(
     return slides
 }
 
-/** The portrait to show next to this one: preferably of the same person, otherwise the next one. */
+/**
+ * The portrait to show next to this one, in order of preference:
+ * 1. the same person in the same city, with as many people in the photo;
+ * 2. the same person;
+ * 3. simply the next portrait.
+ *
+ * When several photos fit 1 or 2, the one furthest away in time is taken.
+ */
 private fun Asset.findPortraitPartner(candidates: List<Asset>): Asset? {
     val portraits = candidates.filter { it.isPortraitImage() }
     val person = people?.firstOrNull()

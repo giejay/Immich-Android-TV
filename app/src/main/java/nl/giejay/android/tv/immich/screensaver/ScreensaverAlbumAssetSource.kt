@@ -60,7 +60,10 @@ class ScreensaverAlbumAssetSource(
         while (batch.size < targetBatchSize && hasRemainingAlbums()) {
             startRoundIfNeeded()
             val turn = waitingThisRound.take(minOf(parallelAlbums, targetBatchSize - batch.size))
-            if (isFirstBatch && batch.isNotEmpty() && turn.any { it.needsFetch }) break
+            // The screensaver waits for the first batch, so return what there is before a second wave
+            // of requests. Later batches load while photos are showing, so they can wait.
+            val needsAnotherWave = batch.isNotEmpty() && turn.any { it.needsFetch }
+            if (isFirstBatch && needsAnotherWave) break
             batch += takeOnePhotoEach(turn)
         }
 
