@@ -381,20 +381,6 @@ class ApiClientContractTest {
     }
 
     @Test
-    fun albumTimelineIncludesArchivedItemsAndSendsOnlyTheAlbumFilter() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("time_buckets.json")))
-        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("time_bucket_assets.json")))
-
-        assertThat(client.getAlbumTimelineBuckets("album-1", favoritesOnly = false).isRight()).isTrue()
-        assertThat(client.getAlbumTimelineBucket("album-1", "2026-10-01", favoritesOnly = true).isRight()).isTrue()
-
-        // Sending visibility=timeline would leave archived items out of the album's total.
-        assertThat(server.takeRequest().path).isEqualTo("/api/timeline/buckets?order=desc&albumId=album-1")
-        assertThat(server.takeRequest().path)
-            .isEqualTo("/api/timeline/bucket?timeBucket=2026-10-01&order=desc&isFavorite=true&albumId=album-1")
-    }
-
-    @Test
     fun listAssetsAndListAssetsFromAlbumOmitIsFavoriteWhenFalseAndSendTrueWhenEnabled() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("search_metadata.json")))

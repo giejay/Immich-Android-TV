@@ -2,7 +2,6 @@ package nl.giejay.android.tv.immich.album.details
 
 import arrow.core.Either
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -13,8 +12,6 @@ import nl.giejay.android.tv.immich.album.AlbumAssetPage
 import nl.giejay.android.tv.immich.album.AlbumRepository
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
-import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
-import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM
@@ -38,13 +35,10 @@ class AlbumDetailsViewModelTest {
         var album: Album,
         var pages: Map<Int, AlbumAssetPage>,
         var randomAssets: List<Asset> = emptyList(),
-        var months: Map<TimeBucketSummary, List<TimelineAsset>> = emptyMap(),
     ) : AlbumRepository {
         val loadedOrders = mutableListOf<PhotosOrder>()
         val loadedTypes = mutableListOf<ContentType>()
         val loadedFavorites = mutableListOf<Boolean>()
-        val monthRequests = mutableListOf<String>()
-        var monthsGate: CompletableDeferred<Unit>? = null
 
         override suspend fun loadAlbums(): Either<String, List<Album>> = Either.Right(listOf(album))
         override suspend fun loadAlbum(albumId: String): Either<String, Album> = Either.Right(album)
@@ -76,33 +70,14 @@ class AlbumDetailsViewModelTest {
             contentType: ContentType,
             favoritesOnly: Boolean,
         ): Either<String, List<Asset>> = Either.Right(randomAssets)
-
-        override suspend fun loadAlbumMonths(
-            albumId: String,
-            favoritesOnly: Boolean,
-        ): Either<String, List<TimeBucketSummary>> {
-            monthRequests += "all"
-            // Like ApiClient, which reports a cancelled call as a result instead of throwing.
-            runCatching { monthsGate?.await() }
-            return Either.Right(months.keys.toList())
-        }
-
-        override suspend fun loadAlbumMonth(
-            albumId: String,
-            month: String,
-            favoritesOnly: Boolean,
-        ): Either<String, List<TimelineAsset>> {
-            monthRequests += month
-            return Either.Right(months.entries.first { it.key.timeBucket == month }.value)
-        }
     }
 
-    private fun sampleAlbum(): Album = Album(
+    private fun sampleAlbum(assetCount: Int = 3): Album = Album(
         id = "alb-1",
         albumName = "Hiking 2023",
         albumThumbnailAssetId = "a1",
         updatedAt = Date(1000),
-        assetCount = 3,
+        assetCount = assetCount,
     )
 
     @Test
@@ -127,7 +102,7 @@ class AlbumDetailsViewModelTest {
 
         val initial = viewModel.uiState.value
         assertThat(initial.isLoading).isFalse()
-        assertThat(initial.itemCount).isEqualTo(AlbumItemCount.AtLeast(2))
+        assertThat(initial.itemCount).isEqualTo(AlbumItemCount.Items(3))
         assertThat(initial.hasMore).isTrue()
         assertThat(initial.isScreensaverAlbum).isFalse()
 
@@ -154,70 +129,42 @@ class AlbumDetailsViewModelTest {
     }
 
     @Test
-    fun countsTheWholeAlbumAndDayBeforeLaterPagesAreLoaded() = runTest {
+    fun showsTheAlbumTotalButLeavesTheLastDayOpenWhilePagesAreMissing() = runTest {
+        val firstPage = photosOn("2026-10-23", 1..20) + photosOn("2026-10-24", 1..30)
         val repo = FakeAlbumRepository(
-            album = sampleAlbum(),
-            pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..50), hasMore = true)),
-            months = mapOf(TimeBucketSummary("2026-10-01", 60) to timelineOn("2026-10-24", 1..60)),
-        )
-        val viewModel = openAlbum(repo)
-
-        val state = viewModel.uiState.value
-        assertThat(state.totalLoadedCount).isEqualTo(50)
-        assertThat(state.itemCount).isEqualTo(AlbumItemCount.PhotosAndVideos(photos = 60, videos = 0))
-        assertThat(state.dayGroups.single().itemCount).isEqualTo(60)
-    }
-
-    @Test
-    fun asksForAMonthOnlyOnceWhilePaging() = runTest {
-        val repo = FakeAlbumRepository(
-            album = sampleAlbum(),
+            album = sampleAlbum(assetCount = 60),
             pages = mapOf(
-                1 to AlbumAssetPage(photosOn("2026-10-24", 1..50), hasMore = true),
-                2 to AlbumAssetPage(photosOn("2026-10-24", 51..100), hasMore = true),
+                1 to AlbumAssetPage(firstPage, hasMore = true),
+                2 to AlbumAssetPage(photosOn("2026-10-24", 31..40), hasMore = false),
             ),
-            months = mapOf(TimeBucketSummary("2026-10-01", 120) to timelineOn("2026-10-24", 1..120)),
         )
         val viewModel = openAlbum(repo)
+
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.Items(60))
+        assertThat(viewModel.uiState.value.dayGroups.map { it.itemCount }).containsExactly(20, null).inOrder()
 
         viewModel.loadMoreAssetsForSlider()
 
-        assertThat(viewModel.uiState.value.totalLoadedCount).isEqualTo(100)
-        assertThat(viewModel.uiState.value.itemCount.total).isEqualTo(120)
-        assertThat(repo.monthRequests).containsExactly("all", "2026-10-01").inOrder()
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.PhotosAndVideos(photos = 60, videos = 0))
+        assertThat(viewModel.uiState.value.dayGroups.map { it.itemCount }).containsExactly(20, 40).inOrder()
     }
 
     @Test
-    fun asksForNoMonthsWhenTheAlbumFitsOnOnePage() = runTest {
+    fun ignoresTheAlbumTotalWhileAFilterIsOn() = runTest {
         val repo = FakeAlbumRepository(
-            album = sampleAlbum(),
-            pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..3), hasMore = false)),
-        )
-        val viewModel = openAlbum(repo)
-
-        assertThat(viewModel.uiState.value.itemCount.total).isEqualTo(3)
-        assertThat(repo.monthRequests).isEmpty()
-    }
-
-    @Test
-    fun ignoresCountsOfTheAlbumBeforeTheFavoritesFilterWasTurnedOn() = runTest {
-        val repo = FakeAlbumRepository(
-            album = sampleAlbum(),
+            album = sampleAlbum(assetCount = 200),
             pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..50), hasMore = true)),
-            months = mapOf(
-                TimeBucketSummary("2026-09-01", 40) to emptyList(),
-                TimeBucketSummary("2026-10-01", 80) to timelineOn("2026-10-24", 1..80),
-            ),
         )
-        repo.monthsGate = CompletableDeferred()
         val viewModel = openAlbum(repo)
 
-        repo.months = emptyMap()
-        repo.pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..2), hasMore = true))
-        repo.monthsGate = null
         viewModel.onAction(AlbumDetailsAction.ToggleFavoritesOnly)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(50))
 
-        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(2))
+        viewModel.onAction(AlbumDetailsAction.ToggleFavoritesOnly)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.Items(200))
+
+        viewModel.onAction(AlbumDetailsAction.CycleContentType)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(50))
     }
 
     private fun TestScope.openAlbum(repo: FakeAlbumRepository): AlbumDetailsViewModel {

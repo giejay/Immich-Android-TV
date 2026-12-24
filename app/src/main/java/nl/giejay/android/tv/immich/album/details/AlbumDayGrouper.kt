@@ -67,7 +67,7 @@ object AlbumDayGrouper {
     }
 
     /** The day [group] files [asset] under; null when it has no date. */
-    fun dayOf(asset: Asset, zoneId: ZoneId = ZoneId.systemDefault()): LocalDate? =
+    private fun dayOf(asset: Asset, zoneId: ZoneId): LocalDate? =
         asset.effectiveDate()?.toLocalDate(zoneId)
 
     fun formatDateRange(

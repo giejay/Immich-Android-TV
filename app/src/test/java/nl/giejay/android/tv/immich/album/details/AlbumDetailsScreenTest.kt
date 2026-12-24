@@ -142,7 +142,7 @@ class AlbumDetailsScreenTest {
     }
 
     @Test
-    fun showsWholeAlbumCountsWhileOnlyTheFirstPageIsLoaded() {
+    fun showsTheAlbumTotalWithoutASplit() {
         showWith(AlbumItemCount.Items(60), dayCount = 60)
 
         composeRule.onNodeWithText("60 items • 3 – 24 June 2023 • Colorado, USA").assertIsDisplayed()
