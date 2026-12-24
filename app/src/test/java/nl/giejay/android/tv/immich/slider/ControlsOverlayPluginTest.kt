@@ -164,18 +164,25 @@ class ControlsOverlayPluginTest {
     }
 
     @Test
+    fun nextVideoAndLoadingMoreItemsDoNotRestartTheAutoHideCount() {
+        val bar = root.findViewById<View>(R.id.slideshow_controls_bar)
+        val shadowLooper = Shadows.shadowOf(Looper.getMainLooper())
+        config.playback = config.playback.copy(autoHideControlsMs = 3_000L, autoHideControlsWhenPaused = true)
+        plugin.showControls()
+
+        shadowLooper.idleFor(1_000L, TimeUnit.MILLISECONDS)
+        controller.configureController(videoItem(), 1)
+        shadowLooper.idleFor(1_000L, TimeUnit.MILLISECONDS)
+        controller.cancelNextAssetTimer()
+        assertThat(bar.isShown).isTrue()
+
+        shadowLooper.idleFor(1_000L, TimeUnit.MILLISECONDS)
+        assertThat(bar.isShown).isFalse()
+    }
+
+    @Test
     fun videoControlsShowProgressRowAndStateChangesKeepPollingActive() {
-        val videoItem = SliderItemViewHolder(
-            SliderItem(
-                id = "video-1",
-                url = "https://example.com/1.mp4",
-                type = SliderItemType.VIDEO,
-                orientation = 0,
-                metaData = emptyMap(),
-                thumbnailUrl = null,
-                isPanorama = false,
-            ),
-        )
+        val videoItem = videoItem()
         controller.configureController(videoItem, 0)
         plugin.showControls()
 
@@ -236,17 +243,7 @@ class ControlsOverlayPluginTest {
 
     @Test
     fun screensaverModeOnVideoAllowsUpToSeekBarAndHideAtEdges() {
-        val videoItem = SliderItemViewHolder(
-            SliderItem(
-                id = "video-1",
-                url = "https://example.com/1.mp4",
-                type = SliderItemType.VIDEO,
-                orientation = 0,
-                metaData = emptyMap(),
-                thumbnailUrl = null,
-                isPanorama = false,
-            ),
-        )
+        val videoItem = videoItem()
         val (screensaverRoot, screensaverController) = setupWithCallbacks(
             ControlsOverlayCallbacks(
                 allowFavorite = true,
@@ -333,6 +330,18 @@ class ControlsOverlayPluginTest {
         testController.configureController(item, 0)
         return testRoot to testController
     }
+
+    private fun videoItem(): SliderItemViewHolder = SliderItemViewHolder(
+        SliderItem(
+            id = "video-1",
+            url = "https://example.com/1.mp4",
+            type = SliderItemType.VIDEO,
+            orientation = 0,
+            metaData = emptyMap(),
+            thumbnailUrl = null,
+            isPanorama = false,
+        ),
+    )
 
     private fun dispatchKey(targetController: MediaSliderController, keyCode: Int): Boolean =
         targetController.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode)) { false }

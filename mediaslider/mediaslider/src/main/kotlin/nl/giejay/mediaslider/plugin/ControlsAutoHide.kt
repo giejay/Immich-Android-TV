@@ -7,14 +7,29 @@ import nl.giejay.mediaslider.config.PlaybackConfig
 internal class ControlsAutoHide(private val handler: Handler, private val hide: () -> Unit) {
 
     private val hideRunnable = Runnable { hide() }
+    private var isCounting = false
 
-    /** Starts counting from zero, or stops when the controls should stay on screen. */
+    /** Counts from zero again, because the viewer did something. */
     fun restart(playback: PlaybackConfig, isPlaying: Boolean) {
         cancel()
-        if (isPlaying || playback.autoHideControlsWhenPaused) {
+        update(playback, isPlaying)
+    }
+
+    /**
+     * Starts or stops counting after a change in playback. A count that is already running goes on:
+     * otherwise every next video would start it again and the controls would never hide.
+     */
+    fun update(playback: PlaybackConfig, isPlaying: Boolean) {
+        if (!isPlaying && !playback.autoHideControlsWhenPaused) {
+            cancel()
+        } else if (!isCounting) {
+            isCounting = true
             handler.postDelayed(hideRunnable, playback.autoHideControlsMs)
         }
     }
 
-    fun cancel() = handler.removeCallbacks(hideRunnable)
+    fun cancel() {
+        isCounting = false
+        handler.removeCallbacks(hideRunnable)
+    }
 }
