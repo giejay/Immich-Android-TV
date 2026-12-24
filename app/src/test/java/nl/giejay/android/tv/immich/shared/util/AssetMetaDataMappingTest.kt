@@ -8,6 +8,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.Date
+import java.util.Locale
 
 class AssetMetaDataMappingTest {
 
@@ -74,5 +78,43 @@ class AssetMetaDataMappingTest {
         assertTrue(providers[MetaDataType.CITY] is StaticMetaDataProvider)
         assertTrue(providers[MetaDataType.COUNTRY] is AssetDetailMetaDataProvider)
         assertTrue(providers[MetaDataType.ALBUM_NAME] is AlbumMetaDataProvider)
+    }
+
+    @Test
+    fun showsDateAndTimeSeparatelyAndTogether() = withLocale(Locale.UK) {
+        val asset = Asset(id = "3", type = "IMAGE", exifInfo = AssetExifInfo(dateTimeOriginal = april7At1405))
+
+        assertEquals("Friday, 7th April 2006", AssetMetaDataMapping.valueOf(asset, MetaDataType.DATE))
+        assertEquals("14:05:09", AssetMetaDataMapping.valueOf(asset, MetaDataType.TIME))
+        assertEquals("Friday, 7th April 2006, 14:05", AssetMetaDataMapping.valueOf(asset, MetaDataType.DATE_TIME))
+    }
+
+    @Test
+    fun writesDateAndTimeInTheLanguageOfTheDevice() = withLocale(Locale.GERMANY) {
+        val asset = Asset(id = "4", type = "IMAGE", exifInfo = AssetExifInfo(dateTimeOriginal = april7At1405))
+
+        assertEquals("Freitag, 7. April 2006, 14:05", AssetMetaDataMapping.valueOf(asset, MetaDataType.DATE_TIME))
+    }
+
+    @Test
+    fun fallsBackToTheFileDateForDateAndTime() = withLocale(Locale.UK) {
+        val asset = Asset(id = "5", type = "IMAGE", fileCreatedAt = april7At1405)
+
+        assertEquals("Friday, 7th April 2006, 14:05", AssetMetaDataMapping.valueOf(asset, MetaDataType.DATE_TIME))
+        assertNull(AssetMetaDataMapping.valueOf(Asset(id = "6", type = "IMAGE"), MetaDataType.DATE_TIME))
+    }
+
+    /** In the zone the app formats in, so the test does not depend on where it runs. */
+    private val april7At1405: Date =
+        Date.from(LocalDateTime.of(2006, 4, 7, 14, 5, 9).atZone(ZoneId.systemDefault()).toInstant())
+
+    private fun withLocale(locale: Locale, block: () -> Unit) {
+        val previous = Locale.getDefault()
+        Locale.setDefault(locale)
+        try {
+            block()
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }

@@ -6,7 +6,8 @@
     <string name="clock">Uhr</string>
     <string name="country">Land</string>
     <string name="date">Datum</string>
-    <string name="time">Uhrzeit</string>
+    <string name="date_time_taken">Aufnahmedatum und -zeit</string>
+    <string name="time_taken">Aufnahmezeit</string>
     <string name="current_date">Heutiges Datum</string>
     <string name="description">Beschreibung</string>
     <string name="filename">Dateiname</string>
