@@ -146,6 +146,8 @@
     <string name="show_description_slideshow_desc">Muestra la descripción del elemento en la presentación</string>
     <string name="show_progress_bar_slideshow">Mostrar barra de progreso</string>
     <string name="show_progress_bar_slideshow_desc">Muestra una barra de progreso inferior durante la presentación</string>
+    <string name="overlay_on_request">Ocultar la información de la foto hasta pulsar OK</string>
+    <string name="overlay_on_request_desc">Las fotos se abren sin la información superpuesta. OK la muestra junto con los controles; Atrás cierra primero los controles y después la información.</string>
     <string name="show_media_count_slideshow">Mostrar contador de elementos</string>
     <string name="show_media_count_slideshow_desc">Muestra el número total de elementos y el elemento seleccionado</string>
     <string name="show_date_slideshow">Mostrar fecha</string>

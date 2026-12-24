@@ -114,6 +114,7 @@ MediaSliderConfiguration(
 
 - `MetadataViewPlugin`: Renders asset metadata (description, date, etc.).
 - `DateOverlayViewPlugin`: Optional top-of-screen DATE overlay with a dark scrim (`MediaSliderConfiguration.showDateTopLeft`). Bottom DATE metadata is unchanged.
+- `OnRequestOverlayPlugin`: Opt-in wrapper around `OverlayViewPlugin` that keeps the photo overlay hidden until the media controls open; Back hides it again once the controls are closed.
 - `MediaRemoteControlsKeyEventPlugin`: Remote FF/RW tap-vs-hold seek, photo play/pause slideshow, opt-in D-pad seek, Back exits slideshow without pausing.
 - `FavoriteButtonControllerPlugin`: Adds a toggle for favoriting assets.
 - `ExternalPlayerButtonControllerPlugin`: Adds a button to open videos in an external player.

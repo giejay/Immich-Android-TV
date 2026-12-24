@@ -182,6 +182,8 @@
     <string name="pan_effect_percent_desc">Adjust strength of panning effect.</string>
     <string name="show_progress_bar_slideshow">Show progress bar</string>
     <string name="show_progress_bar_slideshow_desc">Show a slim progress bar at the bottom during slideshow playback</string>
+    <string name="overlay_on_request">Hide photo overlay until OK is pressed</string>
+    <string name="overlay_on_request_desc">Photos open without the overlay. OK shows it with the media controls; Back closes the controls first, then the overlay.</string>
 
     <!-- Other preferences -->
     <string name="photos_in_albums">Photos in albums</string>
