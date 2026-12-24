@@ -154,6 +154,8 @@
     <string name="photo_transformation_desc">Wie das Foto auf den Bildschirm angepasst wird</string>
     <string name="force_original_video">Immer Originalvideo</string>
     <string name="force_original_video_desc">Originalvideo abspielen, auch wenn eine umgewandelte Fassung da ist</string>
+    <string name="correct_vertical_video_colors">Farben von Hochformatvideos korrigieren</string>
+    <string name="correct_vertical_video_colors_desc">Einschalten, wenn Videos im Hochformat falsche Farben haben, zum Beispiel einen orangefarbenen Himmel. Sonst ausgeschaltet lassen.</string>
     <string name="dpad_seek_in_video">Pfeiltasten spulen im Video</string>
     <string name="dpad_seek_in_video_desc">Links/Rechts springt im Video etwa 10 Sekunden, statt zum nächsten Bild zu wechseln. Vor- und Rückspultasten spulen immer. Standardmäßig aus.</string>
     <string name="load_edited_photo">Bearbeitete Fotos laden</string>

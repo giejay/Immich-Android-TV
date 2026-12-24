@@ -133,6 +133,12 @@ data object SLIDER_FORCE_ORIGINAL_VIDEO : BooleanPref(
     summaryRes = R.string.force_original_video_desc,
 )
 
+data object SLIDER_CORRECT_VERTICAL_VIDEO_COLORS : BooleanPref(
+    defaultValue = false,
+    titleRes = R.string.correct_vertical_video_colors,
+    summaryRes = R.string.correct_vertical_video_colors_desc,
+)
+
 data object SLIDER_DPAD_SEEK_IN_VIDEO : BooleanPref(
     defaultValue = false,
     titleRes = R.string.dpad_seek_in_video,

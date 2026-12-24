@@ -167,6 +167,8 @@
     <string name="photo_transformation_desc">Transformación de fotos</string>
     <string name="force_original_video">Forzar vídeo original</string>
     <string name="force_original_video_desc">Reproduce el vídeo original aunque haya una versión transcodificada</string>
+    <string name="correct_vertical_video_colors">Corregir los colores de los vídeos verticales</string>
+    <string name="correct_vertical_video_colors_desc">Actívalo si los vídeos verticales tienen colores incorrectos, como un cielo naranja. Déjalo desactivado si se ven bien.</string>
     <string name="dpad_seek_in_video">Moverse por el vídeo con la cruceta</string>
     <string name="dpad_seek_in_video_desc">Izquierda/derecha avanza o retrocede unos 10 s en el vídeo en lugar de cambiar de elemento. Los botones de avance y retroceso rápido del mando siempre se mueven por el vídeo. Desactivado de forma predeterminada.</string>
     <string name="load_edited_photo">Cargar fotos editadas</string>

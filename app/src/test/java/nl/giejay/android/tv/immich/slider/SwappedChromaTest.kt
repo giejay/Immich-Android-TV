@@ -13,11 +13,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowBuild
 import org.robolectric.util.ReflectionHelpers
 import kotlin.math.abs
 
-private const val AFFECTED_MODEL = "AFTKA"
 private const val MAX_ROUNDING_DIFFERENCE = 2
 
 @RunWith(RobolectricTestRunner::class)
@@ -25,8 +23,7 @@ private const val MAX_ROUNDING_DIFFERENCE = 2
 class SwappedChromaTest {
 
     @Test
-    fun restoresTheColoursOnAnAffectedModel() {
-        ShadowBuild.setModel(AFFECTED_MODEL)
+    fun restoresTheColoursThatSwappedChromaPlanesChange() {
         val paint = requireNotNull(textureViewPaint())
 
         // What a swap of the chroma planes makes of each colour, and the colour it started as.
@@ -34,13 +31,6 @@ class SwappedChromaTest {
         assertDraws(paint, shown = Color.rgb(82, 163, 221), expected = Color.rgb(210, 140, 70))
         assertDraws(paint, shown = Color.rgb(40, 40, 40), expected = Color.rgb(40, 40, 40))
         assertDraws(paint, shown = Color.WHITE, expected = Color.WHITE)
-    }
-
-    @Test
-    fun leavesTheColoursAloneOnOtherModels() {
-        ShadowBuild.setModel("BRAVIA 4K VH2")
-
-        assertThat(textureViewPaint()?.colorFilter).isNull()
     }
 
     private fun textureViewPaint(): Paint? {

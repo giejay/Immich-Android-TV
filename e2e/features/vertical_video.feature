@@ -16,3 +16,16 @@ Feature: Vertical video playback
     When I open the slideshow from album "Vertical Original"
     Then the vertical video plays upright with blue above orange
     And the video is drawn on a TextureView
+
+  # The emulator shows the right colours, so turning the correction on has to swap them.
+  Scenario: The colour correction for vertical videos can be turned on in the settings
+    Given the Immich server has an album "Vertical Corrected" with a vertical video it serves unchanged
+    And the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I toggle "settings_category_VIEW"
+    And I toggle "pref_row_view_slideshow"
+    And I toggle "pref_row_view_slideshow_display"
+    And I toggle "pref_row_slider_correct_vertical_video_colors"
+    And I press the "back" key 3 times
+    And I open the slideshow from album "Vertical Corrected"
+    Then the vertical video plays upright with orange above blue

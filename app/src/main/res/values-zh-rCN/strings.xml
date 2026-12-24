@@ -165,6 +165,8 @@
     <string name="photo_transformation_desc">照片变换方式</string>
     <string name="force_original_video">强制播放原始视频</string>
     <string name="force_original_video_desc">即使有转码版本，也播放原始视频</string>
+    <string name="correct_vertical_video_colors">校正竖屏视频的颜色</string>
+    <string name="correct_vertical_video_colors_desc">如果竖屏视频颜色不正常（例如天空呈橙色），请开启此选项。颜色正常时请保持关闭。</string>
     <string name="dpad_seek_in_video">方向键在视频中快进/快退</string>
     <string name="dpad_seek_in_video_desc">按左/右键时在视频中快进/快退约 10 秒，而不是切换媒体项。遥控器上的快进/快退键始终有效。默认关闭。</string>
     <string name="load_edited_photo">加载编辑过的照片</string>

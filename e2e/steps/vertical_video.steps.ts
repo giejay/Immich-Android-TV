@@ -25,18 +25,19 @@ Given(
   },
 )
 
-Then('the vertical video plays upright with blue above orange', async () => {
+Then(/^the vertical video plays upright with (blue above orange|orange above blue)$/, async (colours: string) => {
+  const [isTopColour, isBottomColour] = colours === 'blue above orange' ? [isBlue, isOrange] : [isOrange, isBlue]
   let seen = ''
   try {
     await eventually(
-      'blue above orange in the middle of the screen',
+      `${colours} in the middle of the screen`,
       async () => {
         const screen = captureScreenPixels()
         // Two points per half, left and right of the centre, so a sideways picture cannot pass.
         const top = [screen.at(0.45, 0.35), screen.at(0.55, 0.35)]
         const bottom = [screen.at(0.45, 0.65), screen.at(0.55, 0.65)]
         seen = JSON.stringify({ top, bottom })
-        return top.every(isBlue) && bottom.every(isOrange)
+        return top.every(isTopColour) && bottom.every(isBottomColour)
       },
       20_000,
     )

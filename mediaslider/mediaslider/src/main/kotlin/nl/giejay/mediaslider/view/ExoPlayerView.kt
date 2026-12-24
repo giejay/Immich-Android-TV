@@ -69,12 +69,12 @@ class ExoPlayerView(
             .setLoadControl(createLoadControl(config))
             .build()
         if (!config.playback.isVideoSoundEnable) player?.volume = 0f
-        initialVideoSurface(orientation, surfaceViewFailed)?.let(::showOn)
+        initialVideoSurface(orientation, surfaceViewFailed)?.let { showOn(it, config) }
 
         player?.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
                 // Also called without tracks when the player is reset; the next stream decides then.
-                if (!tracks.isEmpty) showOn(tracks.videoSurface(surfaceViewFailed))
+                if (!tracks.isEmpty) showOn(tracks.videoSurface(surfaceViewFailed), config)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -109,13 +109,15 @@ class ExoPlayerView(
         })
     }
 
-    private fun showOn(surface: VideoSurface) {
+    private fun showOn(surface: VideoSurface, config: MediaSliderConfiguration) {
         if (surface == videoSurface) return
         videoSurface = surface
         val previousView = playerView
         val newView = LayoutInflater.from(context)
             .inflate(surface.playerLayout, surfaceContainer, false) as PlayerView
-        (newView.videoSurfaceView as? TextureView)?.correctSwappedChroma()
+        if (config.playback.correctSwappedChroma) {
+            (newView.videoSurfaceView as? TextureView)?.correctSwappedChroma()
+        }
         surfaceContainer.addView(newView)
         player?.let { PlayerView.switchTargetView(it, previousView, newView) }
         surfaceContainer.removeView(previousView)

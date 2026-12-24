@@ -7,13 +7,19 @@ private const val DEFAULT_CUTOFF_PERCENT = 20
 private const val DEFAULT_EFFECT_PERCENT = 50
 private const val DEFAULT_CONTROLS_AUTO_HIDE_MS = 5_000L
 
-/** Playback timing, audio, and controller behavior for a slider session. */
+/**
+ * Playback timing, audio, and controller behavior for a slider session.
+ *
+ * @property correctSwappedChroma whether to correct the colours of videos that the GPU draws, for
+ * devices that show those wrong
+ */
 data class PlaybackConfig(
     val startPosition: Int = 0,
     val interval: Int = DEFAULT_SLIDER_INTERVAL_SECONDS,
     val isVideoSoundEnable: Boolean = true,
     val useLargeVideoBuffer: Boolean = false,
     val dpadSeeksInVideo: Boolean = false,
+    val correctSwappedChroma: Boolean = false,
     val hideMediaCount: Boolean = false,
     val autoHideControlsMs: Long = DEFAULT_CONTROLS_AUTO_HIDE_MS,
 )
