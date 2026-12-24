@@ -8,6 +8,7 @@ import nl.giejay.android.tv.immich.security.ApiKeyCipher
 import nl.giejay.android.tv.immich.slider.FavoriteService
 import nl.giejay.mediaslider.overlay.OverlayLayout
 import nl.giejay.mediaslider.plugin.MediaRemoteControlsKeyEventPlugin
+import nl.giejay.mediaslider.plugin.OnRequestOverlayPlugin
 import nl.giejay.mediaslider.plugin.OverlayViewPlugin
 import nl.giejay.mediaslider.plugin.SliderControllerPlugin
 import nl.giejay.mediaslider.plugin.SliderKeyEventPlugin
@@ -123,16 +124,22 @@ object PreferenceManager {
     /**
      * Builds a fresh set of base Immich slider plugins for one slider session.
      * [OverlayViewPlugin] is shared across view + controller lists; [MediaRemoteControlsKeyEventPlugin]
-     * handles remote/D-pad seek and playback keys.
+     * handles remote/D-pad seek and playback keys. [overlayOnRequest] keeps the overlay hidden until
+     * the media controls are opened.
      */
     @Suppress("UnusedParameter")
-    fun createEnabledSliderPlugins(scope: CoroutineScope, favoriteService: FavoriteService): EnabledSliderPlugins {
+    fun createEnabledSliderPlugins(
+        scope: CoroutineScope,
+        favoriteService: FavoriteService,
+        overlayOnRequest: Boolean = false,
+    ): EnabledSliderPlugins {
         val overlayPlugin = OverlayViewPlugin()
+        val onRequestPlugin = if (overlayOnRequest) OnRequestOverlayPlugin(overlayPlugin) else null
         val remoteControlsPlugin = MediaRemoteControlsKeyEventPlugin()
         return EnabledSliderPlugins(
-            controllerPlugins = listOf(overlayPlugin),
-            viewPlugins = listOf(overlayPlugin),
-            keyEventPlugins = listOf(remoteControlsPlugin),
+            controllerPlugins = listOf(onRequestPlugin ?: overlayPlugin),
+            viewPlugins = listOf(onRequestPlugin ?: overlayPlugin),
+            keyEventPlugins = listOfNotNull(onRequestPlugin, remoteControlsPlugin),
         )
     }
 }

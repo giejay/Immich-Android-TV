@@ -31,6 +31,7 @@ import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_INTERVAL
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_OVERLAY_ON_REQUEST
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_SHOW_PROGRESS_BAR
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
@@ -135,7 +136,11 @@ class ImmichMediaSlider : MediaSliderFragment() {
         config: MediaSliderConfiguration,
         bundle: ImmichMediaSliderArgs,
     ) {
-        val enabledPlugins = PreferenceManager.createEnabledSliderPlugins(lifecycleScope, favoriteService)
+        val enabledPlugins = PreferenceManager.createEnabledSliderPlugins(
+            scope = lifecycleScope,
+            favoriteService = favoriteService,
+            overlayOnRequest = appPreferences.get(SLIDER_OVERLAY_ON_REQUEST),
+        )
         val controlsPlugin = ControlsOverlayPlugin(
             ControlsOverlayCallbacks(
                 allowFavorite = bundle.allowFavorite,

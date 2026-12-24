@@ -144,6 +144,8 @@
     <string name="show_description_slideshow_desc">在幻灯片中显示媒体项的描述</string>
     <string name="show_progress_bar_slideshow">显示进度条</string>
     <string name="show_progress_bar_slideshow_desc">在幻灯片播放时底部显示进度条</string>
+    <string name="overlay_on_request">按下 OK 键前隐藏照片叠加信息</string>
+    <string name="overlay_on_request_desc">打开照片时不显示叠加信息。按 OK 键会同时显示叠加信息和播放控件；按返回键先关闭控件，再隐藏叠加信息。</string>
     <string name="show_media_count_slideshow">显示媒体数量</string>
     <string name="show_media_count_slideshow_desc">显示项目总数和当前选中的项目</string>
     <string name="show_date_slideshow">显示日期</string>

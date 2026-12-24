@@ -38,6 +38,12 @@ data object SLIDER_SHOW_PROGRESS_BAR : BooleanPref(
     summaryRes = R.string.show_progress_bar_slideshow_desc,
 )
 
+data object SLIDER_OVERLAY_ON_REQUEST : BooleanPref(
+    defaultValue = false,
+    titleRes = R.string.overlay_on_request,
+    summaryRes = R.string.overlay_on_request_desc,
+)
+
 data object SLIDER_SHOW_MEDIA_COUNT : BooleanPref(
     defaultValue = true,
     titleRes = R.string.show_media_count_slideshow,
