@@ -23,7 +23,9 @@ import nl.giejay.mediaslider.model.SliderItem
 import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.view.ExoPlayerListener
+import nl.giejay.mediaslider.view.ExoPlayerView
 import nl.giejay.mediaslider.view.TouchImageView
+import nl.giejay.mediaslider.view.VideoSurface
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -98,17 +100,7 @@ class ScreenSlidePagerAdapterTest {
                 isPanorama = false,
             ),
         )
-        val adapter = ScreenSlidePagerAdapter(
-            context = activity,
-            items = listOf(item),
-            config = MediaSliderConfiguration(image = ImageConfig(isOnlyUseThumbnails = false)),
-            currentIndex = { 0 },
-            exoPlayerListener = object : ExoPlayerListener {
-                override fun onPlaybackStateChanged(playbackState: Int) = Unit
-                override fun onIsPlayingChanged(isPlaying: Boolean) = Unit
-                override fun onPlayerError(error: PlaybackException) = Unit
-            },
-        )
+        val adapter = adapterFor(activity, item)
 
         val view = adapter.instantiateItem(container, 0) as View
         Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -126,4 +118,49 @@ class ScreenSlidePagerAdapterTest {
         assertThat(imageView.drawable).isNotNull()
         assertThat(progressBar.visibility).isEqualTo(View.GONE)
     }
+
+    @Test
+    fun uprightVideoHasItsPlayerViewBeforePlaybackStarts() {
+        val upright = videoPage(orientation = 1)
+
+        assertThat(upright.videoSurface).isEqualTo(VideoSurface.SURFACE_VIEW)
+        assertThat(upright.findViewById<FrameLayout>(R.id.video_surface_container).childCount).isEqualTo(1)
+        upright.releasePlayer()
+    }
+
+    @Test
+    fun verticalVideoGetsNoPlayerViewUntilItsStreamIsRead() {
+        val vertical = videoPage(orientation = 6)
+
+        assertThat(vertical.videoSurface).isNull()
+        assertThat(vertical.findViewById<FrameLayout>(R.id.video_surface_container).childCount).isEqualTo(0)
+        vertical.releasePlayer()
+    }
+
+    private fun videoPage(orientation: Int): ExoPlayerView {
+        val activity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
+        val video = SliderItem(
+            id = "video-1",
+            url = server.url("/video").toString(),
+            type = SliderItemType.VIDEO,
+            orientation = orientation,
+            metaData = emptyMap(),
+            thumbnailUrl = null,
+            isPanorama = false,
+        )
+        return adapterFor(activity, SliderItemViewHolder(video))
+            .instantiateItem(FrameLayout(activity), 0) as ExoPlayerView
+    }
+
+    private fun adapterFor(context: Context, item: SliderItemViewHolder) = ScreenSlidePagerAdapter(
+        context = context,
+        items = listOf(item),
+        config = MediaSliderConfiguration(image = ImageConfig(isOnlyUseThumbnails = false)),
+        currentIndex = { 0 },
+        exoPlayerListener = object : ExoPlayerListener {
+            override fun onPlaybackStateChanged(playbackState: Int) = Unit
+            override fun onIsPlayingChanged(isPlaying: Boolean) = Unit
+            override fun onPlayerError(error: PlaybackException) = Unit
+        },
+    )
 }

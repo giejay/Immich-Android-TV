@@ -11,6 +11,7 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ANIMATE_ASSET_SLIDE
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_INTERVAL
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PLAY_SOUND
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_ANIMATION_SPEED
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_CORRECT_VERTICAL_VIDEO_COLORS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_DPAD_SEEK_IN_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_GLIDE_TRANSFORMATION
@@ -54,6 +55,7 @@ fun buildViewerSliderConfig(
             isVideoSoundEnable = true,
             useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
             dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
+            correctSwappedChroma = PreferenceManager.get(SLIDER_CORRECT_VERTICAL_VIDEO_COLORS),
             hideMediaCount = hideMediaCount,
         ),
         image = sharedImageConfig(),
@@ -96,6 +98,7 @@ fun buildScreensaverSliderConfig(
             isVideoSoundEnable = PreferenceManager.get(SCREENSAVER_PLAY_SOUND),
             useLargeVideoBuffer = PreferenceManager.get(SLIDER_FORCE_ORIGINAL_VIDEO),
             dpadSeeksInVideo = PreferenceManager.get(SLIDER_DPAD_SEEK_IN_VIDEO),
+            correctSwappedChroma = PreferenceManager.get(SLIDER_CORRECT_VERTICAL_VIDEO_COLORS),
         ),
         image = sharedImageConfig(),
         effects = sharedEffectsConfig(gradiantOverlay = true),

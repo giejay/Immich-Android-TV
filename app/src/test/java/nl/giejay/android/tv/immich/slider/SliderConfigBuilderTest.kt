@@ -1,9 +1,16 @@
 package nl.giejay.android.tv.immich.slider
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
+import nl.giejay.android.tv.immich.shared.prefs.SLIDER_CORRECT_VERTICAL_VIDEO_COLORS
 import nl.giejay.mediaslider.config.SliderTransition
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class SliderConfigBuilderTest {
 
     @Test
@@ -28,5 +35,15 @@ class SliderConfigBuilderTest {
 
         assertThat(transition).isEqualTo(SliderTransition.FADE)
         assertThat(zoomPercent).isEqualTo(0)
+    }
+
+    @Test
+    fun correctsVideoColoursOnlyWhenTheViewerAsksForIt() {
+        PreferenceManager.init(ApplicationProvider.getApplicationContext<Context>())
+        assertThat(buildViewerSliderConfig(items = emptyList()).playback.correctSwappedChroma).isFalse()
+
+        PreferenceManager.save(SLIDER_CORRECT_VERTICAL_VIDEO_COLORS, true)
+
+        assertThat(buildViewerSliderConfig(items = emptyList()).playback.correctSwappedChroma).isTrue()
     }
 }

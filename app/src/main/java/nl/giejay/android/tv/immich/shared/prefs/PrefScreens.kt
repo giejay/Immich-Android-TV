@@ -12,6 +12,7 @@ data object ViewSlideshowDisplayPrefScreen : PrefScreen(
                 SLIDER_SHOW_PROGRESS_BAR,
                 SLIDER_ONLY_USE_THUMBNAILS,
                 SLIDER_FORCE_ORIGINAL_VIDEO,
+                SLIDER_CORRECT_VERTICAL_VIDEO_COLORS,
                 SLIDER_DPAD_SEEK_IN_VIDEO,
                 SLIDER_LOAD_EDITED_PHOTO,
                 SLIDER_MERGE_PORTRAIT_PHOTOS,

@@ -168,6 +168,8 @@
     <string name="photo_transformation_desc">Transformation de la photo</string>
     <string name="force_original_video">Forcer la vidéo originale</string>
     <string name="force_original_video_desc">Lire la vidéo originale, même lorsqu’un transcodage est disponible</string>
+    <string name="correct_vertical_video_colors">Corriger les couleurs des vidéos verticales</string>
+    <string name="correct_vertical_video_colors_desc">À activer si les vidéos verticales ont de mauvaises couleurs, par exemple un ciel orange. À laisser désactivé si elles s’affichent correctement.</string>
     <string name="dpad_seek_in_video">D-pad : déplacement dans la vidéo</string>
     <string name="dpad_seek_in_video_desc">Gauche/Droite avancent d’environ 10 s dans la vidéo au lieu de changer de média. Avance/retour rapide sur la télécommande déplacent toujours. Désactivé par défaut.</string>
     <string name="load_edited_photo">Charger les photos retouchées</string>

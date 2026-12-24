@@ -169,6 +169,8 @@
     <string name="photo_transformation_desc">Преобразование фото</string>
     <string name="force_original_video">Принудительно оригинальное видео</string>
     <string name="force_original_video_desc">Воспроизводить оригинальное видео, даже если доступна транскодированная версия</string>
+    <string name="correct_vertical_video_colors">Исправлять цвета вертикальных видео</string>
+    <string name="correct_vertical_video_colors_desc">Включите, если у вертикальных видео неправильные цвета, например оранжевое небо. Если цвета правильные, оставьте выключенным.</string>
     <string name="dpad_seek_in_video">D-pad перематывает видео</string>
     <string name="dpad_seek_in_video_desc">Влево/Вправо перематывают видео примерно на 10 с вместо смены медиа. Кнопки перемотки на пульте всегда перематывают. По умолчанию выключено.</string>
     <string name="load_edited_photo">Загружать отредактированные фото</string>
