@@ -12,11 +12,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.album.AlbumRepository
 import nl.giejay.android.tv.immich.album.RandomAlbumAssetLoader
 import nl.giejay.android.tv.immich.api.model.Asset
-import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM
@@ -29,29 +29,6 @@ import javax.inject.Inject
 
 private const val STOP_TIMEOUT_MS = 5000L
 private const val PAGE_SIZE = 50
-private const val THUMBNAIL_FORMAT = "thumbnail"
-private const val HERO_FORMAT = "preview"
-private const val VIDEO_TYPE = "VIDEO"
-
-private data class AlbumParams(
-    val albumId: String,
-    val albumName: String,
-)
-
-private data class AlbumQuerySettings(
-    val sortOrder: PhotosOrder,
-    val contentType: ContentType,
-    val favoritesOnly: Boolean,
-)
-
-private data class AlbumAssetsLoadState(
-    val assets: List<Asset> = emptyList(),
-    val heroAssetId: String? = null,
-    val hasMore: Boolean = false,
-    val isLoading: Boolean = true,
-    val isLoadingMore: Boolean = false,
-    val errorMessage: String? = null,
-)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -183,11 +160,12 @@ class AlbumDetailsViewModel @Inject constructor(
             errorMessage = null,
         )
         loadJob = viewModelScope.launch {
-            val heroId = loadState.value.heroAssetId
-                ?: repository.loadAlbum(params.albumId).getOrNull()?.albumThumbnailAssetId
+            val album = loadState.value.album ?: repository.loadAlbum(params.albumId).getOrNull()
+            val heroId = loadState.value.heroAssetId ?: album?.albumThumbnailAssetId
             fetchPage(params, settings, page = 1).fold(
                 ifLeft = { error ->
                     loadState.value = loadState.value.copy(
+                        album = album,
                         heroAssetId = heroId,
                         isLoading = false,
                         errorMessage = error,
@@ -195,6 +173,7 @@ class AlbumDetailsViewModel @Inject constructor(
                 },
                 ifRight = { (assets, hasMore) ->
                     loadState.value = AlbumAssetsLoadState(
+                        album = album,
                         assets = assets.distinctBy { it.id },
                         heroAssetId = heroId ?: assets.firstOrNull()?.id,
                         hasMore = hasMore,
@@ -230,11 +209,9 @@ class AlbumDetailsViewModel @Inject constructor(
     private fun appendAssets(incoming: List<Asset>, hasMore: Boolean): List<Asset> {
         val existingIds = loadState.value.assets.mapTo(HashSet()) { it.id }
         val uniqueNew = incoming.filter { existingIds.add(it.id) }
-        loadState.value = loadState.value.copy(
-            assets = loadState.value.assets + uniqueNew,
-            hasMore = hasMore,
-            isLoadingMore = false,
-        )
+        loadState.update {
+            it.copy(assets = it.assets + uniqueNew, hasMore = hasMore, isLoadingMore = false)
+        }
         return uniqueNew
     }
 
@@ -269,42 +246,4 @@ class AlbumDetailsViewModel @Inject constructor(
             favoritesOnly = settings.favoritesOnly,
         ).map { result -> result.assets to result.hasMore }
     }
-}
-
-private fun buildDetailsUiState(
-    params: AlbumParams,
-    settings: AlbumQuerySettings,
-    state: AlbumAssetsLoadState,
-    isScreensaverAlbum: Boolean,
-    hostName: String,
-    loadEdited: Boolean,
-): AlbumDetailsUiState {
-    val videoCount = state.assets.count { it.type.equals(VIDEO_TYPE, ignoreCase = true) }
-    val photoCount = state.assets.size - videoCount
-    val dayGroups = AlbumDayGrouper.group(
-        assets = state.assets,
-        groupByDay = settings.sortOrder != PhotosOrder.RANDOM,
-        thumbnailUrlFor = { asset ->
-            ApiUtil.getThumbnailUrl(hostName, asset.id, THUMBNAIL_FORMAT, loadEdited)
-        },
-    )
-    return AlbumDetailsUiState(
-        albumId = params.albumId,
-        albumName = params.albumName,
-        heroThumbnailUrl = ApiUtil.getThumbnailUrl(hostName, state.heroAssetId, HERO_FORMAT, loadEdited),
-        photoCount = photoCount,
-        videoCount = videoCount,
-        dateRangeLabel = AlbumDayGrouper.formatDateRange(state.assets),
-        locationLabel = AlbumDayGrouper.primaryLocation(state.assets),
-        sortOrder = settings.sortOrder,
-        contentType = settings.contentType,
-        favoritesOnly = settings.favoritesOnly,
-        isScreensaverAlbum = isScreensaverAlbum,
-        dayGroups = dayGroups,
-        totalLoadedCount = state.assets.size,
-        hasMore = state.hasMore,
-        isLoading = state.isLoading,
-        isLoadingMore = state.isLoadingMore,
-        errorMessage = state.errorMessage,
-    )
 }

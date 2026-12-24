@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -219,6 +220,14 @@ private fun AlbumsToolbar(
     }
 }
 
+/** Scrolls only when the item is off screen, and returns once it is laid out and can take focus. */
+private suspend fun LazyGridState.scrollIntoView(index: Int) {
+    withFrameNanos { } // The first layout has to be done before the visible items are known.
+    if (layoutInfo.visibleItemsInfo.any { it.index == index }) return
+    scrollToItem(index)
+    withFrameNanos { }
+}
+
 @Composable
 private fun AlbumsGrid(
     state: AlbumsUiState,
@@ -230,7 +239,10 @@ private fun AlbumsGrid(
 ) {
     val spacing = ImmichTheme.spacing
     val gridState = rememberLazyGridState()
-    var hasRestoredScroll by remember { mutableStateOf(false) }
+    var hasRestoredPosition by remember { mutableStateOf(false) }
+    // Set only while an album is open: the grid takes focus when returning from it, but must leave
+    // focus alone when it is recreated for another reason.
+    var openedAlbumId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val firstRequester = itemRequesters[state.items.firstOrNull()?.card?.id]
 
@@ -241,20 +253,21 @@ private fun AlbumsGrid(
     )
 
     LaunchedEffect(state.items) {
-        if (hasRestoredScroll || state.items.isEmpty()) return@LaunchedEffect
-        val targetId = lastFocusedAlbumId
+        if (hasRestoredPosition || state.items.isEmpty()) return@LaunchedEffect
+        val targetId = openedAlbumId ?: lastFocusedAlbumId
         if (targetId == null) {
-            hasRestoredScroll = true
+            hasRestoredPosition = true
             return@LaunchedEffect
         }
         val index = state.items.indexOfFirst { it.card.id == targetId }
-        if (index >= 0) {
-            hasRestoredScroll = true
-            withFrameNanos { }
-            val isVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == index }
-            if (!isVisible) {
-                gridState.scrollToItem(index)
-            }
+        // Not in this list: try again when the list changes.
+        if (index < 0) return@LaunchedEffect
+
+        hasRestoredPosition = true
+        gridState.scrollIntoView(index)
+        if (openedAlbumId != null) {
+            openedAlbumId = null
+            runCatching { itemRequesters[targetId]?.requestFocus() }
         }
     }
 
@@ -271,7 +284,10 @@ private fun AlbumsGrid(
             AlbumPosterCard(
                 item = item,
                 isPickerMode = state.selectionType != null,
-                onClick = { onClickItem(item) },
+                onClick = {
+                    if (state.selectionType == null) openedAlbumId = item.card.id
+                    onClickItem(item)
+                },
                 onFocus = { onFocusItem(item.card.id) },
                 modifier = Modifier
                     .testTag("album_card_${item.card.id}")

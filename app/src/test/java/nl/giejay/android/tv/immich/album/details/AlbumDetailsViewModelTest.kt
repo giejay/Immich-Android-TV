@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.giejay.android.tv.immich.album.AlbumAssetPage
@@ -71,12 +72,12 @@ class AlbumDetailsViewModelTest {
         ): Either<String, List<Asset>> = Either.Right(randomAssets)
     }
 
-    private fun sampleAlbum(): Album = Album(
+    private fun sampleAlbum(assetCount: Int = 3): Album = Album(
         id = "alb-1",
         albumName = "Hiking 2023",
         albumThumbnailAssetId = "a1",
         updatedAt = Date(1000),
-        assetCount = 3,
+        assetCount = assetCount,
     )
 
     @Test
@@ -101,13 +102,13 @@ class AlbumDetailsViewModelTest {
 
         val initial = viewModel.uiState.value
         assertThat(initial.isLoading).isFalse()
-        assertThat(initial.photoCount).isEqualTo(1)
-        assertThat(initial.videoCount).isEqualTo(1)
+        assertThat(initial.itemCount).isEqualTo(AlbumItemCount.Items(3))
         assertThat(initial.hasMore).isTrue()
         assertThat(initial.isScreensaverAlbum).isFalse()
 
         viewModel.onAction(AlbumDetailsAction.LoadMore)
         assertThat(viewModel.uiState.value.totalLoadedCount).isEqualTo(3)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.PhotosAndVideos(photos = 2, videos = 1))
         assertThat(viewModel.uiState.value.hasMore).isFalse()
 
         viewModel.onAction(AlbumDetailsAction.ToggleUseAsScreensaver)
@@ -125,5 +126,52 @@ class AlbumDetailsViewModelTest {
         viewModel.onAction(AlbumDetailsAction.CycleSort)
         val savedSort = prefs.get(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM("alb-1", "Hiking 2023"))
         assertThat(savedSort).isEqualTo(PhotosOrder.RANDOM)
+    }
+
+    @Test
+    fun showsTheAlbumTotalButLeavesTheLastDayOpenWhilePagesAreMissing() = runTest {
+        val firstPage = photosOn("2026-10-23", 1..20) + photosOn("2026-10-24", 1..30)
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 60),
+            pages = mapOf(
+                1 to AlbumAssetPage(firstPage, hasMore = true),
+                2 to AlbumAssetPage(photosOn("2026-10-24", 31..40), hasMore = false),
+            ),
+        )
+        val viewModel = openAlbum(repo)
+
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.Items(60))
+        assertThat(viewModel.uiState.value.dayGroups.map { it.itemCount }).containsExactly(20, null).inOrder()
+
+        viewModel.loadMoreAssetsForSlider()
+
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.PhotosAndVideos(photos = 60, videos = 0))
+        assertThat(viewModel.uiState.value.dayGroups.map { it.itemCount }).containsExactly(20, 40).inOrder()
+    }
+
+    @Test
+    fun ignoresTheAlbumTotalWhileAFilterIsOn() = runTest {
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 200),
+            pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..50), hasMore = true)),
+        )
+        val viewModel = openAlbum(repo)
+
+        viewModel.onAction(AlbumDetailsAction.ToggleFavoritesOnly)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(50))
+
+        viewModel.onAction(AlbumDetailsAction.ToggleFavoritesOnly)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.Items(200))
+
+        viewModel.onAction(AlbumDetailsAction.CycleContentType)
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(50))
+    }
+
+    private fun TestScope.openAlbum(repo: FakeAlbumRepository): AlbumDetailsViewModel {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val viewModel = AlbumDetailsViewModel(repo, prefs)
+        viewModel.initialize("alb-1", "Lyon")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        return viewModel
     }
 }

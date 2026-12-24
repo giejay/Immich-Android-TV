@@ -9,11 +9,14 @@ import nl.giejay.android.tv.immich.card.Card
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import kotlin.math.abs
 
+/**
+ * Turns photos and videos into slides, with two portraits side by side when [mergePortrait] is on.
+ *
+ * @param keepOrder true pairs only portraits that follow each other. False may bring a later
+ * portrait forward to complete a pair; the slides themselves still follow the order of this list.
+ */
 fun List<Asset>.toSliderItems(
     keepOrder: Boolean,
     mergePortrait: Boolean,
@@ -57,52 +60,46 @@ private fun List<Asset>.mergeUnorderedPortraits(
     hostName: String,
     apiKey: String? = null,
 ): List<SliderItemViewHolder> {
-    val portraits = this.filter { it.isPortraitImage() }
-    val queue = portraits.toMutableList()
-    val portraitSliders = mutableListOf<SliderItemViewHolder>()
+    val queue = this.toMutableList()
+    val slides = mutableListOf<SliderItemViewHolder>()
 
     while (queue.isNotEmpty()) {
         val first = queue.removeAt(0)
-        val firstDate = first.fileModifiedAt?.time
-
-        val second = if (first.people?.isNotEmpty() == true && firstDate != null) {
-            queue.filter { candidate ->
-                candidate.people?.size == first.people.size &&
-                    candidate.people.firstOrNull()?.id == first.people.first().id &&
-                    candidate.exifInfo?.city != null && first.exifInfo?.city != null &&
-                    candidate.exifInfo.city == first.exifInfo.city &&
-                    candidate.exifInfo.dateTimeOriginal != null
-            }.maxByOrNull { candidate ->
-                kotlin.math.abs(candidate.exifInfo!!.dateTimeOriginal!!.time - firstDate)
-            } ?: queue.filter { candidate ->
-                candidate.people?.firstOrNull()?.id == first.people.first().id &&
-                    candidate.exifInfo?.dateTimeOriginal != null
-            }.maxByOrNull { candidate ->
-                kotlin.math.abs(candidate.exifInfo!!.dateTimeOriginal!!.time - firstDate)
-            }
-        } else null
-
-        if (second != null) {
-            portraitSliders.add(
-                SliderItemViewHolder(
-                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
-                    second.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
-                ),
-            )
-            queue.remove(second)
-        } else {
-            portraitSliders.add(
-                SliderItemViewHolder(
-                    first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
-                    queue.removeFirstOrNull()?.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
-                ),
-            )
-        }
+        val second = if (first.isPortraitImage()) first.findPortraitPartner(queue) else null
+        if (second != null) queue.remove(second)
+        slides.add(
+            SliderItemViewHolder(
+                first.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
+                second?.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey),
+            ),
+        )
     }
+    return slides
+}
 
-    val landscapeItems = this - portraits.toSet()
-    return (landscapeItems.map { SliderItemViewHolder(it.toSliderItem(forceOriginalVideo, loadEditedPhoto, hostName, apiKey)) } +
-        portraitSliders).shuffled()
+/**
+ * The portrait to show next to this one, in order of preference:
+ * 1. the same person in the same city, with as many people in the photo;
+ * 2. the same person;
+ * 3. simply the next portrait.
+ *
+ * When several photos fit 1 or 2, the one furthest away in time is taken.
+ */
+private fun Asset.findPortraitPartner(candidates: List<Asset>): Asset? {
+    val portraits = candidates.filter { it.isPortraitImage() }
+    val person = people?.firstOrNull()
+    val date = fileModifiedAt?.time
+    if (person == null || date == null) return portraits.firstOrNull()
+
+    val samePerson = portraits.filter {
+        it.people?.firstOrNull()?.id == person.id && it.exifInfo?.dateTimeOriginal != null
+    }
+    val samePlace = samePerson.filter {
+        it.people?.size == people.size && it.exifInfo?.city != null && it.exifInfo.city == exifInfo?.city
+    }
+    return samePlace.ifEmpty { samePerson }
+        .maxByOrNull { abs(it.exifInfo!!.dateTimeOriginal!!.time - date) }
+        ?: portraits.firstOrNull()
 }
 
 fun Asset.toSliderItem(
@@ -129,35 +126,6 @@ fun Asset.toSliderItem(
         isPanorama = this.isPanoramaImage(),
         isFavorite = this.isFavorite,
     )
-}
-
-internal fun formatAssetDate(date: Date): String {
-    val calendar = Calendar.getInstance()
-    calendar.time = date
-    val locale = Locale.getDefault(Locale.Category.FORMAT)
-    val isEnglish = locale.language == "en"
-    val day = calendar[Calendar.DATE]
-    val formatString = if (isEnglish) {
-        // English: Friday, 7th April 2006
-        when (day) {
-            1, 21, 31 -> "EEEE, d'st' MMMM yyyy"
-            2, 22 -> "EEEE, d'nd' MMMM yyyy"
-            3, 23 -> "EEEE, d'rd' MMMM yyyy"
-            else -> "EEEE, d'th' MMMM yyyy"
-        }
-    } else {
-        // All other locales: Freitag, 7. April 2006
-        "EEEE, d. MMMM yyyy"
-    }
-    return SimpleDateFormat(formatString, locale).format(date)
-}
-
-internal fun formatAssetTime(date: Date): String {
-    val calendar = Calendar.getInstance()
-    calendar.time = date
-    val locale = Locale.getDefault(Locale.Category.FORMAT)
-    val formatString = "H:mm:ss"
-    return SimpleDateFormat(formatString, locale).format(date)
 }
 
 fun Asset.isPortraitImage(): Boolean {

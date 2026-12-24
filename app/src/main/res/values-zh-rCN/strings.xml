@@ -402,6 +402,7 @@
     <string name="home_empty_hero_title">浏览你的照片库</string>
     <string name="home_empty_hero_subtitle">进入时间线、相册和人物分类看看</string>
     <string name="album_item_count">%1$d 项</string>
+    <string name="album_item_count_at_least">%1$d+ 项</string>
     <string name="asset_feed_empty">没有可显示的照片或视频</string>
     <string name="asset_feed_error_title">无法加载照片</string>
     <string name="asset_feed_reshuffle">重新随机排序</string>

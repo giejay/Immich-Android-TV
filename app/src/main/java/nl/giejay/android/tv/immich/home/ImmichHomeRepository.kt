@@ -83,6 +83,7 @@ class ImmichHomeRepository @Inject constructor(
         }
     }
 
+    /** Starts all requests at once; the ones for sections that are not shown are null. */
     private fun CoroutineScope.startHomeRequests(
         client: ApiClient,
         visibleSections: Set<HomeSection>,
@@ -91,9 +92,9 @@ class ImmichHomeRepository @Inject constructor(
         val seasonalYears = preferences.get(SIMILAR_ASSETS_YEARS_BACK).coerceIn(1, SEASONAL_HOME_MAX_YEARS)
         val seasonalPeriodDays = preferences.get(SIMILAR_ASSETS_PERIOD_DAYS)
         return HomeRequests(
-            memories = if (HomeSection.MEMORIES in visibleSections) async { client.getMemories() } else null,
-            albums = if (HomeSection.ALBUMS in visibleSections) async { client.listAlbums() } else null,
-            people = if (HomeSection.PEOPLE in visibleSections) async { client.listPeople() } else null,
+            memories = asyncIf(HomeSection.MEMORIES in visibleSections) { client.getMemories() },
+            albums = asyncIf(HomeSection.ALBUMS in visibleSections) { client.listAlbums() },
+            people = asyncIf(HomeSection.PEOPLE in visibleSections) { client.listPeople() },
             // Recent feeds both the Recent tile and the shared fallback backdrop pool.
             recent = async {
                 client.recentAssets(
@@ -103,25 +104,19 @@ class ImmichHomeRepository @Inject constructor(
                     monthsBack = recentMonthsBack,
                 )
             },
-            random = if (HomeSection.RANDOM in visibleSections) {
-                async { client.listAssets(page = 1, pageCount = 1, random = true, contentType = ContentType.IMAGE) }
-            } else {
-                null
+            random = asyncIf(HomeSection.RANDOM in visibleSections) {
+                client.listAssets(page = 1, pageCount = 1, random = true, contentType = ContentType.IMAGE)
             },
-            seasonal = if (HomeSection.SEASONAL in visibleSections) {
-                async {
-                    client.similarAssets(
-                        page = 1,
-                        pageCount = 1,
-                        contentType = ContentType.IMAGE,
-                        yearsBack = seasonalYears,
-                        periodDays = seasonalPeriodDays,
-                    )
-                }
-            } else {
-                null
+            seasonal = asyncIf(HomeSection.SEASONAL in visibleSections) {
+                client.similarAssets(
+                    page = 1,
+                    pageCount = 1,
+                    contentType = ContentType.IMAGE,
+                    yearsBack = seasonalYears,
+                    periodDays = seasonalPeriodDays,
+                )
             },
-            folders = if (HomeSection.FOLDERS in visibleSections) async { client.listFolderPaths() } else null,
+            folders = asyncIf(HomeSection.FOLDERS in visibleSections) { client.listFolderPaths() },
         )
     }
 
@@ -152,3 +147,5 @@ class ImmichHomeRepository @Inject constructor(
     )
 }
 
+private fun <T> CoroutineScope.asyncIf(condition: Boolean, block: suspend () -> T): Deferred<T>? =
+    if (condition) async { block() } else null

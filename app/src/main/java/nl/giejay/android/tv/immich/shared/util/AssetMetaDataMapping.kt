@@ -4,6 +4,7 @@ import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.mediaslider.model.MetaDataProvider
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.model.StaticMetaDataProvider
+import java.util.Date
 
 /**
  * Single place to map an [Asset] onto slider [MetaDataType] values / providers.
@@ -17,12 +18,8 @@ object AssetMetaDataMapping {
      * from an [Asset]. This defines both the available fields and their order.
      */
     private val MAPPINGS: Map<MetaDataType, (Asset) -> String?> = mapOf(
-        MetaDataType.DATE to { asset ->
-            val date = asset.exifInfo?.dateTimeOriginal
-                ?: asset.fileCreatedAt
-                ?: asset.fileModifiedAt
-            date?.let { formatAssetDate(it) }
-        },
+        MetaDataType.DATE to { asset -> asset.takenAt()?.let { formatAssetDate(it) } },
+        MetaDataType.DATE_TIME to { asset -> asset.takenAt()?.let { formatAssetDateTime(it) } },
         MetaDataType.CITY to { it.exifInfo?.city },
         MetaDataType.COUNTRY to { it.exifInfo?.country },
         MetaDataType.DESCRIPTION to { it.exifInfo?.description },
@@ -41,12 +38,7 @@ object AssetMetaDataMapping {
                 .ifBlank { null }
         },
         MetaDataType.ALBUM_NAME to { it.albumName?.ifBlank { null } },
-        MetaDataType.TIME to {asset ->
-            val date = asset.exifInfo?.dateTimeOriginal
-                ?: asset.fileCreatedAt
-                ?: asset.fileModifiedAt
-            date?.let { formatAssetTime(it) }
-        },
+        MetaDataType.TIME to { asset -> asset.takenAt()?.let { formatAssetTime(it) } },
         MetaDataType.CURRENT_DATE to { null },
     )
 
@@ -72,3 +64,5 @@ object AssetMetaDataMapping {
             }
         }
 }
+
+private fun Asset.takenAt(): Date? = exifInfo?.dateTimeOriginal ?: fileCreatedAt ?: fileModifiedAt

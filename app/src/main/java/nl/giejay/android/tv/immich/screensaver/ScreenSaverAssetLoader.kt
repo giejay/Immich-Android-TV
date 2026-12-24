@@ -150,7 +150,7 @@ class ScreenSaverAssetLoader(
         val filteredLoader = FilteredAssetLoader(filterAssets = excludeFilter)
         val nextPage = AtomicInteger(0)
         val fetchNextPage: suspend () -> Either<String, AssetResponse> = {
-            fetchPagedAssets(screenSaverType, page = nextPage.getAndIncrement())
+            fetchPagedAssets(screenSaverType, page = nextPage.getAndIncrement()).map(::mixedForPortraitPairs)
         }
 
         filteredLoader.load(fetchNextPage).fold(
@@ -172,6 +172,13 @@ class ScreenSaverAssetLoader(
             },
         )
     }
+
+    /**
+     * Recent and similar photos arrive sorted by date. With portraits merged they play mixed, as
+     * pairs are made from the whole page; album photos must keep the order their source gives them.
+     */
+    private fun mixedForPortraitPairs(page: AssetResponse): AssetResponse =
+        if (PreferenceManager.get(SLIDER_MERGE_PORTRAIT_PHOTOS)) page.copy(assets = page.assets.shuffled()) else page
 
     private suspend fun fetchPagedAssets(
         screenSaverType: ScreenSaverType,

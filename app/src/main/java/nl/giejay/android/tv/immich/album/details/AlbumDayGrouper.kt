@@ -26,6 +26,8 @@ data class AssetDayGroup(
     val dateLabel: String,
     val placeLabel: String?,
     val items: List<AssetGridItem>,
+    /** Items of this day including those not loaded yet; null while that is unknown. */
+    val itemCount: Int? = items.size,
 )
 
 object AlbumDayGrouper {
@@ -50,7 +52,7 @@ object AlbumDayGrouper {
         else -> {
             val grouped = LinkedHashMap<LocalDate?, MutableList<Asset>>()
             assets.forEach { asset ->
-                val day = asset.effectiveDate()?.toLocalDate(zoneId)
+                val day = dayOf(asset, zoneId)
                 grouped.getOrPut(day) { mutableListOf() }.add(asset)
             }
             grouped.entries.map { (day, dayAssets) ->
@@ -64,12 +66,16 @@ object AlbumDayGrouper {
         }
     }
 
+    /** The day [group] files [asset] under; null when it has no date. */
+    private fun dayOf(asset: Asset, zoneId: ZoneId): LocalDate? =
+        asset.effectiveDate()?.toLocalDate(zoneId)
+
     fun formatDateRange(
         assets: List<Asset>,
         zoneId: ZoneId = ZoneId.systemDefault(),
         locale: Locale = Locale.getDefault(),
     ): String? {
-        val dates = assets.mapNotNull { it.effectiveDate()?.toLocalDate(zoneId) }
+        val dates = assets.mapNotNull { dayOf(it, zoneId) }
         val first = dates.minOrNull()
         val last = dates.maxOrNull()
         val fullFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)

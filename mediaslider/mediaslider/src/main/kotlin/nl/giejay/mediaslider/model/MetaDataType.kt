@@ -4,21 +4,25 @@ import android.content.Context
 import com.zeuskartik.mediaslider.R
 import kotlinx.serialization.Serializable
 
+private const val DEFAULT_FONT_SIZE = 18
+private const val CLOCK_FONT_SIZE = 48
+
 @Serializable
-enum class MetaDataType(val titleResId: Int, val defaultFontSize: Int) {
-    ALBUM_NAME(R.string.album_name, 18),
-    CAMERA(R.string.camera, 18),
-    CITY(R.string.city, 18),
-    CLOCK(R.string.clock, 48),
-    COUNTRY(R.string.country, 18),
-    DATE(R.string.date, 18),
-    DESCRIPTION(R.string.description, 18),
-    FILENAME(R.string.filename, 18),
-    FILEPATH(R.string.filepath, 18),
-    MEDIA_COUNT(R.string.media_count, 18),
-    PEOPLE(R.string.people, 18),
-    TIME(R.string.time, 18),
-    CURRENT_DATE(R.string.current_date, 18),
+enum class MetaDataType(val titleResId: Int, val defaultFontSize: Int = DEFAULT_FONT_SIZE) {
+    ALBUM_NAME(R.string.album_name),
+    CAMERA(R.string.camera),
+    CITY(R.string.city),
+    CLOCK(R.string.clock, CLOCK_FONT_SIZE),
+    COUNTRY(R.string.country),
+    DATE(R.string.date),
+    DATE_TIME(R.string.date_time_taken),
+    DESCRIPTION(R.string.description),
+    FILENAME(R.string.filename),
+    FILEPATH(R.string.filepath),
+    MEDIA_COUNT(R.string.media_count),
+    PEOPLE(R.string.people),
+    TIME(R.string.time_taken),
+    CURRENT_DATE(R.string.current_date),
     ;
 
     fun getTitle(context: Context): String = context.getString(titleResId)

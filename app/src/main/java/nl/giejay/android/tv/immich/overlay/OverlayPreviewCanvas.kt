@@ -259,6 +259,8 @@ private fun zoneAlignment(zone: OverlayZone): Alignment = when (zone) {
 private fun previewTextSize(size: FieldSize, textScale: TextScale): TextUnit =
     (size.sp * textScale.factor * PREVIEW_SCALE_RATIO).coerceAtLeast(PREVIEW_MIN_SP).sp
 
+// One line per type; the compiler checks that a new type gets a sample too.
+@Suppress("CyclomaticComplexMethod")
 private fun sampleTextFor(type: MetaDataType): String = when (type) {
     MetaDataType.ALBUM_NAME -> "Summer in Italy"
     MetaDataType.CAMERA -> "Sony ILCE-7CM2"
@@ -266,6 +268,7 @@ private fun sampleTextFor(type: MetaDataType): String = when (type) {
     MetaDataType.CLOCK -> "20:42"
     MetaDataType.COUNTRY -> "Italy"
     MetaDataType.DATE -> "Jul 4, 2026"
+    MetaDataType.DATE_TIME -> "Jul 4, 2026, 18:30"
     MetaDataType.DESCRIPTION -> "Sunset over Positano"
     MetaDataType.FILENAME -> "IMG_0101.JPG"
     MetaDataType.FILEPATH -> "/2026/07/Italy"

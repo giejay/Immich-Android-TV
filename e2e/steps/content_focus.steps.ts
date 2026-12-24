@@ -45,6 +45,13 @@ When('I move down the navigation rail to Settings', async () => {
   assert.ok(await isFocused('nav_item_SETTINGS'), `Could not reach nav_item_SETTINGS; focus is on ${await focusedId()}`)
 })
 
+When('I open the focused album and go back', async () => {
+  await pressKey(Key.Center)
+  await waitForVisible(byTag('album_details_screen'), 20_000)
+  await pressKey(Key.Back)
+  await waitForVisible(byTag('albums_grid'), 10_000)
+})
+
 When('I remember the focused element', async () => {
   remembered = await focusedId()
   assert.notEqual(remembered, '<none>', 'Nothing has focus to remember')

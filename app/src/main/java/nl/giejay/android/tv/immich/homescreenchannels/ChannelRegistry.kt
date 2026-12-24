@@ -52,6 +52,9 @@ object ChannelRegistryStore {
         update { registry -> registry.copy(lastSyncedAtMs = timestampMs) }
     }
 
+    /** Lets the next sync run right away, for when the channels are missing or out of date. */
+    fun clearLastSync() = recordSync(0L)
+
     fun addExcludedAssetId(channelInternalId: String, assetId: String) {
         update { registry ->
             val current = registry.excludedAssetIdsByChannel[channelInternalId] ?: emptyList()
