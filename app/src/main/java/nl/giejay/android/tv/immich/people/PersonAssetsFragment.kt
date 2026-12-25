@@ -84,7 +84,9 @@ class PersonAssetsFragment : Fragment() {
             loadMore = loadMoreItems(shuffle, mergePortrait),
             onAssetSelected = { item -> focusedAssetIdState.value = item.ids().firstOrNull() },
         )
-        findNavController().navigate(PersonAssetsFragmentDirections.actionToPhotoSlider())
+        findNavController().navigate(
+            PersonAssetsFragmentDirections.actionToPhotoSlider(autoPlay = startAssetId == null),
+        )
     }
 
     private fun loadMoreItems(shuffle: Boolean, mergePortrait: Boolean): LoadMore = suspend {

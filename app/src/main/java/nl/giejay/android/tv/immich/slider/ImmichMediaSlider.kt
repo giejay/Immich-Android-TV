@@ -123,7 +123,7 @@ class ImmichMediaSlider : MediaSliderFragment() {
         attachPlugins(slider, config, bundle)
         loadMediaSliderView(config)
 
-        val shouldAutoplay = savedWasPlaying || (savedSlideIndex == null && bundle.timelineView)
+        val shouldAutoplay = bundle.startsPlaying(isReturning = savedSlideIndex != null, wasPlaying = savedWasPlaying)
         savedSlideIndex = null
         savedWasPlaying = false
         if (shouldAutoplay) {
