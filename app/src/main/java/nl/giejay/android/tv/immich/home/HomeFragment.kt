@@ -273,7 +273,7 @@ class HomeFragment : Fragment() {
             onAssetSelected = { assetId -> feedFocus[source] = assetId },
             navigate = {
                 findNavController().navigate(
-                    HomeFragmentDirections.actionToPhotoSlider(timelineView = false),
+                    HomeFragmentDirections.actionToPhotoSlider(autoPlay = startAssetId == null),
                 )
             },
         )
@@ -295,7 +295,11 @@ class HomeFragment : Fragment() {
             startAssetId = startAssetId,
             timelineView = timelineView,
             loadMoreAssets = loadMoreAssets,
-            navigate = { findNavController().navigate(HomeFragmentDirections.actionToPhotoSlider(timelineView)) },
+            navigate = {
+                findNavController().navigate(
+                    HomeFragmentDirections.actionToPhotoSlider(timelineView, autoPlay = startAssetId == null),
+                )
+            },
         )
     }
 }

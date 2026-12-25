@@ -86,7 +86,9 @@ class AlbumDetailsFragment : Fragment() {
             // Shuffle only plays what is loaded, so there the album total would be wrong.
             totalAssetCount = detailsViewModel.uiState.value.itemCount.total.takeUnless { shuffle },
         )
-        findNavController().navigate(AlbumDetailsFragmentDirections.actionToPhotoSlider())
+        findNavController().navigate(
+            AlbumDetailsFragmentDirections.actionToPhotoSlider(autoPlay = startAssetId == null),
+        )
     }
 
     private fun loadMoreItems(shuffle: Boolean, mergePortrait: Boolean): LoadMore = suspend {
