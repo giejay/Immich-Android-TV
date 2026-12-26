@@ -376,7 +376,7 @@
         <item quantity="one">%d Video</item>
         <item quantity="other">%d Videos</item>
     </plurals>
-    <string name="screensaver_status_idle">Startet bei Inaktivität · Intervall %1$d s</string>
+    <string name="screensaver_status_idle">Startet bei Inaktivität · Intervall %1$d Sek.</string>
     <string name="seasonal_subtitle">Fotos aus dieser Jahreszeit</string>
     <string name="appearance">Darstellung</string>
     <string name="appearance_desc">Design, Akzentfarbe, Navigationsleiste und Bereiche der Startseite</string>
@@ -595,7 +595,7 @@
     <string name="settings_interval_title">Intervall</string>
     <string name="settings_interval_desc">Wie lange jedes Foto gezeigt wird</string>
     <string name="settings_hd_thumbnails_desc">Lädt Vorschaubilder statt der Originale, damit du schneller stöbern kannst</string>
-    <string name="settings_interval_seconds">%1$d s</string>
+    <string name="settings_interval_seconds">%1$d Sek.</string>
     <string name="settings_interval_minutes">%1$d Min.</string>
     <string name="settings_interval_decrease">Kürzeres Intervall</string>
     <string name="settings_interval_increase">Längeres Intervall</string>
