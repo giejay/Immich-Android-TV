@@ -8,7 +8,7 @@
     <string name="date">Datum</string>
     <string name="date_time_taken">Aufnahmedatum und -zeit</string>
     <string name="time_taken">Aufnahmezeit</string>
-    <string name="current_date">Heutiges Datum</string>
+    <string name="current_date">Aktuelles Datum</string>
     <string name="description">Beschreibung</string>
     <string name="filename">Dateiname</string>
     <string name="filepath">Dateipfad</string>
@@ -20,12 +20,19 @@
     <string name="slideshow">Diashow</string>
 
     <string name="media_mute">Ton aus</string>
+    <string name="media_unmute">Ton an</string>
     <string name="media_play">Abspielen</string>
     <string name="media_pause">Pause</string>
     <string name="slider_controls_slideshow_forward">Diashow vorwärts abspielen</string>
     <string name="slider_controls_slideshow_backward">Diashow rückwärts abspielen</string>
     <string name="slider_controls_slideshow_stop">Diashow stoppen</string>
     <string name="slider_controls_video">Video</string>
-    <string name="open_in_external_player">In anderem Player öffnen</string>
-    <string name="no_external_player_found">Kein anderer Player gefunden</string>
+    <string name="slider_controls_interval_seconds">%1$d Sek.</string>
+    <string name="slider_controls_interval">Diashow-Intervall</string>
+    <string name="slider_controls_shuffle">Zufällig abspielen</string>
+    <string name="slider_controls_details">Details</string>
+    <string name="slider_controls_overlay">Overlay</string>
+    <string name="open_in_external_player">In externem Player öffnen</string>
+    <string name="no_external_player_found">Kein externer Player gefunden</string>
+    <string name="story_progress_count">%1$d/%2$d</string>
 </resources>
