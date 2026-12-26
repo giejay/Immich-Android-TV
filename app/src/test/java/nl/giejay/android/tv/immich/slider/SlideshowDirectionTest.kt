@@ -31,6 +31,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -141,6 +142,33 @@ class SlideshowDirectionTest {
         press(R.id.slider_ctrl_slideshow_backward)
 
         assertThat(pager.currentItem).isEqualTo(MIDDLE - 1)
+    }
+
+    @Test
+    fun resumingAfterTheVideoEndedMovesOnInTheSameDirection() {
+        val player = mock<ExoPlayer> { on { playbackState } doReturn Player.STATE_READY }
+        openMiddleItem(SliderItemType.VIDEO, player)
+        press(R.id.slider_ctrl_slideshow_backward)
+
+        // What opening and closing Details does; the video plays on in between.
+        controller.toggleSlideshow(showPlayIndicator = false)
+        whenever(player.playbackState).thenReturn(Player.STATE_ENDED)
+        controller.onPlaybackStateChanged(Player.STATE_ENDED)
+        assertThat(pager.currentItem).isEqualTo(MIDDLE)
+        controller.toggleSlideshow(showPlayIndicator = false)
+
+        assertThat(pager.currentItem).isEqualTo(MIDDLE - 1)
+    }
+
+    @Test
+    fun resumingKeepsAVideoPausedThatTheViewerPaused() {
+        val player = mock<ExoPlayer> { on { playbackState } doReturn Player.STATE_READY }
+        openMiddleItem(SliderItemType.VIDEO, player)
+
+        controller.toggleSlideshow(showPlayIndicator = false)
+
+        verify(player, never()).play()
+        assertThat(pager.currentItem).isEqualTo(MIDDLE)
     }
 
     @Test

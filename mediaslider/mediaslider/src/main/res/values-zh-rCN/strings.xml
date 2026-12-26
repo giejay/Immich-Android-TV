@@ -21,8 +21,8 @@
     <string name="media_mute">静音</string>
     <string name="media_play">播放</string>
     <string name="media_pause">暂停</string>
-    <string name="slider_controls_slideshow_forward">向后播放幻灯片</string>
-    <string name="slider_controls_slideshow_backward">向前播放幻灯片</string>
+    <string name="slider_controls_slideshow_forward">正向播放幻灯片</string>
+    <string name="slider_controls_slideshow_backward">反向播放幻灯片</string>
     <string name="slider_controls_slideshow_stop">停止幻灯片播放</string>
     <string name="slider_controls_video">视频</string>
     <string name="open_in_external_player">在外部播放器中打开</string>

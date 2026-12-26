@@ -109,9 +109,10 @@ class MediaSliderController(
             toggleSlideshow(showPlayIndicator = false)
             return
         }
+        // Resumes a paused video, because only the end of it moves the slideshow on.
+        if (!isVideoOverOrBroken()) currentPlayer?.play()
         startSlideshow(direction)
         updateKeepScreenOn()
-        if (currentItemTypeOrNull() == SliderItemType.VIDEO) continueFromVideo()
     }
 
     private fun startSlideshow(direction: SlideshowDirection) {
@@ -120,13 +121,12 @@ class MediaSliderController(
         val itemType = currentItemTypeOrNull()
         if (itemType == SliderItemType.IMAGE) startTimerNextAsset()
         config.controllerPlugins.forEach { it.onSlideshowStarted(itemType, this, config, context, mainHandler) }
+        // A video that is over or broken gives no signal to move on any more.
+        if (itemType == SliderItemType.VIDEO && isVideoOverOrBroken()) advance()
     }
 
-    /** Only the end of a video moves the slideshow on, so one that is paused, over or broken needs a push. */
-    private fun continueFromVideo() {
-        val player = currentPlayer ?: return
-        if (player.playbackState == Player.STATE_ENDED || player.playerError != null) advance() else player.play()
-    }
+    private fun isVideoOverOrBroken(): Boolean =
+        currentPlayer?.let { it.playbackState == Player.STATE_ENDED || it.playerError != null } == true
 
     private fun advance() = when (slideshowDirection) {
         SlideshowDirection.FORWARD -> goToNextAsset()
