@@ -549,4 +549,100 @@
     <string name="details_more_of_person">更多 %1$s 的照片</string>
     <string name="details_loading">正在加载照片详情…</string>
     <string name="details_error">无法加载照片详情</string>
+
+        <string name="app_name" translatable="false">Immich TV</string>
+        <string name="image_cache_50_mb" translatable="false">50 MB</string>
+        <string name="image_cache_100_mb" translatable="false">100 MB</string>
+        <string name="image_cache_250_mb" translatable="false">250 MB</string>
+        <string name="image_cache_500_mb" translatable="false">500 MB</string>
+        <string name="image_cache_1_gb" translatable="false">1 GB</string>
+        <string name="photo_search">搜索</string>
+        <string name="search_context">任意内容</string>
+        <string name="search_file_name">文件名</string>
+        <string name="search_description">描述</string>
+        <string name="search_folder">文件夹</string>
+        <string name="search_ocr">图片中的文字</string>
+        <string name="search_all_media">全部媒体</string>
+        <string name="search_videos">视频</string>
+        <string name="search_media">媒体</string>
+        <string name="search_date">日期</string>
+        <string name="search_date_any">不限时间</string>
+        <string name="search_date_last_7_days">最近 7 天</string>
+        <string name="search_date_last_30_days">最近 30 天</string>
+        <string name="search_date_this_year">今年</string>
+        <string name="search_date_last_year">去年</string>
+        <string name="search_in">搜索范围</string>
+        <string name="search_as_you_type">输入即搜索</string>
+        <string name="search_key_ok">确定</string>
+        <string name="search_press_ok_to_type">开始输入</string>
+        <string name="search_mode_selected">已选</string>
+        <string name="search_mode_context_desc">智能搜索，描述照片里的内容。</string>
+        <string name="search_mode_file_name_desc">名称的一部分，如 IMG_2041 或 .mp4</string>
+        <string name="search_mode_folder_desc">路径的一部分，如 Holiday/2023</string>
+        <string name="search_mode_description_desc">你在 Immich 中添加的说明</string>
+        <string name="search_mode_ocr_desc">图片中识别出的文字：标牌、票据、信件</string>
+        <string name="search_hint_context">描述照片内容，例如“海滩上的狗”</string>
+        <string name="search_hint_file_name">文件名的一部分，例如 IMG_2041</string>
+        <string name="search_hint_folder">文件夹路径的一部分，例如 Holiday/2023</string>
+        <string name="search_hint_description">说明中的关键词，例如生日</string>
+        <string name="search_hint_ocr">图片中的文字，例如登机牌</string>
+        <string name="search_people_more">%1$s +%2$d</string>
+        <string name="search_results_for">%1$s · “%2$s”</string>
+        <string name="search_show_results">显示结果</string>
+        <string name="search_people_subtitle">可选择一个或多个，结果会在面板后方实时更新。</string>
+        <string name="search_date_subtitle">从列表中选择，无需输入。</string>
+        <string name="search_places_subtitle">拍摄过照片的城市。选择国家可只显示该国的城市。</string>
+        <string name="search_media_subtitle">显示照片、视频或两者。</string>
+        <string name="search_date_today">今天</string>
+        <string name="search_date_quick_picks">快捷选择</string>
+        <string name="search_date_year">年份</string>
+        <string name="search_date_month_optional">月份（可选）</string>
+        <string name="search_date_whole_year_hint">%1$d 年全年。选择月份可缩小范围。</string>
+        <string name="search_date_month_hint">再次选择同一个月即可覆盖全年。</string>
+        <string name="search_suggestions_title">试着描述一张照片</string>
+        <string name="search_suggestions_subtitle">智能搜索理解照片内容，不只匹配文件名。</string>
+        <string-array name="search_suggestions">
+            <item>海滩日落</item>
+            <item>雪地里的孩子</item>
+            <item>生日蛋糕</item>
+            <item>花园里的小狗</item>
+            <item>红色汽车</item>
+            <item>家庭聚餐</item>
+        </string-array>
+        <string name="search_clear_filters">清除筛选</string>
+        <string name="search_places">地点</string>
+        <string name="search_sheet_clear">清除</string>
+        <string name="search_places_all_countries">所有国家</string>
+        <string name="search_places_country_count">%1$s · %2$d</string>
+        <string name="search_places_loading">正在加载地点…</string>
+        <string name="search_places_none">你的照片还没有位置信息。</string>
+        <string name="search_invalid_date">请输入有效的日期范围（YYYY-MM-DD）。</string>
+        <string name="search_loading">正在搜索…</string>
+        <string name="search_no_results">没有符合条件的照片或视频。</string>
+        <plurals name="folders_photo_count">
+            <item quantity="other">%d 张照片</item>
+        </plurals>
+        <plurals name="folders_video_count">
+            <item quantity="other">%d 个视频</item>
+        </plurals>
+        <plurals name="search_result_count">
+            <item quantity="other">%1$s 条结果</item>
+        </plurals>
+        <plurals name="search_show_result_count">
+            <item quantity="other">显示 %1$s 条结果</item>
+        </plurals>
+        <plurals name="search_places_city_detail">
+            <item quantity="other">%1$s · %2$d 张照片</item>
+        </plurals>
+        <plurals name="person_photo_count">
+            <item quantity="other">%1$s 张照片</item>
+        </plurals>
+        <string-array name="search_suggestions">
+            <item>海滩日落</item>
+            <item>雪地里的孩子</item>
+            <item>生日蛋糕</item>
+            <item>花园里的小狗</item>
+            <item>红色汽车</item>
+            <item>家庭聚餐</item>
+        </string-array>
 </resources>
