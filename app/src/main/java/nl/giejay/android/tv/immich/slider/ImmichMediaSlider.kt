@@ -45,6 +45,7 @@ import nl.giejay.mediaslider.plugin.SliderKeyEventState
 import nl.giejay.mediaslider.plugin.TimelineStoryProgressPlugin
 import nl.giejay.mediaslider.view.MediaSliderFragment
 import nl.giejay.mediaslider.view.MediaSliderView
+import nl.giejay.mediaslider.view.SlideshowDirection
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -59,7 +60,7 @@ class ImmichMediaSlider : MediaSliderFragment() {
     private val favoriteService = FavoriteService()
     private val detailsViewModel: PhotoDetailsViewModel by viewModels()
     private var savedSlideIndex: Int? = null
-    private var savedWasPlaying: Boolean = false
+    private var savedDirection: SlideshowDirection? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -123,11 +124,15 @@ class ImmichMediaSlider : MediaSliderFragment() {
         attachPlugins(slider, config, bundle)
         loadMediaSliderView(config)
 
-        val shouldAutoplay = bundle.startsPlaying(isReturning = savedSlideIndex != null, wasPlaying = savedWasPlaying)
+        val direction = savedDirection ?: SlideshowDirection.FORWARD
+        val shouldAutoplay = bundle.startsPlaying(
+            isReturning = savedSlideIndex != null,
+            wasPlaying = savedDirection != null,
+        )
         savedSlideIndex = null
-        savedWasPlaying = false
+        savedDirection = null
         if (shouldAutoplay) {
-            slider.toggleSlideshow(false)
+            slider.toggleSlideshow(false, direction)
         }
     }
 
@@ -193,7 +198,7 @@ class ImmichMediaSlider : MediaSliderFragment() {
 
     private fun openOverlayEditor(slider: MediaSliderView) {
         savedSlideIndex = slider.currentSlideIndex()
-        savedWasPlaying = slider.isSlideshowPlaying()
+        savedDirection = slider.runningDirection()
         findNavController().navigate(
             ImmichMediaSliderDirections.actionGlobalOverlayEditor(screen = MetaDataScreen.VIEWER),
         )

@@ -4,6 +4,8 @@
     <item name="slider_ctrl_prev" type="id" />
     <item name="slider_ctrl_play_pause" type="id" />
     <item name="slider_ctrl_next" type="id" />
+    <item name="slider_ctrl_slideshow_backward" type="id" />
+    <item name="slider_ctrl_slideshow_forward" type="id" />
     <item name="slider_ctrl_mute" type="id" />
     <item name="slider_ctrl_external" type="id" />
     <item name="slider_ctrl_interval" type="id" />

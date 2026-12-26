@@ -23,6 +23,10 @@
     <string name="media_unmute">Activar sonido</string>
     <string name="media_play">Reproducir</string>
     <string name="media_pause">Pausar</string>
+    <string name="slider_controls_slideshow_forward">Reproducir presentación hacia delante</string>
+    <string name="slider_controls_slideshow_backward">Reproducir presentación hacia atrás</string>
+    <string name="slider_controls_slideshow_stop">Detener presentación</string>
+    <string name="slider_controls_video">Vídeo</string>
     <string name="slider_controls_interval_seconds">%1$d s</string>
     <string name="slider_controls_interval">Intervalo</string>
     <string name="slider_controls_shuffle">Aleatorio</string>

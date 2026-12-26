@@ -49,9 +49,14 @@ class MediaSliderController(
     var currentPlayer: ExoPlayer? = null
         private set
 
-    private var reverseSlideShowDirection = false
-    private val goToNextAssetRunnable = Runnable { goToNextAsset() }
-    private val goToPreviousAssetRunnable = Runnable { goToPreviousAsset() }
+    /** The direction chosen last, so a paused slideshow resumes the way it was going. */
+    var slideshowDirection = SlideshowDirection.FORWARD
+        private set
+
+    /** The direction the slideshow is moving in, or null while it is stopped. */
+    val runningDirection: SlideshowDirection? get() = slideshowDirection.takeIf { slideShowPlaying }
+
+    private val advanceRunnable = Runnable { advance() }
 
     fun initialize(config: MediaSliderConfiguration) {
         this.config = config
@@ -66,9 +71,7 @@ class MediaSliderController(
     fun totalSlides(): Int = if (::config.isInitialized) config.items.size else 0
 
     fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_ENDED && slideShowPlaying) {
-            if (reverseSlideShowDirection) goToPreviousAsset() else goToNextAsset()
-        }
+        if (playbackState == Player.STATE_ENDED && slideShowPlaying) advance()
     }
 
     fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -81,36 +84,64 @@ class MediaSliderController(
 
     fun onPlayerError(error: PlaybackException) {
         Timber.e(error, "Player error")
-        if (slideShowPlaying) goToNextAsset()
+        if (slideShowPlaying) advance()
         updateKeepScreenOn()
     }
 
-    fun toggleSlideshow(showPlayIndicator: Boolean, reverseSlideShowDirection: Boolean = false) {
-        slideShowPlaying = !slideShowPlaying
-        this.reverseSlideShowDirection = reverseSlideShowDirection
-        val itemType = currentItemTypeOrNull()
+    fun toggleSlideshow(showPlayIndicator: Boolean, direction: SlideshowDirection = slideshowDirection) {
         if (slideShowPlaying) {
-            if (itemType == SliderItemType.IMAGE) startTimerNextAsset()
-            config.controllerPlugins.forEach { it.onSlideshowStarted(itemType, this, config, context, mainHandler) }
-        } else {
+            slideShowPlaying = false
             removeGoToAssetCallbackFromMainHandler()
             config.controllerPlugins.forEach { it.onSlideShowStopped(this, mainHandler) }
+        } else {
+            startSlideshow(direction)
         }
         updateKeepScreenOn()
         if (showPlayIndicator) showTemporaryPlayIndicator()
     }
 
+    /**
+     * What the slideshow button for [direction] does: start from the current photo or video, turn a
+     * slideshow around that runs the other way, or stop one that already runs this way.
+     */
+    fun startTurnOrStopSlideshow(direction: SlideshowDirection) {
+        if (runningDirection == direction) {
+            toggleSlideshow(showPlayIndicator = false)
+            return
+        }
+        // Resumes a paused video, because only the end of it moves the slideshow on.
+        if (!isVideoOverOrBroken()) currentPlayer?.play()
+        startSlideshow(direction)
+        updateKeepScreenOn()
+    }
+
+    private fun startSlideshow(direction: SlideshowDirection) {
+        slideShowPlaying = true
+        slideshowDirection = direction
+        val itemType = currentItemTypeOrNull()
+        if (itemType == SliderItemType.IMAGE) startTimerNextAsset()
+        config.controllerPlugins.forEach { it.onSlideshowStarted(itemType, this, config, context, mainHandler) }
+        // A video that is over or broken gives no signal to move on any more.
+        if (itemType == SliderItemType.VIDEO && isVideoOverOrBroken()) advance()
+    }
+
+    private fun isVideoOverOrBroken(): Boolean =
+        currentPlayer?.let { it.playbackState == Player.STATE_ENDED || it.playerError != null } == true
+
+    private fun advance() = when (slideshowDirection) {
+        SlideshowDirection.FORWARD -> goToNextAsset()
+        SlideshowDirection.BACKWARD -> goToPreviousAsset()
+    }
+
     fun startTimerNextAsset() {
         removeGoToAssetCallbackFromMainHandler()
         val intervalMs = config.playback.interval * MILLIS_PER_SECOND
-        val runnable = if (reverseSlideShowDirection) goToPreviousAssetRunnable else goToNextAssetRunnable
-        mainHandler.postDelayed(runnable, intervalMs)
+        mainHandler.postDelayed(advanceRunnable, intervalMs)
         config.controllerPlugins.forEach { it.onAssetTimerStarted(intervalMs, this, config, context, mainHandler) }
     }
 
     fun removeGoToAssetCallbackFromMainHandler() {
-        mainHandler.removeCallbacks(goToPreviousAssetRunnable)
-        mainHandler.removeCallbacks(goToNextAssetRunnable)
+        mainHandler.removeCallbacks(advanceRunnable)
     }
 
     fun cancelNextAssetTimer() {

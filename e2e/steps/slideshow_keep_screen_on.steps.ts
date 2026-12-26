@@ -16,7 +16,7 @@ async function waitForScreenKeptOn(expected: boolean, message: string): Promise<
 }
 
 When('I start playing the slideshow', async () => {
-  await dpadSelect(byTagMatching('.*:id/slider_ctrl_play_pause'))
+  await dpadSelect(byTagMatching('.*:id/slider_ctrl_slideshow_forward'))
 })
 
 When('the slideshow moves on from {string}', async (position: string) => {
