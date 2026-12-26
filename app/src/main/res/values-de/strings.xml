@@ -574,7 +574,7 @@
     <string name="asset_badge_video">Video</string>
     <string name="asset_badge_favorite">Favorit</string>
     <string name="settings_layout_and_overlay">Layout &amp; Overlay</string>
-    <string name="seasonal_span">Jedes Jahr: %1$s, %2$s</string>
+    <string name="seasonal_span">Jeder %1$s, %2$s</string>
     <string name="seasonal_title">%1$s früherer Jahre</string>
     <string name="recent_week_badge">+%1$d diese Woche</string>
     <string name="albums_search_hint">Alben suchen</string>
