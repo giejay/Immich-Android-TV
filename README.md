@@ -51,7 +51,7 @@ include:
 
 ### Phone sign-in with OAuth (recommended)
 
-Choose **Sign in by phone (OAuth)** on the TV and scan the QR code with your phone. The
+Choose **Sign in by phone** on the TV and scan the QR code with your phone. The
 companion server ([Immich-Android-TV-Authentication](https://github.com/giejay/Immich-Android-TV-Authentication))
 sends your phone through Immich's own OAuth endpoints to your identity provider (IdP, e.g.
 Authentik/Keycloak); after you sign in there, the companion uses the resulting Immich session
@@ -60,6 +60,10 @@ below), logs the session out, and hands the key to the TV. Your password is neve
 the companion in this flow, no session token is stored on the TV, and re-signing-in deletes
 the previously minted companion key. If the stored key is revoked in Immich, the app notices
 at startup and returns to the sign-in chooser.
+
+> **Requires the companion update:** the QR code deep-links to the companion's
+> `/oauth` page, which older companion deployments do not have — phone sign-in
+> fails there until the companion (Immich-Android-TV-Authentication) is updated.
 
 Setup (admin, once):
 
@@ -81,7 +85,7 @@ Setup (admin, once):
    **with trailing slash** (e.g. `https://auth.example.com/`) and `api_key` to the same secret
    as the companion's `API_KEY` — the TV sends it as `x-api-key` when talking to the companion.
 
-Then, on the TV: **Sign in by phone (OAuth)** → scan the QR → on the phone, enter your Immich
+Then, on the TV: **Sign in by phone** → scan the QR → on the phone, enter your Immich
 server URL and complete the IdP sign-in. This requires OAuth to be enabled on that Immich
 server.
 
