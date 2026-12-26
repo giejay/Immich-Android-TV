@@ -13,7 +13,7 @@
     <string name="filename">Dateiname</string>
     <string name="filepath">Dateipfad</string>
     <string name="favorite">Favorit</string>
-    <string name="media_count">Medienanzahl</string>
+    <string name="media_count">Anzahl</string>
     <string name="image_controller_next">Weiter</string>
     <string name="people">Personen</string>
     <string name="image_controller_previous">Zurück</string>
@@ -29,9 +29,9 @@
     <string name="slider_controls_video">Video</string>
     <string name="slider_controls_interval_seconds">%1$d Sek.</string>
     <string name="slider_controls_interval">Diashow-Intervall</string>
-    <string name="slider_controls_shuffle">Zufallswiedergabe</string>
+    <string name="slider_controls_shuffle">Zufällig abspielen</string>
     <string name="slider_controls_details">Details</string>
-    <string name="slider_controls_overlay">Einblendungen</string>
+    <string name="slider_controls_overlay">Overlay</string>
     <string name="open_in_external_player">In externem Player öffnen</string>
     <string name="no_external_player_found">Kein externer Player gefunden</string>
     <string name="story_progress_count">%1$d/%2$d</string>
