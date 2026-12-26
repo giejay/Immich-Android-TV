@@ -22,6 +22,10 @@
     <string name="media_mute">Ton aus</string>
     <string name="media_play">Abspielen</string>
     <string name="media_pause">Pause</string>
+    <string name="slider_controls_slideshow_forward">Diashow vorwärts abspielen</string>
+    <string name="slider_controls_slideshow_backward">Diashow rückwärts abspielen</string>
+    <string name="slider_controls_slideshow_stop">Diashow stoppen</string>
+    <string name="slider_controls_video">Video</string>
     <string name="open_in_external_player">In anderem Player öffnen</string>
     <string name="no_external_player_found">Kein anderer Player gefunden</string>
 </resources>

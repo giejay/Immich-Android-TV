@@ -6,6 +6,10 @@
     <string name="media_mute">Без звука</string>
     <string name="media_play">Воспроизвести</string>
     <string name="media_pause">Пауза</string>
+    <string name="slider_controls_slideshow_forward">Запустить слайд-шоу вперёд</string>
+    <string name="slider_controls_slideshow_backward">Запустить слайд-шоу назад</string>
+    <string name="slider_controls_slideshow_stop">Остановить слайд-шоу</string>
+    <string name="slider_controls_video">Видео</string>
     <string name="open_in_external_player">Открыть во внешнем плеере</string>
     <string name="no_external_player_found">Внешний плеер не найден</string>
     <string name="story_progress_count">%1$d/%2$d</string>

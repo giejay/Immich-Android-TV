@@ -21,6 +21,7 @@ import nl.giejay.mediaslider.model.SliderItemType
 import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.overlay.SliderStyle
 import nl.giejay.mediaslider.view.MediaSliderController
+import nl.giejay.mediaslider.view.SlideshowDirection
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -136,13 +137,13 @@ class ControlsOverlayPlugin(
     ) {
         currentController = controller
         currentConfig = config
-        syncPlayPauseIcon()
+        refreshAppearance()
         rescheduleAutoHide()
     }
 
     override fun onSlideShowStopped(controller: MediaSliderController, handler: Handler) {
         currentController = controller
-        syncPlayPauseIcon()
+        refreshAppearance()
         updateAutoHide()
     }
 
@@ -247,7 +248,7 @@ class ControlsOverlayPlugin(
         syncBarState()
         v.rootContainer.visibility = View.VISIBLE
         currentController?.setControlsVisible(true)
-        v.playPauseButton.requestFocus()
+        v.focusFirstButton(isVideoItem, currentController?.runningDirection)
         if (isVideoItem) startVideoPolling()
         rescheduleAutoHide()
     }
@@ -262,20 +263,18 @@ class ControlsOverlayPlugin(
     private fun wireButtonListeners(v: ControlsBarViews) {
         v.previousButton.setOnClickListener {
             rescheduleAutoHide()
-            currentController?.goToPreviousAsset()
+            currentController?.skipToPreviousAndRestartTimer()
         }
+        v.slideshowGroup.backwardButton.setOnClickListener { onSlideshowButton(SlideshowDirection.BACKWARD) }
+        v.slideshowGroup.forwardButton.setOnClickListener { onSlideshowButton(SlideshowDirection.FORWARD) }
         v.playPauseButton.setOnClickListener {
-            if (isVideoItem) {
-                currentController?.toggleVideoPlayPause()
-            } else {
-                currentController?.toggleSlideshow(showPlayIndicator = false)
-            }
+            currentController?.toggleVideoPlayPause()
             syncPlayPauseIcon()
             rescheduleAutoHide()
         }
         v.nextButton.setOnClickListener {
             rescheduleAutoHide()
-            currentController?.goToNextAsset()
+            currentController?.skipToNextAndRestartTimer()
         }
         v.muteButton.setOnClickListener {
             currentController?.toggleMute()
@@ -317,6 +316,11 @@ class ControlsOverlayPlugin(
         v.seekBar.setOnSeekBarChangeListener(seekBarListener())
     }
 
+    private fun onSlideshowButton(direction: SlideshowDirection) {
+        currentController?.startTurnOrStopSlideshow(direction)
+        rescheduleAutoHide()
+    }
+
     private fun seekBarListener(): SeekBar.OnSeekBarChangeListener =
         object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(seekBar: SeekBar) {
@@ -347,16 +351,17 @@ class ControlsOverlayPlugin(
             R.string.slider_controls_interval_seconds,
             cfg?.playback?.interval ?: ControlsIntervalCycler.PRESETS.first(),
         )
-        v.muteButton.visibility = if (isVideoItem) View.VISIBLE else View.GONE
-        val hasExternal = isVideoItem && !item?.url.isNullOrBlank()
-        v.externalPlayerButton.visibility = if (hasExternal) View.VISIBLE else View.GONE
-        v.videoProgressRow.visibility = if (isVideoItem) View.VISIBLE else View.GONE
+        v.showVideoControls(
+            isVideo = isVideoItem,
+            canOpenExternally = !item?.url.isNullOrBlank(),
+            running = currentController?.runningDirection,
+        )
         v.detailsButton.visibility = if (callbacks.allowDetails) View.VISIBLE else View.GONE
         v.favoriteButton.visibility = if (callbacks.allowFavorite && !hasSecondary) View.VISIBLE else View.GONE
         v.overlayButton.visibility = if (callbacks.allowOverlayEditor) View.VISIBLE else View.GONE
         syncPlayPauseIcon()
         syncFavoriteIcon(item?.mainItem?.isFavorite == true)
-        wireFocusOrder(v, isVideoItem)
+        v.wireFocusOrder(showSeekRow = isVideoItem)
         refreshAppearance()
         if (isVideoItem && v.rootContainer.visibility == View.VISIBLE) {
             updateVideoProgress()
@@ -366,33 +371,9 @@ class ControlsOverlayPlugin(
         }
     }
 
-    private fun wireFocusOrder(v: ControlsBarViews, showSeekRow: Boolean) {
-        val rowButtons = listOf(
-            v.previousButton,
-            v.playPauseButton,
-            v.nextButton,
-            v.muteButton,
-            v.externalPlayerButton,
-            v.intervalButton,
-            v.shuffleButton,
-            v.detailsButton,
-            v.favoriteButton,
-            v.overlayButton,
-        ).filter { it.visibility == View.VISIBLE }
-
-        rowButtons.forEachIndexed { idx, btn ->
-            btn.nextFocusLeftId = rowButtons.getOrNull(idx - 1)?.id ?: btn.id
-            btn.nextFocusRightId = rowButtons.getOrNull(idx + 1)?.id ?: btn.id
-            btn.nextFocusUpId = if (showSeekRow) v.seekBar.id else btn.id
-            btn.nextFocusDownId = btn.id
-        }
-        v.seekBar.nextFocusUpId = v.seekBar.id
-        v.seekBar.nextFocusDownId = v.playPauseButton.id
-    }
-
     private fun syncPlayPauseIcon() {
         val v = views ?: return
-        val playing = isPlaying()
+        val playing = currentController?.currentPlayer?.isPlaying == true
         v.playPauseIcon.setImageResource(if (playing) R.drawable.ic_slider_pause else R.drawable.ic_slider_play)
         v.playPauseButton.contentDescription = v.playPauseButton.context.getString(
             if (playing) R.string.media_pause else R.string.media_play,
@@ -410,6 +391,7 @@ class ControlsOverlayPlugin(
         val style = currentConfig?.sliderStyle ?: SliderStyle()
         val isFav = currentItem?.mainItem?.isFavorite == true
         ControlsPillFactory.applyStyle(v, style, isShuffleActive, isFav)
+        v.slideshowGroup.show(style, currentController?.runningDirection)
     }
 
     private fun updateBottomProgress(config: MediaSliderConfiguration, slideIndex: Int) {

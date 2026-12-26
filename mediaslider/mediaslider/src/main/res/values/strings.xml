@@ -25,6 +25,10 @@
     <string name="media_unmute">Unmute</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
+    <string name="slider_controls_slideshow_forward">Play slideshow forward</string>
+    <string name="slider_controls_slideshow_backward">Play slideshow backward</string>
+    <string name="slider_controls_slideshow_stop">Stop slideshow</string>
+    <string name="slider_controls_video">Video</string>
     <string name="slider_controls_interval_seconds">%1$d s</string>
     <string name="slider_controls_interval">Slide interval</string>
     <string name="slider_controls_shuffle">Shuffle</string>

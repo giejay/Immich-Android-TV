@@ -317,6 +317,9 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
     fun isSlideshowPlaying(): Boolean = controller.slideShowPlaying
 
+    /** The direction the slideshow is moving in, or null while it is stopped. */
+    fun runningDirection(): SlideshowDirection? = controller.runningDirection
+
     fun isControllerVisible(): Boolean = controller.isControllerVisible
 
     fun setExternalOverlayActive(active: Boolean) {
@@ -346,8 +349,10 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
     }
 
     /** Delegates to [MediaSliderController.toggleSlideshow]. Part of the public API for external callers. */
-    open fun toggleSlideshow(showPlayIndicator: Boolean) = controller.toggleSlideshow(showPlayIndicator)
-
+    open fun toggleSlideshow(
+        showPlayIndicator: Boolean,
+        direction: SlideshowDirection = controller.slideshowDirection,
+    ) = controller.toggleSlideshow(showPlayIndicator, direction)
 
     companion object {
         @SuppressLint("UnsafeOptInUsageError")
