@@ -45,6 +45,16 @@ data object API_KEY : StringPref(
     override fun toPrefValue(value: String): String = ApiKeyCipher.encrypt(value)
 }
 
+// Id of the API key currently stored under API_KEY, when the companion minted it
+// (OAuth sign-in). Empty when unknown: manual entry, demo mode, password-flow
+// companions, and pre-Task-7 installs. An id alone cannot authenticate, so unlike
+// the secret it is stored plain. Internal only — not shown in settings screens.
+data object API_KEY_ID : StringPref(
+    defaultValue = "",
+) {
+    override fun key(): String = "apiKeyId"
+}
+
 data object HOST_NAME : StringPref(
     defaultValue = "",
     titleRes = R.string.server_url_text,

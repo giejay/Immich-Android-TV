@@ -28,6 +28,7 @@ import nl.giejay.android.tv.immich.api.AuthenticationClient
 import nl.giejay.android.tv.immich.api.service.DeviceConfigResponse
 import nl.giejay.android.tv.immich.databinding.FragmentAuthByPhoneBinding
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY_ID
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import timber.log.Timber
@@ -43,11 +44,24 @@ class AuthByPhoneFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         val binding = FragmentAuthByPhoneBinding.inflate(inflater, container, false)
+        binding.manualEntryFallback.setOnClickListener {
+            job?.cancel()
+            try {
+                findNavController().navigate(
+                    AuthByPhoneFragmentDirections.actionGlobalSignInFragment(),
+                    NavOptions.Builder().setPopUpTo(R.id.authByPhoneFragment, true).build(),
+                )
+            } catch (e: IllegalStateException) {
+                Timber.w(e, "Could not navigate to manual sign-in: fragment likely detached")
+            }
+        }
         ioScope.launch {
             fetchDeviceCode { code ->
                 val context = context ?: return@fetchDeviceCode
                 val authUrl = context.getString(R.string.authentication_url)
-                val data = QrData.Url("$authUrl?code=$code")
+                // OAuth is the default sign-in method: deep-link its page. (Older
+                // app builds point at the root, which the companion redirects here.)
+                val data = QrData.Url("${authUrl}oauth?code=$code")
                 val drawable: Drawable = QrCodeDrawable(data)
                 binding.qr.setImageDrawable(drawable)
                 binding.qr.visibility = View.VISIBLE
@@ -113,6 +127,7 @@ class AuthByPhoneFragment : Fragment() {
             ) {
                 PreferenceManager.save(API_KEY, config.configuration.apiKey)
                 PreferenceManager.save(HOST_NAME, config.configuration.host)
+                PreferenceManager.save(API_KEY_ID, config.configuration.keyId)
                 findNavController.navigate(
                     AuthByPhoneFragmentDirections.actionGlobalHomeFragment(),
                     NavOptions.Builder().setPopUpTo(R.id.authFragment, true)

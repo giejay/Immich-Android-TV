@@ -81,6 +81,21 @@ object ApiUtil {
         return "${hostName.lowercase()}/api/people/$personId/thumbnail"
     }
 
+    const val STATUS_UNAUTHORIZED = 401
+    const val STATUS_NOT_FOUND = 404
+
+    /**
+     * HTTP status embedded in an [executeAPICall] error string, in either rendered
+     * form: "Invalid status (401) returned by Immich Server: …" or
+     * "Could not fetch data from API, status: 401". Null when the message carries none.
+     */
+    fun errorStatusCode(error: String?): Int? {
+        if (error == null) return null
+        val invalidStatus = Regex("""Invalid status \((\d{3})\)""").find(error)
+        val httpStatus = Regex("""status: (\d{3})(?![0-9])""").find(error)
+        return (invalidStatus ?: httpStatus)?.groupValues?.get(1)?.toIntOrNull()
+    }
+
     suspend fun <T> executeAPICall(expectedStatus: Int, handler: suspend () -> Response<T>): Either<String, T> {
         try {
             val res = handler()

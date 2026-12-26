@@ -12,6 +12,7 @@ import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addAction
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addCheckedAction
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY_ID
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
@@ -84,6 +85,7 @@ class AuthFragmentStep1 : GuidedStepSupportFragment() {
                 PreferenceManager.save(SCREENSAVER_PEOPLE, emptySet())
                 PreferenceManager.save(API_KEY, requireContext().resources.getString(R.string.api_key))
                 PreferenceManager.save(HOST_NAME, hostName)
+                PreferenceManager.save(API_KEY_ID, "")
                 navController.navigate(AuthFragmentStep1Directions.actionGlobalHomeFragment(), NavOptions.Builder().setPopUpTo(R.id.authFragment, true).build())
             } else if (SELECTED_OPTION == ACTION_SIGN_IN) {
                 if (PreferenceManager.hostName == hostName) {

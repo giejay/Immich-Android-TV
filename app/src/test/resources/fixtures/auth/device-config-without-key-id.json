@@ -1,0 +1,7 @@
+{
+  "status": "SUCCESS",
+  "configuration": {
+    "apiKey": "test-secret-key",
+    "host": "https://immich.example.com"
+  }
+}

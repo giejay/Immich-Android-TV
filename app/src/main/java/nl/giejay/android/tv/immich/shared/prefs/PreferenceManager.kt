@@ -87,6 +87,7 @@ object PreferenceManager {
     fun removeApiSettings() {
         save(HOST_NAME, "")
         save(API_KEY, "")
+        save(API_KEY_ID, "")
     }
 
     private fun removeStringSetItem(item: String, prefKey: StringSetPref) {

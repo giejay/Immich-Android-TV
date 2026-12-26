@@ -196,8 +196,8 @@ sealed class BooleanPref(
 
 sealed class StringPref(
     defaultValue: String,
-    @StringRes titleRes: Int,
-    @StringRes summaryRes: Int,
+    @StringRes titleRes: Int = 0,
+    @StringRes summaryRes: Int = 0,
 ) : Pref<String, EditTextPreference, String>(defaultValue, titleRes, summaryRes) {
     override fun save(sharedPreferences: SharedPreferences, value: String) {
         sharedPreferences.edit().putString(key(), value).apply()

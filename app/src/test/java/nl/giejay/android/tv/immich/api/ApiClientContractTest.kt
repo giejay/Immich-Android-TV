@@ -329,6 +329,11 @@ class ApiClientContractTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("memories.json")))
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("unique_paths.json")))
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("asset_detail.json")))
+        // Immich v3 has no PATCH /assets/{id}: the PATCH attempt 404s, then PUT succeeds.
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"message":"Cannot PATCH /api/assets/asset-101","statusCode":404}"""),
+        )
         server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("asset_detail.json")))
         server.enqueue(MockResponse().setResponseCode(400).setBody(fixture("error_validation.json")))
 
@@ -347,16 +352,31 @@ class ApiClientContractTest {
         assertThat(asset.exifInfo?.iso).isEqualTo(100)
         assertThat(updated.isFavorite).isTrue()
 
-        // Drain 4 successful requests, inspect the PUT and the 400 error.
+        // Drain the first 3 requests, then inspect the PATCH attempt and its PUT fallback.
         server.takeRequest()
         server.takeRequest()
         server.takeRequest()
+        val patchReq = server.takeRequest()
+        assertThat(patchReq.method).isEqualTo("PATCH")
+        assertThat(patchReq.path).isEqualTo("/api/assets/asset-101")
         val putReq = server.takeRequest()
         assertThat(putReq.method).isEqualTo("PUT")
         assertThat(putReq.path).isEqualTo("/api/assets/asset-101")
 
         assertThat(errorResult.isLeft()).isTrue()
         assertThat(errorResult.leftOrNull()).contains("size must not be greater than 1000")
+    }
+
+    @Test
+    fun updateFavoriteUsesPatchWhenServerSupportsIt() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(fixture("asset_detail.json")))
+
+        val updated = client.updateFavorite("asset-101", true).getOrNull()!!
+
+        assertThat(updated.isFavorite).isTrue()
+        val patchReq = server.takeRequest()
+        assertThat(patchReq.method).isEqualTo("PATCH")
+        assertThat(patchReq.path).isEqualTo("/api/assets/asset-101")
     }
 
     @Test
