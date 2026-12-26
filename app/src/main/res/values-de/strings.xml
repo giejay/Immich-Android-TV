@@ -211,7 +211,7 @@
     <string name="filtering">Filter</string>
 
     <!-- Home screen channels -->
-    <string name="home_screen_channels">Kanäle auf dem Startbildschirm</string>
+    <string name="home_screen_channels">Startbildschirmkanäle</string>
     <string name="home_screen_channels_settings">Einstellungen für Startbildschirm-Kanäle</string>
     <string name="channel_recent_photos">Neueste Fotos</string>
     <string name="enable_home_screen_channels">Kanäle auf dem Startbildschirm zeigen</string>
