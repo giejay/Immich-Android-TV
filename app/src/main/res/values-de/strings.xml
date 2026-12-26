@@ -46,7 +46,7 @@
     <string name="settings">Einstellungen</string>
     <string name="edit">Bearbeiten</string>
     <string name="photos">Fotos</string>
-    <string name="random">Zufall</string>
+    <string name="random">Zufällig</string>
     <string name="people">Personen</string>
     <string name="recent">Neueste</string>
     <string name="albums">Alben</string>
@@ -120,7 +120,7 @@
     <string name="play_sound">Ton abspielen</string>
     <string name="play_sound_screensaver">Ton der Videos im Bildschirmschoner abspielen</string>
     <string name="screensaver_type">Art des Bildschirmschoners</string>
-    <string name="screensaver_type_desc">Was gezeigt wird: Alben, Zufall, Neueste usw.</string>
+    <string name="screensaver_type_desc">Was gezeigt wird: Alben, Zufällig, Neueste usw.</string>
     <string name="screensaver_start_now">Jetzt starten</string>
     <string name="screensaver_start_now_desc">Bildschirmschoner sofort starten</string>
 
@@ -542,14 +542,14 @@
     <string name="search_date_whole_year_hint">Ganzes Jahr %1$d. Wähle einen Monat, um einzugrenzen.</string>
     <string name="search_date_month_hint">Wähle denselben Monat erneut für das ganze Jahr.</string>
     <string name="search_suggestions_title">Beschreibe ein Foto</string>
-    <string name="search_suggestions_subtitle">Die intelligente Suche versteht, was auf deinen Fotos ist, nicht nur deren Namen.</string>
+    <string name="search_suggestions_subtitle">Die intelligente Suche versteht nicht nur die Namen deiner Fotos, sondern auch, was darauf zu sehen ist.</string>
     <string-array name="search_suggestions">
-        <item>Sonnenuntergang am Strand</item>
-        <item>Kinder spielen im Schnee</item>
-        <item>Geburtstagstorte</item>
-        <item>Hund im Garten</item>
-        <item>rotes Auto</item>
-        <item>Abendessen mit der Familie</item>
+        <item>sonnenuntergang am strand</item>
+        <item>kinder spielen im schnee</item>
+        <item>geburtstagstorte</item>
+        <item>hund im garten</item>
+        <item>rotes auto</item>
+        <item>abendessen mit der familie</item>
     </string-array>
     <string name="search_clear_filters">Filter löschen</string>
     <string name="search_places">Orte</string>
@@ -584,7 +584,7 @@
     <string name="screensaver_enabled_desc">Bildschirmschoner automatisch starten, wenn der Fernseher inaktiv ist</string>
     <string name="screensaver_home_status_primary">Startet bei Inaktivität</string>
     <string name="screensaver_home_status_off">Aus</string>
-    <string name="screensaver_home_status_secondary">Intervall %1$d s</string>
+    <string name="screensaver_home_status_secondary">Intervall %1$d Sek.</string>
     <string name="overlay_scale_xlarge">XL</string>
     <string name="overlay_add_field_zone">Feld zu diesem Bereich hinzufügen</string>
     <string name="overlay_reorder_hint">Hoch / Runter zum Verschieben · OK zum Ablegen</string>
