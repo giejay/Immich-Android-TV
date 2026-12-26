@@ -39,6 +39,7 @@ class PreferencesJvmTest {
     @Test
     fun preservesShippedPreferenceKeys() {
         assertThat(API_KEY.key()).isEqualTo("apiKey")
+        assertThat(API_KEY_ID.key()).isEqualTo("apiKeyId")
         assertThat(HOST_NAME.key()).isEqualTo("hostName")
         assertThat(DISABLE_SSL_VERIFICATION.key()).isEqualTo("disableSSLVerification")
         assertThat(DEBUG_MODE.key()).isEqualTo("debug_mode")
@@ -69,12 +70,19 @@ class SharedAppPreferencesRobolectricTest {
         sharedPrefs.edit().clear().commit()
         val appPrefs = SharedAppPreferences(sharedPrefs)
 
+        assertThat(appPrefs.get(API_KEY_ID)).isEqualTo("")
+
         appPrefs.save(HOST_NAME, "https://immich.example.com/")
+        appPrefs.save(API_KEY_ID, "3c71f194-99c6-453d-9b5f-d70090d5e43a")
         appPrefs.save(SCREENSAVER_TYPE, ScreenSaverType.PEOPLE)
         appPrefs.save(SCREENSAVER_ENABLED, false)
         appPrefs.save(PHOTOS_SORTING, PhotosOrder.NEWEST_OLDEST)
 
         assertThat(appPrefs.hostName).isEqualTo("https://immich.example.com")
+        assertThat(appPrefs.get(API_KEY_ID)).isEqualTo("3c71f194-99c6-453d-9b5f-d70090d5e43a")
+        // Stored plain (unlike the encrypted API_KEY secret): an id cannot authenticate.
+        assertThat(sharedPrefs.getString("apiKeyId", null))
+            .isEqualTo("3c71f194-99c6-453d-9b5f-d70090d5e43a")
         assertThat(appPrefs.get(SCREENSAVER_TYPE)).isEqualTo(ScreenSaverType.PEOPLE)
         assertThat(appPrefs.get(SCREENSAVER_ENABLED)).isFalse()
         assertThat(appPrefs.observe(SCREENSAVER_TYPE).first()).isEqualTo(ScreenSaverType.PEOPLE)

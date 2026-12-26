@@ -14,10 +14,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.settings.observeAppearanceSettings
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY_ID
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.NAV_POSITION
@@ -37,6 +40,7 @@ private data class HomeContentState(
     val selectedDestinationId: String = HOME_OVERVIEW_ID,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
+    val sessionRevoked: Boolean = false,
 )
 
 @HiltViewModel
@@ -86,6 +90,7 @@ class HomeViewModel @Inject constructor(
             ),
             isLoading = content.isLoading,
             errorMessage = content.errorMessage,
+            sessionRevoked = content.sessionRevoked,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -126,15 +131,28 @@ class HomeViewModel @Inject constructor(
     fun refresh(sections: Set<HomeSection> = currentRequiredSections()) {
         loadJob?.cancel()
         loadedSections = sections
-        contentState.value = contentState.value.copy(isLoading = true, errorMessage = null)
+        // Capture the credentials this load runs with: a 401 arriving after the user
+        // re-signed-in must not clear the new credentials.
+        val apiKeyAtLoad = preferences.get(API_KEY)
+        contentState.value = contentState.value.copy(isLoading = true, errorMessage = null, sessionRevoked = false)
         loadJob = viewModelScope.launch {
             repository.loadHomeSnapshot(sections).collect { result ->
                 result.fold(
                     ifLeft = { error ->
                         loadedSections = emptySet()
+                        val revoked = ApiUtil.errorStatusCode(error) == ApiUtil.STATUS_UNAUTHORIZED &&
+                            preferences.get(API_KEY) == apiKeyAtLoad
+                        if (revoked) {
+                            // Stored key was revoked server-side: drop it (host is kept
+                            // for the manual-entry prefill) and let the UI return to the
+                            // sign-in chooser instead of showing a broken Home.
+                            preferences.save(API_KEY, "")
+                            preferences.save(API_KEY_ID, "")
+                        }
                         contentState.value = contentState.value.copy(
                             isLoading = false,
                             errorMessage = error,
+                            sessionRevoked = revoked,
                         )
                     },
                     ifRight = { snapshot ->

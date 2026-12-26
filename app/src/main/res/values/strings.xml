@@ -252,8 +252,8 @@
     <!-- Auth step 1 -->
     <string name="auth_sign_in_by_api_key">Sign in by API key</string>
     <string name="auth_sign_in_by_api_key_desc">Login to your Immich instance by entering your API key.</string>
-    <string name="auth_sign_in_by_phone">Sign in by phone</string>
-    <string name="auth_sign_in_by_phone_desc">Login to your Immich instance by scanning a QR code with your phone. Note: this only works if your Immich server is accessible from the internet (not for local/private IP addresses).</string>
+    <string name="auth_sign_in_by_phone">Sign in by phone (OAuth)</string>
+    <string name="auth_sign_in_by_phone_desc">Sign in with OAuth by scanning a QR code with your phone: your browser opens your server\'s sign-in provider and a scoped API key is created for this TV. Requires OAuth enabled on your Immich server, reachable from the internet (not for local/private IP addresses). If OAuth is not enabled, use API-key sign-in instead.</string>
     <string name="auth_demo_mode">Demo mode</string>
     <string name="auth_demo_mode_desc">Login to a demo Immich instance.</string>
 
@@ -274,8 +274,10 @@
     <string name="server_check_unreachable">Could not reach the server. Check the address, your network and the SSL verification setting.</string>
 
     <!-- Auth by phone -->
+    <string name="auth_by_phone_oauth_hint">Complete OAuth sign-in in your phone browser</string>
+    <string name="auth_by_phone_use_manual_entry">Use manual API-key entry instead</string>
     <string name="or_enter_code_on_auth_url">Or enter the code %1$s on %2$s</string>
-    <string name="auth_timeout_recreating_qr">Did not authenticate within the timeout, recreating QR code.</string>
+    <string name="auth_timeout_recreating_qr">Did not authenticate within the timeout, showing a new QR code. If your server has OAuth disabled, go back and choose \'Sign in by API key\'.</string>
     <string name="invalid_server_url_or_api_key">Invalid Server URL or API key, try scanning again!</string>
     <string name="could_not_fetch_qr">Could not fetch QR code: %1$s</string>
     <string name="could_not_fetch_qr_short">Could not fetch QR code</string>

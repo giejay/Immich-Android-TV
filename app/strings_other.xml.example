@@ -2,6 +2,12 @@
     <!-- Api key and URL for Demo environment (omiting /api for immich installation to use as demo / default -->
     <string name="host_name">https://10.1.15.216:2283</string>
     <string name="api_key">GetSecretAPIKeyFromUI</string>
-    <!-- Link to remote system supporting phone authentication, see: https://github.com/giejay/Immich-Android-TV-Authentication -->
+    <!-- Base URL of the phone sign-in companion server, WITH trailing slash, e.g.
+         https://auth.example.com/ — see "Signing in" in README.md for the OAuth admin
+         setup (enable OAuth in Immich, register https://<companion-host>/oauth/callback
+         at your IdP). The TV shows this URL in its QR code and polls it for the minted
+         scoped API key. The api_key above doubles as the shared secret sent to the
+         companion as x-api-key: set it to the same value as the companion's API_KEY
+         environment variable. -->
     <string name="authentication_url">https://example.com/authentication_using_phone_url</string>
 </resources>

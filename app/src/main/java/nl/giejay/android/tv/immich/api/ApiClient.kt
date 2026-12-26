@@ -26,6 +26,7 @@ import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.api.model.toTimelineAssets
 import nl.giejay.android.tv.immich.api.serializer.ApiJson
 import nl.giejay.android.tv.immich.api.service.ApiService
+import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.api.util.ApiUtil.executeAPICall
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
@@ -342,8 +343,19 @@ class ApiClient(private val config: ApiClientConfig) {
     }
 
     suspend fun updateFavorite(id: String, isFavorite: Boolean): Either<String, Asset> {
-        return executeAPICall(200) {
+        val patched = executeAPICall(200) {
             service.updateAsset(id, UpdateAssetRequest(isFavorite))
+        }
+        if (patched.isRight()) return patched
+        // Immich v3 has no PATCH /assets/{id} (answers 404); v4 removed PUT. Fall back
+        // to PUT only on 404 — a missing asset also 404s both ways, and then the PUT
+        // error is the one surfaced.
+        return if (ApiUtil.errorStatusCode(patched.leftOrNull()) == ApiUtil.STATUS_NOT_FOUND) {
+            executeAPICall(200) {
+                service.updateAssetLegacy(id, UpdateAssetRequest(isFavorite))
+            }
+        } else {
+            patched
         }
     }
 

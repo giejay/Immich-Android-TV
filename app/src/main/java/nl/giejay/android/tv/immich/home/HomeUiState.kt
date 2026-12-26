@@ -18,4 +18,5 @@ data class HomeUiState(
     val clockLabel: String = "",
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
+    val sessionRevoked: Boolean = false,
 )

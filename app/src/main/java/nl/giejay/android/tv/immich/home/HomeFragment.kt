@@ -17,6 +17,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
 import nl.giejay.android.tv.immich.album.AlbumsScreen
@@ -28,6 +29,7 @@ import nl.giejay.android.tv.immich.assets.feed.AssetFeedsViewModel
 import nl.giejay.android.tv.immich.folders.FoldersRoute
 import nl.giejay.android.tv.immich.folders.FoldersViewModel
 import nl.giejay.android.tv.immich.partners.PartnersScreen
+import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.partners.PartnersViewModel
 import nl.giejay.android.tv.immich.people.PeopleScreen
 import nl.giejay.android.tv.immich.people.PeopleViewModel
@@ -103,6 +105,14 @@ class HomeFragment : Fragment() {
                 if (pendingFolder != null) foldersViewModel.openPathWhenReady(pendingFolder)
             }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(state.sessionRevoked) {
+                if (state.sessionRevoked) {
+                    findNavController().navigate(
+                        HomeFragmentDirections.actionGlobalSignInFragment(),
+                        NavOptions.Builder().setPopUpTo(R.id.homeFragment, true).build(),
+                    )
+                }
+            }
             ImmichTvTheme(theme = ThemeRegistry.resolve(state.themeId, state.accent)) {
                 BentoHomeScreen(
                     state = state,

@@ -53,4 +53,27 @@ class ApiUtilTest {
         )
         verify(mockBody, times(1)).string()
     }
+
+    @Test
+    fun `errorStatusCode detects both rendered forms`() {
+        assertEquals(401, ApiUtil.errorStatusCode("Invalid status (401) returned by Immich Server: Invalid API key"))
+        assertEquals(401, ApiUtil.errorStatusCode("Could not fetch data from API, status: 401"))
+        assertEquals(404, ApiUtil.errorStatusCode("Invalid status (404) returned by Immich Server: Not Found"))
+        assertEquals(404, ApiUtil.errorStatusCode("Could not fetch data from API, status: 404"))
+    }
+
+    @Test
+    fun `errorStatusCode is null for other errors`() {
+        assertEquals(
+            403,
+            ApiUtil.errorStatusCode(
+                "Invalid status (403) returned by Immich Server: Missing required permission: asset.read",
+            ),
+        )
+        assertEquals(null, ApiUtil.errorStatusCode("Server unreachable"))
+        assertEquals(null, ApiUtil.errorStatusCode(null))
+        // Four-digit numbers are not status codes.
+        assertEquals(null, ApiUtil.errorStatusCode("Invalid status (4010) returned by Immich Server: other"))
+        assertEquals(null, ApiUtil.errorStatusCode("Could not fetch data from API, status: 4010"))
+    }
 }
