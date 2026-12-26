@@ -20,8 +20,14 @@
     <string name="slideshow">Presentación</string>
 
     <string name="media_mute">Silenciar</string>
+    <string name="media_unmute">Activar sonido</string>
     <string name="media_play">Reproducir</string>
     <string name="media_pause">Pausar</string>
+    <string name="slider_controls_interval_seconds">%1$d s</string>
+    <string name="slider_controls_interval">Intervalo</string>
+    <string name="slider_controls_shuffle">Aleatorio</string>
+    <string name="slider_controls_details">Detalles</string>
+    <string name="slider_controls_overlay">Información</string>
     <string name="open_in_external_player">Abrir en un reproductor externo</string>
     <string name="no_external_player_found">No se ha encontrado ningún reproductor externo</string>
     <string name="story_progress_count">%1$d/%2$d</string>
