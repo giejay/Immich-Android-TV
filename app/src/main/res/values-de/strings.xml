@@ -212,7 +212,7 @@
 
     <!-- Home screen channels -->
     <string name="home_screen_channels">Startbildschirmkanäle</string>
-    <string name="home_screen_channels_settings">Einstellungen für Startbildschirm-Kanäle</string>
+    <string name="home_screen_channels_settings">Einstellungen für Kanäle auf dem Startbildschirm</string>
     <string name="channel_recent_photos">Neueste Fotos</string>
     <string name="enable_home_screen_channels">Kanäle auf dem Startbildschirm zeigen</string>
     <string name="enable_home_screen_channels_desc">Neueste Fotos und die unten gewählten Alben als Reihen auf dem Startbildschirm zeigen</string>
@@ -226,7 +226,7 @@
     <string name="auth_sign_in_by_api_key">Mit API-Schlüssel anmelden</string>
     <string name="auth_sign_in_by_api_key_desc">Mit deinem API-Schlüssel bei deinem Immich-Server anmelden.</string>
     <string name="auth_sign_in_by_phone">Mit dem Handy anmelden</string>
-    <string name="auth_sign_in_by_phone_desc">Durch Scannen eines QR-Codes mit dem Handy anmelden. Achtung: Das geht nur, wenn dein Immich-Server aus dem Internet erreichbar ist, nicht bei lokalen Adressen im Heimnetz.</string>
+    <string name="auth_sign_in_by_phone_desc">Durch Scannen eines QR-Codes anmelden. Achtung: Immich-Server muss aus dem Internet erreichbar sein.</string>
     <string name="auth_demo_mode">Demo</string>
     <string name="auth_demo_mode_desc">Bei einem Immich-Demoserver anmelden.</string>
 
@@ -390,9 +390,9 @@
     <string name="appearance_nav_right_rail">Leiste rechts</string>
     <string name="appearance_home_sections">Bereiche der Startseite</string>
     <string name="appearance_home_menu">Startseite &amp; Menü</string>
-    <string name="appearance_hidden_suffix">· ausgeblendet</string>
-    <string name="appearance_hidden_note">Ausgeblendete Einträge verschwinden von der Startseite und aus dem Navigationsmenü.</string>
-    <string name="appearance_reset_home">Standard wiederherstellen</string>
+    <string name="appearance_hidden_suffix"> · ausgeblendet</string>
+    <string name="appearance_hidden_note">Ausgeblendete Einträge verschwinden von der Startseite und aus dem Menü.</string>
+    <string name="appearance_reset_home">Zurücksetzen</string>
     <string name="nav_position_left">Links</string>
     <string name="nav_position_top">Oben</string>
     <string name="nav_position_right">Rechts</string>
@@ -484,7 +484,7 @@
     <string name="overlay_fields_in_zone">Felder im Bereich %1$s</string>
     <string name="overlay_available_fields">Verfügbare Felder</string>
     <string name="overlay_empty_zone">Noch keine Felder in diesem Bereich</string>
-    <string name="overlay_reset_defaults">Standard wiederherstellen</string>
+    <string name="overlay_reset_defaults">Zurücksetzen</string>
     <string name="overlay_move_up">Nach oben</string>
     <string name="overlay_move_down">Nach unten</string>
     <string name="overlay_remove_field">Entfernen</string>
@@ -580,7 +580,7 @@
     <string name="albums_search_hint">Alben suchen</string>
     <string name="albums_search_empty">Keine Alben passen zu „%1$s“</string>
     <string name="albums_grid_density">Rasterdichte</string>
-    <string name="screensaver_enabled">Bildschirmschoner an</string>
+    <string name="screensaver_enabled">Bildschirmschoner einschalten</string>
     <string name="screensaver_enabled_desc">Bildschirmschoner automatisch starten, wenn der Fernseher inaktiv ist</string>
     <string name="screensaver_home_status_primary">Startet bei Inaktivität</string>
     <string name="screensaver_home_status_off">Aus</string>
@@ -589,7 +589,7 @@
     <string name="overlay_add_field_zone">Feld zu diesem Bereich hinzufügen</string>
     <string name="overlay_reorder_hint">Hoch / Runter zum Verschieben · OK zum Ablegen</string>
     <string name="overlay_field_size_label">Größe</string>
-    <string name="appearance_reorder_hint_long_press">Zum Umsortieren OK gedrückt halten</string>
+    <string name="appearance_reorder_hint_long_press">OK halten zum Verschieben</string>
     <string name="settings_live_preview">Live-Vorschau</string>
     <string name="settings_live_preview_hint">OK zum Umschalten · ◀ zurück</string>
     <string name="settings_interval_title">Intervall</string>
