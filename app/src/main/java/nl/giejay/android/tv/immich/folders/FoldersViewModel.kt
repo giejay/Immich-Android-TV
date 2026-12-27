@@ -39,6 +39,16 @@ private data class FoldersNavState(
     val errorMessage: String? = null,
 )
 
+/** The slider can page past the preview; such an asset has no tile, so its folder gets focus. */
+private fun FoldersNavState.withFocusOn(assetId: String, previewAssets: List<Asset>): FoldersNavState {
+    val target = when {
+        previewAssets.any { it.id == assetId } -> FolderFocusTarget.Asset(assetId)
+        focusedPath != null -> FolderFocusTarget.Row(focusedPath)
+        else -> FolderFocusTarget.Up
+    }
+    return copy(focusRequest = FolderFocusRequest(target))
+}
+
 private data class FolderPreviewState(
     val folderPath: String = "",
     val assets: List<Asset> = emptyList(),
@@ -116,12 +126,15 @@ class FoldersViewModel @Inject constructor(
 
     fun onAction(action: FoldersAction) {
         when (action) {
-            is FoldersAction.OpenFolder -> openFolder(action.fullPath)
+            is FoldersAction.OpenFolder ->
+                openFolder(action.fullPath, navState.value.tree?.find(action.fullPath).firstRow())
             is FoldersAction.FocusFolder -> navState.value = navState.value.copy(focusedPath = action.fullPath)
             FoldersAction.StepUp -> stepUp()
             is FoldersAction.NavigateTo -> navigateTo(action.fullPath)
             FoldersAction.ToggleIncludeSubfolders ->
                 navState.value = navState.value.copy(includeSubfolders = !navState.value.includeSubfolders)
+            is FoldersAction.RestoreFocusTo ->
+                navState.value = navState.value.withFocusOn(action.assetId, previewState.value.assets)
             FoldersAction.ConsumeFocusRequest -> navState.value = navState.value.copy(focusRequest = null)
             FoldersAction.Refresh -> refreshTree()
         }
@@ -148,14 +161,15 @@ class FoldersViewModel @Inject constructor(
             pendingOpenPath = rawPath
             return
         }
-        resolveClosestFolderPath(tree, rawPath)?.let(::openFolder)
+        // Focus on a subfolder would replace the preview of the folder that was asked for.
+        resolveClosestFolderPath(tree, rawPath)?.let { openFolder(it, FolderFocusTarget.Up) }
     }
 
-    private fun openFolder(fullPath: String) {
+    private fun openFolder(fullPath: String, focusTarget: FolderFocusTarget) {
         navState.value = navState.value.copy(
             currentPath = fullPath,
             focusedPath = null,
-            focusRequest = FolderFocusRequest(FolderFocusTarget.Up),
+            focusRequest = FolderFocusRequest(focusTarget),
         )
     }
 

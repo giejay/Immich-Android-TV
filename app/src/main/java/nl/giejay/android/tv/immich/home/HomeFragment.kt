@@ -25,6 +25,7 @@ import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.assets.feed.AssetFeedScreen
 import nl.giejay.android.tv.immich.assets.feed.AssetFeedSource
 import nl.giejay.android.tv.immich.assets.feed.AssetFeedsViewModel
+import nl.giejay.android.tv.immich.folders.FoldersAction
 import nl.giejay.android.tv.immich.folders.FoldersRoute
 import nl.giejay.android.tv.immich.folders.FoldersViewModel
 import nl.giejay.android.tv.immich.partners.PartnersScreen
@@ -153,6 +154,7 @@ class HomeFragment : Fragment() {
                     assets = foldersViewModel.assetsForSlider(),
                     startAssetId = startAssetId,
                     loadMoreAssets = foldersViewModel.sliderLoadMore(),
+                    onAssetSelected = { foldersViewModel.onAction(FoldersAction.RestoreFocusTo(it)) },
                 )
             }
             HomeSection.TIMELINE.name -> TimelineSection()
@@ -289,12 +291,14 @@ class HomeFragment : Fragment() {
         startAssetId: String? = null,
         timelineView: Boolean = false,
         loadMoreAssets: (suspend () -> Pair<List<Asset>, Boolean>)? = null,
+        onAssetSelected: (assetId: String) -> Unit = {},
     ) {
         sliderLauncher.launch(
             assets = assets,
             startAssetId = startAssetId,
             timelineView = timelineView,
             loadMoreAssets = loadMoreAssets,
+            onAssetSelected = onAssetSelected,
             navigate = {
                 findNavController().navigate(
                     HomeFragmentDirections.actionToPhotoSlider(timelineView, autoPlay = startAssetId == null),

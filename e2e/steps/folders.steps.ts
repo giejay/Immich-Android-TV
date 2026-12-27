@@ -5,6 +5,7 @@ import {
   byTextMatching,
   dpadSelect,
   firstMatch,
+  moveFocusTo,
   waitForVisible,
 } from '@giejay/android-e2e-runner/ui'
 import assert from 'node:assert/strict'
@@ -21,6 +22,7 @@ const FIRST_BREADCRUMB = firstMatch(byTagMatching('folder_crumb_.*'))
 const FOLDER_ROW_COUNTS = byTextMatching('(?s).*[0-9]+ (photo|video|subfolder)s?.*')
 const PREVIEW_GRID = byTag('folder_preview_grid')
 const FIRST_PREVIEW_TILE = firstMatch(byTagMatching('folder_preview_tile_.*'))
+const FOCUSED_PREVIEW_TILE = `${byTagMatching('folder_preview_tile_.*')}.focused(true)`
 const MAX_FOLDER_DEPTH = 8
 
 When('I open the Folders section from the navigation rail', async () => {
@@ -45,6 +47,22 @@ Then('the first folder row says how many photos and videos it holds', async () =
 When('I open the first folder', async () => {
   await dpadSelect(FIRST_FOLDER_ROW)
   await browser.pause(LOAD_MS)
+})
+
+When('I open the folder {string}', async (path: string) => {
+  await dpadSelect(byTag(`folder_row_${path}`), LOAD_TIMEOUT_MS)
+  await browser.pause(LOAD_MS)
+})
+
+// Focusing a row is what puts its folder in the preview.
+When('I preview the folder {string}', async (path: string) => {
+  await moveFocusTo(byTag(`folder_row_${path}`), LOAD_TIMEOUT_MS)
+  await browser.pause(LOAD_MS)
+  await waitForVisible(FIRST_PREVIEW_TILE, LOAD_TIMEOUT_MS)
+})
+
+Then('a preview photo has focus', async () => {
+  await waitForVisible(FOCUSED_PREVIEW_TILE, LOAD_TIMEOUT_MS)
 })
 
 async function railIsShowing(): Promise<boolean> {
