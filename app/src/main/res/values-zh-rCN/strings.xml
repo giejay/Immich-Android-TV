@@ -637,12 +637,4 @@
         <plurals name="person_photo_count">
             <item quantity="other">%1$s 张照片</item>
         </plurals>
-        <string-array name="search_suggestions">
-            <item>海滩日落</item>
-            <item>雪地里的孩子</item>
-            <item>生日蛋糕</item>
-            <item>花园里的小狗</item>
-            <item>红色汽车</item>
-            <item>家庭聚餐</item>
-        </string-array>
 </resources>

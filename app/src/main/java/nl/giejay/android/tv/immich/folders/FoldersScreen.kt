@@ -11,19 +11,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import nl.giejay.android.tv.immich.R
@@ -55,13 +54,10 @@ fun FoldersScreen(
     val rowRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val upRequester = remember { FocusRequester() }
     val playRequester = remember { FocusRequester() }
-    val firstRow = state.subfolders.firstOrNull()?.fullPath
 
     BackHandler(enabled = state.breadcrumbs.isNotEmpty()) { onAction(FoldersAction.StepUp) }
 
-    LaunchedEffect(state.focusRequest) {
-        val request = state.focusRequest ?: return@LaunchedEffect
-        applyFocusRequest(request, state, listState, rowRequesters, upRequester)
+    FolderRowFocusEffect(state, listState, rowRequesters, upRequester) {
         onAction(FoldersAction.ConsumeFocusRequest)
     }
 
@@ -72,8 +68,9 @@ fun FoldersScreen(
             .background(ImmichTheme.colors.background)
             .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenVertical)
             .focusEntryTarget {
-                firstRow?.let { rowRequesters[it] }
-                    ?: if (state.breadcrumbs.isNotEmpty()) upRequester else playRequester
+                state.previewedRow(rowRequesters, upRequester)
+                    ?: state.subfolders.firstOrNull()?.let { rowRequesters[it.fullPath] }
+                    ?: playRequester
             },
     ) {
         FoldersHeader(
@@ -103,6 +100,7 @@ fun FoldersScreen(
                 FolderPreviewPane(
                     state = state,
                     onOpenAsset = onOpenAsset,
+                    onFocusRestored = { onAction(FoldersAction.ConsumeFocusRequest) },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
@@ -114,6 +112,7 @@ fun FoldersScreen(
 private fun FolderPreviewPane(
     state: FoldersUiState,
     onOpenAsset: (assetId: String) -> Unit,
+    onFocusRestored: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
@@ -154,6 +153,8 @@ private fun FolderPreviewPane(
             else -> PreviewGrid(
                 assets = state.previewAssets,
                 onOpenAsset = onOpenAsset,
+                assetToFocus = (state.focusRequest?.target as? FolderFocusTarget.Asset)?.id,
+                onFocusRestored = onFocusRestored,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -164,11 +165,17 @@ private fun FolderPreviewPane(
 private fun PreviewGrid(
     assets: List<FolderPreviewAsset>,
     onOpenAsset: (assetId: String) -> Unit,
+    assetToFocus: String?,
+    onFocusRestored: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ImmichTheme.spacing
+    val gridState = rememberLazyGridState()
+    val restoredTile = remember { FocusRequester() }
+    PreviewTileFocusEffect(assetToFocus, assets, gridState, restoredTile, onFocusRestored)
     LazyVerticalGrid(
         columns = GridCells.Fixed(PREVIEW_COLUMNS),
+        state = gridState,
         modifier = modifier.testTag("folder_preview_grid"),
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -177,7 +184,9 @@ private fun PreviewGrid(
             AssetThumbnailTile(
                 item = asset.toGridItem(),
                 onClick = { onOpenAsset(asset.id) },
-                modifier = Modifier.testTag("folder_preview_tile_${asset.id}"),
+                modifier = Modifier
+                    .testTag("folder_preview_tile_${asset.id}")
+                    .then(if (asset.id == assetToFocus) Modifier.focusRequester(restoredTile) else Modifier),
             )
         }
     }
@@ -189,29 +198,3 @@ private fun FolderPreviewAsset.toGridItem() = AssetGridItem(
     isVideo = isVideo,
     contentDescription = contentDescription,
 )
-
-/** Runs after the new level has been composed, so the row the request names has a requester. */
-private suspend fun applyFocusRequest(
-    request: FolderFocusRequest,
-    state: FoldersUiState,
-    listState: LazyListState,
-    rowRequesters: Map<String, FocusRequester>,
-    upRequester: FocusRequester,
-) {
-    withFrameNanos { }
-    when (val target = request.target) {
-        is FolderFocusTarget.Row -> {
-            val index = state.subfolders.indexOfFirst { it.fullPath == target.fullPath }
-            if (index >= 0) {
-                listState.scrollToItem(if (state.breadcrumbs.isEmpty()) index else index + 1)
-                withFrameNanos { }
-                rowRequesters[target.fullPath]?.let { runCatching { it.requestFocus() } }
-            }
-        }
-        FolderFocusTarget.Up -> if (state.breadcrumbs.isNotEmpty()) {
-            listState.scrollToItem(0)
-            withFrameNanos { }
-            runCatching { upRequester.requestFocus() }
-        }
-    }
-}

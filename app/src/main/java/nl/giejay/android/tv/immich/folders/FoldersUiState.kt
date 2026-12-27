@@ -60,11 +60,14 @@ data class FolderPreviewAsset(
 data class FolderFocusRequest(val target: FolderFocusTarget)
 
 sealed interface FolderFocusTarget {
-    /** Focus the subfolder row for this path, e.g. the folder the user just stepped up out of. */
+    /** Focus the subfolder row for this path: the first one of an opened folder, or the folder just left. */
     data class Row(val fullPath: String) : FolderFocusTarget
 
-    /** Focus the "Up to …" row after opening a subfolder. */
+    /** Focus the "Up to …" row, e.g. after opening a folder without subfolders. */
     data object Up : FolderFocusTarget
+
+    /** Focus this preview tile, e.g. the photo that was last shown in the slider. */
+    data class Asset(val id: String) : FolderFocusTarget
 }
 
 sealed interface FoldersAction {
@@ -73,6 +76,9 @@ sealed interface FoldersAction {
     data object StepUp : FoldersAction
     data class NavigateTo(val fullPath: String) : FoldersAction
     data object ToggleIncludeSubfolders : FoldersAction
+
+    /** The slider shows this asset; it gets focus when the user comes back to the folder browser. */
+    data class RestoreFocusTo(val assetId: String) : FoldersAction
     data object ConsumeFocusRequest : FoldersAction
     data object Refresh : FoldersAction
 }

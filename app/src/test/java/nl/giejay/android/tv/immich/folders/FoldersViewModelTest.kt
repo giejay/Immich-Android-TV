@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -66,10 +67,13 @@ class FoldersViewModelTest {
         // The library root has no name; the screen substitutes "all folders" for it.
         assertThat(opened.parentName).isEmpty()
         assertThat(opened.subfolders.map { it.fullPath }).containsExactly("/usr/a", "/usr/b").inOrder()
-        // Opening a level puts focus on the "Up to …" row.
-        assertThat(opened.focusRequest).isEqualTo(FolderFocusRequest(FolderFocusTarget.Up))
+        // Opening a level puts focus on its first subfolder, so drilling down needs no extra presses.
+        assertThat(opened.focusRequest).isEqualTo(FolderFocusRequest(FolderFocusTarget.Row("/usr/a")))
 
         viewModel.onAction(FoldersAction.OpenFolder("/usr/a"))
+        // Nothing below this folder: only the "Up to …" row is left.
+        assertThat(viewModel.uiState.value.focusRequest)
+            .isEqualTo(FolderFocusRequest(FolderFocusTarget.Up))
         assertThat(viewModel.uiState.value.parentName).isEqualTo("usr")
         assertThat(viewModel.uiState.value.breadcrumbs.map { it.path })
             .containsExactly("/usr", "/usr/a").inOrder()
@@ -300,5 +304,59 @@ class FoldersViewModelTest {
 
         assertThat(collected).hasSize(600)
         assertThat(collected.distinct()).hasSize(600)
+    }
+
+    private fun TestScope.viewModelPreviewing(folder: String?): FoldersViewModel {
+        val repository = FakeFoldersRepository(
+            paths = Either.Right(listOf("/usr/a", "/usr/b")),
+            assets = mapOf("/usr" to listOf(asset("own")), "/usr/a" to listOf(asset("a1"), asset("a2"))),
+        )
+        val viewModel = FoldersViewModel(repository, preferences())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        viewModel.onAction(FoldersAction.OpenFolder("/usr"))
+        viewModel.onAction(FoldersAction.ConsumeFocusRequest)
+        viewModel.onAction(FoldersAction.FocusFolder(folder))
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    @Test
+    fun theAssetLastShownInTheSliderGetsFocusBack() = runTest {
+        val viewModel = viewModelPreviewing("/usr/a")
+
+        viewModel.onAction(FoldersAction.RestoreFocusTo("a1"))
+        viewModel.onAction(FoldersAction.RestoreFocusTo("a2"))
+
+        assertThat(viewModel.uiState.value.focusRequest)
+            .isEqualTo(FolderFocusRequest(FolderFocusTarget.Asset("a2")))
+        assertThat(viewModel.uiState.value.focusedFolderPath).isEqualTo("/usr/a")
+    }
+
+    @Test
+    fun anAssetPastThePreviewGivesFocusToThePreviewedFolder() = runTest {
+        val onSubfolder = viewModelPreviewing("/usr/a")
+        onSubfolder.onAction(FoldersAction.RestoreFocusTo("streamed-later"))
+        assertThat(onSubfolder.uiState.value.focusRequest)
+            .isEqualTo(FolderFocusRequest(FolderFocusTarget.Row("/usr/a")))
+
+        val onOpenFolder = viewModelPreviewing(null)
+        onOpenFolder.onAction(FoldersAction.RestoreFocusTo("streamed-later"))
+        assertThat(onOpenFolder.uiState.value.focusRequest)
+            .isEqualTo(FolderFocusRequest(FolderFocusTarget.Up))
+    }
+
+    @Test
+    fun showInFolderWinsOverTheAssetLastShownInTheSlider() = runTest {
+        val viewModel = viewModelPreviewing("/usr/a")
+
+        viewModel.onAction(FoldersAction.RestoreFocusTo("a1"))
+        viewModel.openPathWhenReady("/usr")
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.currentPath).isEqualTo("/usr")
+        // Not the first subfolder: the preview has to show the folder that holds the photo.
+        assertThat(viewModel.uiState.value.focusRequest)
+            .isEqualTo(FolderFocusRequest(FolderFocusTarget.Up))
+        assertThat(viewModel.uiState.value.previewAssets.map { it.id }).containsExactly("own")
     }
 }

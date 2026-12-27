@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
+import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
@@ -53,7 +54,14 @@ internal fun FoldersListPane(
     onAction: (FoldersAction) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
-    Column(modifier = Modifier.width(LIST_WIDTH_DP.dp).fillMaxHeight()) {
+    Column(
+        modifier = Modifier
+            .width(LIST_WIDTH_DP.dp)
+            .fillMaxHeight()
+            // Without this, left from the preview lands on the row at the same height, and focusing a
+            // row switches the preview to that folder.
+            .focusEntryTarget { state.previewedRow(rowRequesters, upRequester) },
+    ) {
         SubfoldersHeading(state.subfolders.size)
         LazyColumn(
             state = listState,
