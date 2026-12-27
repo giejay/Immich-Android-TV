@@ -2,7 +2,6 @@ package nl.giejay.android.tv.immich.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +31,6 @@ fun AssetThumbnailTile(
     val spacing = ImmichTheme.spacing
     Box(
         modifier = modifier
-            .aspectRatio(1f)
             // A rounded thumbnail, not a pill: the design's photo grid has soft corners.
             .tvSelectable(shape = ImmichTheme.shapes.thumbnail, onClick = onClick)
             .background(colors.surface),

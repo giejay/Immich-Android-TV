@@ -264,6 +264,7 @@ class AlbumsScreenTest {
                     albumName: String,
                     pageCount: Int,
                     contentType: ContentType,
+                    favoritesOnly: Boolean,
                 ) = Either.Right(emptyList<Asset>())
                 override suspend fun loadAllAlbumAssets(
                     albumId: String,

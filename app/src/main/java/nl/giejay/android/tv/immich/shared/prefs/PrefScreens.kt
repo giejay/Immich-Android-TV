@@ -96,6 +96,7 @@ data object ViewGeneralPrefScreen : PrefScreen(
     children = listOf(
         PrefCategory(
             children = listOf(
+                PHOTO_LAYOUT,
                 LOAD_BACKGROUND_IMAGE,
                 IMAGE_CACHE_SIZE_MB,
             ),

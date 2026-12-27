@@ -19,6 +19,7 @@ import nl.giejay.android.tv.immich.shared.prefs.FILTER_FAVORITES_ONLY_FOR_SPECIF
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PHOTOS_SORTING_FOR_SPECIFIC_ALBUM
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import org.junit.Rule
@@ -35,7 +36,10 @@ class AlbumDetailsViewModelTest {
         var album: Album,
         var pages: Map<Int, AlbumAssetPage>,
         var randomAssets: List<Asset> = emptyList(),
+        var allAssets: List<Asset> = randomAssets,
+        var isOffline: Boolean = false,
     ) : AlbumRepository {
+        val randomFavorites = mutableListOf<Boolean>()
         val loadedOrders = mutableListOf<PhotosOrder>()
         val loadedTypes = mutableListOf<ContentType>()
         val loadedFavorites = mutableListOf<Boolean>()
@@ -62,14 +66,18 @@ class AlbumDetailsViewModelTest {
             albumName: String,
             pageCount: Int,
             contentType: ContentType,
-        ): Either<String, List<Asset>> = Either.Right(randomAssets)
+            favoritesOnly: Boolean,
+        ): Either<String, List<Asset>> {
+            randomFavorites += favoritesOnly
+            return if (isOffline) Either.Left("offline") else Either.Right(randomAssets)
+        }
 
         override suspend fun loadAllAlbumAssets(
             albumId: String,
             albumName: String,
             contentType: ContentType,
             favoritesOnly: Boolean,
-        ): Either<String, List<Asset>> = Either.Right(randomAssets)
+        ): Either<String, List<Asset>> = if (isOffline) Either.Left("offline") else Either.Right(allAssets)
     }
 
     private fun sampleAlbum(assetCount: Int = 3): Album = Album(
@@ -212,6 +220,84 @@ class AlbumDetailsViewModelTest {
         viewModel.onAction(AlbumDetailsAction.SelectSort(PhotosOrder.OLDEST_NEWEST))
         viewModel.onAction(AlbumDetailsAction.SelectContentType(ContentType.ALL))
 
+        assertThat(repo.loadedOrders).hasSize(1)
+    }
+
+    @Test
+    fun shufflePlaysTheWholeAlbumWhileOnlyTheFirstPageIsLoaded() = runTest {
+        val album = photosOn("2026-10-24", 1..200)
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 200),
+            pages = mapOf(1 to AlbumAssetPage(album.take(50), hasMore = true)),
+            randomAssets = album.shuffled().take(150),
+            allAssets = album,
+        )
+        val viewModel = openAlbum(repo)
+
+        val shuffle = viewModel.startShuffle()
+
+        val played = shuffle.firstAssets.toMutableList()
+        var hasMore = true
+        while (hasMore) {
+            val (more, hasMoreAfterThis) = shuffle.loadMore!!()
+            played += more
+            hasMore = hasMoreAfterThis
+        }
+        assertThat(played.map { it.id }).containsExactlyElementsIn(album.map { it.id })
+        assertThat(viewModel.currentAssets()).hasSize(50)
+    }
+
+    @Test
+    fun shuffleNeedsNoServerWhenTheWholeAlbumIsLoaded() = runTest {
+        val album = photosOn("2026-10-24", 1..3)
+        val repo = FakeAlbumRepository(sampleAlbum(), mapOf(1 to AlbumAssetPage(album, hasMore = false)))
+        val viewModel = openAlbum(repo)
+
+        val shuffle = viewModel.startShuffle()
+
+        assertThat(shuffle.firstAssets).containsExactlyElementsIn(album)
+        assertThat(shuffle.loadMore).isNull()
+        assertThat(repo.randomFavorites).isEmpty()
+    }
+
+    @Test
+    fun shufflePlaysWhatIsLoadedWhenTheServerCannotBeReached() = runTest {
+        val firstPage = photosOn("2026-10-24", 1..50)
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 200),
+            pages = mapOf(1 to AlbumAssetPage(firstPage, hasMore = true)),
+            isOffline = true,
+        )
+
+        val shuffle = openAlbum(repo).startShuffle()
+
+        assertThat(shuffle.firstAssets).containsExactlyElementsIn(firstPage)
+        assertThat(shuffle.loadMore).isNull()
+    }
+
+    @Test
+    fun shuffleKeepsToTheFavoritesWhenOnlyThoseAreShown() = runTest {
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 200),
+            pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..50), hasMore = true)),
+        )
+        val viewModel = openAlbum(repo)
+        viewModel.onAction(AlbumDetailsAction.ToggleFavoritesOnly)
+
+        viewModel.startShuffle()
+
+        assertThat(repo.randomFavorites.distinct()).containsExactly(true)
+    }
+
+    @Test
+    fun choosingALayoutKeepsItForTheAlbumWithoutReloading() = runTest {
+        val repo = FakeAlbumRepository(sampleAlbum(), emptyMap())
+        val viewModel = openAlbum(repo)
+        assertThat(viewModel.uiState.value.photoLayout).isEqualTo(PhotoLayout.ORIGINAL)
+
+        viewModel.onAction(AlbumDetailsAction.SelectPhotoLayout(PhotoLayout.SQUARE))
+
+        assertThat(viewModel.uiState.value.photoLayout).isEqualTo(PhotoLayout.SQUARE)
         assertThat(repo.loadedOrders).hasSize(1)
     }
 

@@ -61,6 +61,7 @@ fun AssetFeedScreen(
             )
             else -> AssetGridContent(
                 dayGroups = state.dayGroups,
+                photoLayout = state.photoLayout,
                 hasMore = state.hasMore,
                 isLoadingMore = state.isLoadingMore,
                 onLoadMore = { onAction(AssetFeedAction.LoadMore) },

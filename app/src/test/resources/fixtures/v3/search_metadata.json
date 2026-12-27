@@ -21,6 +21,8 @@
         "localDateTime": "2026-07-04T16:30:00.000Z",
         "originalPath": "/usr/src/app/upload/library/2026/07/IMG_0101.JPG",
         "originalFileName": "IMG_0101.JPG",
+        "width": 4032,
+        "height": 3024,
         "isFavorite": true,
         "isArchived": false,
         "visibility": "timeline",

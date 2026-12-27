@@ -31,6 +31,7 @@ interface AlbumRepository {
         albumName: String,
         pageCount: Int,
         contentType: ContentType,
+        favoritesOnly: Boolean,
     ): Either<String, List<Asset>>
 
     suspend fun loadAllAlbumAssets(

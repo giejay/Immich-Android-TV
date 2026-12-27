@@ -38,6 +38,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.ui.components.TvSegmentedControl
 import nl.giejay.android.tv.immich.ui.components.TvToggleRow
@@ -131,6 +132,15 @@ private fun AlbumViewOptions(
         onToggle = { onAction(AlbumDetailsAction.ToggleGroupByDay) },
         modifier = Modifier.testTag("album_group_by_day"),
     )
+    ChoiceRow(stringResource(R.string.album_view_layout)) {
+        TvSegmentedControl(
+            options = PhotoLayout.entries,
+            selected = state.photoLayout,
+            labelProvider = { stringResource(it.titleRes) },
+            onSelect = { onAction(AlbumDetailsAction.SelectPhotoLayout(it)) },
+            optionModifier = { Modifier.testTag("album_layout_${it.name}") },
+        )
+    }
     ChoiceRow(stringResource(R.string.album_view_show)) {
         TvSegmentedControl(
             options = ContentType.entries,

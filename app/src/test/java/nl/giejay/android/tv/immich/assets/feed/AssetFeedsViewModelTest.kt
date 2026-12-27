@@ -17,6 +17,8 @@ import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
+import nl.giejay.android.tv.immich.shared.prefs.PHOTO_LAYOUT
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.RECENT_ASSETS_MONTHS_BACK
 import nl.giejay.android.tv.immich.shared.prefs.SIMILAR_ASSETS_PERIOD_DAYS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
@@ -207,6 +209,22 @@ class AssetFeedsViewModelTest {
         assertThat(repo.queries.map { it.source })
             .containsExactly(AssetFeedSource.PHOTOS, AssetFeedSource.SEASONAL, AssetFeedSource.SEASONAL).inOrder()
         assertThat(repo.queries.last().periodDays).isEqualTo(20)
+    }
+
+    @Test
+    fun theLayoutPrefReshapesTheGridWithoutRefetching() = runTest {
+        val prefs = preferences()
+        val repo = FakeAssetFeedRepository().apply {
+            enqueue(AssetFeedPage(listOf(asset("a", 1)), hasMore = false))
+        }
+        val viewModel = AssetFeedsViewModel(repo, prefs)
+        val state = collectFeed(viewModel, AssetFeedSource.PHOTOS)
+        assertThat(state.value.photoLayout).isEqualTo(PhotoLayout.ORIGINAL)
+
+        prefs.save(PHOTO_LAYOUT, PhotoLayout.SQUARE)
+
+        assertThat(state.value.photoLayout).isEqualTo(PhotoLayout.SQUARE)
+        assertThat(repo.queries).hasSize(1)
     }
 
     @Test

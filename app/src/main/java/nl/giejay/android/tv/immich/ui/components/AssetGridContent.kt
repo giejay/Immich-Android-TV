@@ -1,160 +1,155 @@
 package nl.giejay.android.tv.immich.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.album.details.AssetDayGroup
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicLayout
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicRow
+import nl.giejay.android.tv.immich.ui.components.mosaic.focusMosaicCell
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
-private const val ASSET_GRID_COLUMNS = 6
-private const val PREFETCH_THRESHOLD = 12
+private const val SQUARES_PER_ROW = 6
+
+/** How many lines before the end the next page is requested. */
+private const val PREFETCH_LINES = 4
+
+/** Lines above the photos: the header that scrolls along. */
+private const val HEADER_LINES = 1
 
 /**
- * Reusable day-grouped square asset grid with optional full-width header, near-end pagination,
- * and focus restoration for a specific asset (e.g. when returning from the photo slider).
+ * Reusable day-grouped photo grid with a full-width header, near-end pagination, and focus
+ * restoration for a specific asset (e.g. when returning from the photo slider).
+ *
+ * @param firstItemRequester gets the focus when Back scrolls the grid to the top
  */
 @Composable
 fun AssetGridContent(
     dayGroups: List<AssetDayGroup>,
+    photoLayout: PhotoLayout,
     hasMore: Boolean,
     isLoadingMore: Boolean,
     onLoadMore: () -> Unit,
     onClickAsset: (String) -> Unit,
+    firstItemRequester: FocusRequester,
     modifier: Modifier = Modifier,
     focusedAssetId: String? = null,
     onFocusedAssetConsumed: () -> Unit = {},
-    columns: Int = ASSET_GRID_COLUMNS,
-    firstItemRequester: FocusRequester? = null,
-    headerContent: (@Composable () -> Unit)? = null,
+    squaresPerRow: Int = SQUARES_PER_ROW,
+    headerContent: @Composable () -> Unit,
 ) {
-    val spacing = ImmichTheme.spacing
-    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    val gap = ImmichTheme.spacing.xs
 
-    val effectiveFirstRequester = firstItemRequester
-        ?: requesters[dayGroups.firstOrNull()?.items?.firstOrNull()?.id]
-
-    ScrollToTopBackHandler(
-        gridState = gridState,
-        hasItems = dayGroups.isNotEmpty() || headerContent != null,
-        firstItemRequester = effectiveFirstRequester,
-    )
-
-    AssetGridPrefetch(gridState, hasMore, isLoadingMore, onLoadMore)
-    AssetGridFocusRestoration(
-        gridState = gridState,
-        focusedAssetId = focusedAssetId,
-        dayGroups = dayGroups,
-        hasHeader = headerContent != null,
-        requesters = requesters,
-        onFocusedAssetConsumed = onFocusedAssetConsumed,
-    )
-
-    AssetGridBody(
-        columns = columns,
-        gridState = gridState,
-        spacing = spacing,
-        modifier = modifier,
-        headerContent = headerContent,
-        dayGroups = dayGroups,
-        requesters = requesters,
-        onClickAsset = onClickAsset,
-    )
-}
-
-/**
- * Renders the 2D grid layout:
- * 1. An optional full-width header slot (e.g. hero banner / action bar).
- * 2. Section date headers for each day group.
- * 3. Individual square asset thumbnail tiles wired to focus requesters.
- */
-@Composable
-private fun AssetGridBody(
-    columns: Int,
-    gridState: LazyGridState,
-    spacing: nl.giejay.android.tv.immich.ui.theme.ThemeSpacing,
-    modifier: Modifier,
-    headerContent: (@Composable () -> Unit)?,
-    dayGroups: List<AssetDayGroup>,
-    requesters: MutableMap<String, FocusRequester>,
-    onClickAsset: (String) -> Unit,
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        state = gridState,
-        modifier = modifier.testTag("asset_grid"),
-        contentPadding = PaddingValues(
-            top = spacing.screenVertical,
-            bottom = spacing.screenVertical,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-    ) {
-        if (headerContent != null) {
-            item(key = "grid_header", span = { GridItemSpan(maxLineSpan) }) {
-                headerContent()
+    BoxWithConstraints(modifier) {
+        val widthPx = constraints.maxWidth
+        val density = LocalDensity.current
+        val grid = remember(dayGroups, photoLayout, squaresPerRow, widthPx, density, gap) {
+            with(density) {
+                layOutAssetGrid(
+                    dayGroups = dayGroups,
+                    photoLayout = photoLayout,
+                    squaresPerRow = squaresPerRow,
+                    contentWidthPx = widthPx,
+                    rowHeightPx = MosaicLayout.ROW_HEIGHT.roundToPx(),
+                    gapPx = gap.roundToPx(),
+                )
             }
         }
-        dayGroups.forEach { group ->
-            if (group.dateLabel.isNotBlank()) {
-                item(key = "day_header_${group.key}", span = { GridItemSpan(maxLineSpan) }) {
-                    DayGroupHeader(group = group)
-                }
+        ScrollToTopBackHandler(listState = listState, hasItems = true, firstItemRequester = firstItemRequester)
+        AssetGridPrefetch(listState, hasMore, isLoadingMore, onLoadMore)
+        AssetGridFocusRestoration(listState, focusedAssetId, grid, requesters, onFocusedAssetConsumed)
+        AssetGridBody(grid, listState, requesters, onClickAsset, headerContent)
+    }
+}
+
+/** The header, then a line for every day heading and every row of photos. */
+@Composable
+private fun AssetGridBody(
+    grid: AssetGridLayout,
+    listState: LazyListState,
+    requesters: MutableMap<String, FocusRequester>,
+    onClickAsset: (String) -> Unit,
+    headerContent: @Composable () -> Unit,
+) {
+    val spacing = ImmichTheme.spacing
+    val scope = rememberCoroutineScope()
+    val moveFocus: (String, Int) -> Boolean = { fromId, keyCode ->
+        val targetId = grid.neighbors[fromId]?.towards(keyCode)
+        if (targetId != null) {
+            scope.launch {
+                focusMosaicCell(targetId, grid.lineOf(targetId) + HEADER_LINES, listState, requesters)
             }
-            items(group.items, key = { it.id }) { item ->
-                val requester = requesters.getOrPut(item.id) { FocusRequester() }
-                AssetThumbnailTile(
-                    item = item,
-                    onClick = { onClickAsset(item.id) },
-                    modifier = Modifier
-                        .focusRequester(requester)
-                        .testTag("asset_tile_${item.id}"),
-                )
+        }
+        // At the edges the default focus search goes on to the header or the navigation rail.
+        targetId != null
+    }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().testTag("asset_grid"),
+        contentPadding = PaddingValues(vertical = spacing.screenVertical),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        item(key = "grid_header") { headerContent() }
+        items(grid.lines, key = { it.key }) { line ->
+            when (line) {
+                is AssetGridLine.DayHeader -> DayGroupHeader(line.group)
+                is AssetGridLine.Photos -> MosaicRow(
+                    cells = line.cells,
+                    gap = spacing.xs,
+                    requesters = requesters,
+                    onDpad = { cell, keyCode -> moveFocus(cell.id, keyCode) },
+                ) { cell, tileModifier ->
+                    AssetThumbnailTile(
+                        item = cell.item,
+                        onClick = { onClickAsset(cell.id) },
+                        modifier = tileModifier.testTag("asset_tile_${cell.id}"),
+                    )
+                }
             }
         }
     }
 }
 
-/**
- * Monitors the grid's visible scroll bounds via [snapshotFlow].
- * When the last visible item reaches within [PREFETCH_THRESHOLD] of the total item count,
- * it invokes [onLoadMore] to silently prefetch the next page of assets before the user hits the bottom.
- */
+/** Requests the next page shortly before the user reaches the end, so paging stays invisible. */
 @Composable
 private fun AssetGridPrefetch(
-    gridState: LazyGridState,
+    listState: LazyListState,
     hasMore: Boolean,
     isLoadingMore: Boolean,
     onLoadMore: () -> Unit,
 ) {
-    LaunchedEffect(gridState, hasMore, isLoadingMore) {
+    LaunchedEffect(listState, hasMore, isLoadingMore) {
         snapshotFlow {
-            val info = gridState.layoutInfo
+            val info = listState.layoutInfo
             val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            lastVisible >= info.totalItemsCount - PREFETCH_THRESHOLD && info.totalItemsCount > 0
+            lastVisible >= info.totalItemsCount - PREFETCH_LINES && info.totalItemsCount > 0
         }
             .distinctUntilChanged()
             .filter { it && hasMore && !isLoadingMore }
@@ -162,28 +157,20 @@ private fun AssetGridPrefetch(
     }
 }
 
-/**
- * Restores D-pad focus onto a specific asset tile when returning from another screen (e.g. photo slider):
- * 1. Calculates the asset's flat grid index across day headers and grid items.
- * 2. Scrolls [gridState] to that item so its Composable node is composed in the viewport.
- * 3. Requests focus on its [FocusRequester] and acknowledges via [onFocusedAssetConsumed].
- */
+/** Gives the focus back to an asset when returning from another screen, e.g. the photo slider. */
 @Composable
 private fun AssetGridFocusRestoration(
-    gridState: LazyGridState,
+    listState: LazyListState,
     focusedAssetId: String?,
-    dayGroups: List<AssetDayGroup>,
-    hasHeader: Boolean,
+    grid: AssetGridLayout,
     requesters: Map<String, FocusRequester>,
     onFocusedAssetConsumed: () -> Unit,
 ) {
-    LaunchedEffect(focusedAssetId, dayGroups) {
+    LaunchedEffect(focusedAssetId, grid) {
         val targetId = focusedAssetId ?: return@LaunchedEffect
-        val flatIndex = findFlatIndex(dayGroups, targetId, hasHeader = hasHeader)
-        if (flatIndex >= 0) {
-            gridState.scrollToItem(flatIndex)
-            withFrameNanos { }
-            runCatching { requesters[targetId]?.requestFocus() }
+        val line = grid.lineOf(targetId)
+        if (line >= 0) {
+            focusMosaicCell(targetId, line + HEADER_LINES, listState, requesters)
             onFocusedAssetConsumed()
         }
     }
@@ -215,19 +202,4 @@ private fun DayGroupHeader(group: AssetDayGroup) {
             color = colors.muted,
         )
     }
-}
-
-private fun findFlatIndex(
-    dayGroups: List<AssetDayGroup>,
-    targetId: String,
-    hasHeader: Boolean,
-): Int {
-    var index = if (hasHeader) 1 else 0
-    for (group in dayGroups) {
-        if (group.dateLabel.isNotBlank()) index += 1
-        val itemOffset = group.items.indexOfFirst { it.id == targetId }
-        if (itemOffset >= 0) return index + itemOffset
-        index += group.items.size
-    }
-    return -1
 }

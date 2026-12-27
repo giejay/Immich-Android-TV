@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -62,15 +63,17 @@ class AlbumViewPanelTest {
 
         press("album_group_by_day", Key.Enter)
         press("album_group_by_day", Key.DirectionDown)
-        composeRule.onNodeWithTag("album_show_ALL").assertIsFocused()
-        press("album_show_ALL", Key.DirectionRight)
-        press("album_show_IMAGE", Key.Enter)
-        press("album_show_IMAGE", Key.DirectionDown)
+        press("album_layout_ORIGINAL", Key.DirectionRight)
+        press("album_layout_SQUARE", Key.Enter)
+        press("album_layout_SQUARE", Key.DirectionDown)
+        press("album_show_VIDEO", Key.Enter)
+        press("album_show_VIDEO", Key.DirectionDown)
         press("album_only_favorites", Key.Enter)
 
         assertThat(actions).containsExactly(
             AlbumDetailsAction.ToggleGroupByDay,
-            AlbumDetailsAction.SelectContentType(ContentType.IMAGE),
+            AlbumDetailsAction.SelectPhotoLayout(PhotoLayout.SQUARE),
+            AlbumDetailsAction.SelectContentType(ContentType.VIDEO),
             AlbumDetailsAction.ToggleFavoritesOnly,
         ).inOrder()
     }
@@ -84,8 +87,8 @@ class AlbumViewPanelTest {
         press("album_sort_RANDOM", Key.DirectionDown)
         composeRule.onNodeWithTag("album_group_by_day").assertExists()
         composeRule.onAllNodesWithTag("album_view_panel").assertCountEquals(1)
-        press(focusedShowOption(), Key.Enter)
-        assertThat(actions.single()).isInstanceOf(AlbumDetailsAction.SelectContentType::class.java)
+        press(focusedLayoutOption(), Key.Enter)
+        assertThat(actions.single()).isInstanceOf(AlbumDetailsAction.SelectPhotoLayout::class.java)
     }
 
     @Test
@@ -118,8 +121,8 @@ class AlbumViewPanelTest {
         assertThat(positionFor(IntRect(1500, 900, 1600, 964))).isEqualTo(IntOffset(1140, 680))
     }
 
-    private fun focusedShowOption(): String =
-        ContentType.entries.map { "album_show_${it.name}" }.first { tag ->
+    private fun focusedLayoutOption(): String =
+        PhotoLayout.entries.map { "album_layout_${it.name}" }.first { tag ->
             runCatching { composeRule.onNodeWithTag(tag).assertIsFocused() }.isSuccess
         }
 

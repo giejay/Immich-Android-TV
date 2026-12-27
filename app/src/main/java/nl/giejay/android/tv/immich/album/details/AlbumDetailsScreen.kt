@@ -44,7 +44,7 @@ private const val HERO_HEIGHT_DP = 216
 private const val SCRIM_START_ALPHA = 0.82f
 private const val SCRIM_MID_ALPHA = 0.42f
 private const val SCRIM_MID_STOP = 0.55f
-private const val ALBUM_GRID_COLUMNS = 7
+private const val ALBUM_SQUARES_PER_ROW = 7
 private const val ALBUM_TITLE_SP = 38
 private const val ALBUM_TITLE_LINE_HEIGHT_SP = 42
 
@@ -84,13 +84,14 @@ fun AlbumDetailsScreen(
             )
             else -> AssetGridContent(
                 dayGroups = state.dayGroups,
+                photoLayout = state.photoLayout,
                 hasMore = state.hasMore,
                 isLoadingMore = state.isLoadingMore,
                 onLoadMore = { onAction(AlbumDetailsAction.LoadMore) },
                 onClickAsset = onOpenAsset,
                 focusedAssetId = focusedAssetId,
                 onFocusedAssetConsumed = onFocusedAssetConsumed,
-                columns = ALBUM_GRID_COLUMNS,
+                squaresPerRow = ALBUM_SQUARES_PER_ROW,
                 firstItemRequester = playRequester,
                 headerContent = {
                     Column(modifier = Modifier.fillMaxWidth()) {

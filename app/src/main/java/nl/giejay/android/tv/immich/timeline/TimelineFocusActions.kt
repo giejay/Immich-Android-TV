@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.timeline
 
 import android.view.KeyEvent
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicNeighbors
 
 /**
  * Pure D-pad outcome for a mosaic cell, independent of RecyclerView focus.
@@ -18,21 +19,16 @@ sealed class TimelineFocusAction {
 
 object TimelineFocusActions {
 
-    fun resolve(keyCode: Int, neighbors: TimelineFocusNeighbors?): TimelineFocusAction {
+    fun resolve(keyCode: Int, neighbors: MosaicNeighbors?): TimelineFocusAction {
         if (neighbors == null) return TimelineFocusAction.Ignore
-        val targetId = when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> neighbors.leftAssetId
-            KeyEvent.KEYCODE_DPAD_RIGHT -> neighbors.rightAssetId
-            KeyEvent.KEYCODE_DPAD_UP -> neighbors.upAssetId
-            KeyEvent.KEYCODE_DPAD_DOWN -> neighbors.downAssetId
-            else -> return TimelineFocusAction.Ignore
-        }
+        val targetId = neighbors.towards(keyCode)
         if (targetId != null) return TimelineFocusAction.Move(targetId)
         return when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> TimelineFocusAction.Pass
             KeyEvent.KEYCODE_DPAD_RIGHT -> TimelineFocusAction.ExitScrubber
             KeyEvent.KEYCODE_DPAD_DOWN -> TimelineFocusAction.LoadOlder
             KeyEvent.KEYCODE_DPAD_UP -> TimelineFocusAction.LoadNewer
-            else -> TimelineFocusAction.Pass
+            else -> TimelineFocusAction.Ignore
         }
     }
 }

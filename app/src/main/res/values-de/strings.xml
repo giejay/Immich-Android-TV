@@ -175,6 +175,10 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Fotos in Alben</string>
     <string name="photos_in_albums_desc_inside">Reihenfolge der Fotos innerhalb der Alben festlegen</string>
+    <string name="photo_layout">Fotolayout</string>
+    <string name="photo_layout_desc">Fotos im Originalformat oder als Quadrate zeigen, in Alben, auf Personenseiten und in den Fotolisten</string>
+    <string name="photo_layout_original">Original</string>
+    <string name="photo_layout_square">Quadratisch</string>
     <string name="albums_group_by_day">Fotos nach Tagen gruppieren</string>
     <string name="albums_group_by_day_desc">Fotos innerhalb der Alben unter einer Überschrift pro Tag zeigen</string>
     <string name="content_type">Inhaltsart</string>
@@ -434,6 +438,7 @@
     <string name="album_view">Ansicht</string>
     <string name="album_view_sort">Sortierung</string>
     <string name="album_view_group_by_day">Nach Tagen gruppieren</string>
+    <string name="album_view_layout">Layout</string>
     <string name="album_view_show">Anzeigen</string>
     <string name="album_view_only_favorites">Nur Favoriten</string>
     <string name="album_photos_count">%1$d Fotos</string>

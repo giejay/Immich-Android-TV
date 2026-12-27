@@ -53,6 +53,9 @@ data class Asset(
     val originalPath: String? = null,
     val originalFileName: String? = null,
     val isFavorite: Boolean = false,
+    /** Size as shown, so after rotation; Immich sends it since 2.5. */
+    val width: Int? = null,
+    val height: Int? = null,
     /**
      * Video length as Immich sends it: `H:MM:SS.ffffff` on v2, milliseconds on v3; zero or null
      * for photos. Parse it with [nl.giejay.android.tv.immich.timeline.TimelineVideoDuration].

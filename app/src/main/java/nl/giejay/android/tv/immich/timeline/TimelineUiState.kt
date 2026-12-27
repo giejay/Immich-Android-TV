@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.timeline
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicNeighbors
 
 @Immutable
 data class TimelineUiState(
@@ -13,7 +14,7 @@ data class TimelineUiState(
     val forceOriginalVideo: Boolean = false,
     val buckets: List<TimeBucketSummary> = emptyList(),
     val items: List<TimelineMosaicItem> = emptyList(),
-    val neighbors: Map<String, TimelineFocusNeighbors> = emptyMap(),
+    val neighbors: Map<String, MosaicNeighbors> = emptyMap(),
     val days: List<TimelineDay> = emptyList(),
     val activeMonthKey: String? = null,
     val lastFocusedAssetId: String? = null,

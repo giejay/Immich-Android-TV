@@ -48,6 +48,7 @@ class AlbumsViewModelTest {
             albumName: String,
             pageCount: Int,
             contentType: ContentType,
+            favoritesOnly: Boolean,
         ): Either<String, List<Asset>> = Either.Right(emptyList())
         override suspend fun loadAllAlbumAssets(
             albumId: String,

@@ -4,6 +4,7 @@ import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 
 private const val THUMBNAIL_FORMAT = "thumbnail"
@@ -27,6 +28,7 @@ internal data class AlbumDisplaySettings(
     val isScreensaverAlbum: Boolean,
     val loadEdited: Boolean,
     val groupByDay: Boolean,
+    val photoLayout: PhotoLayout,
 )
 
 internal data class AlbumAssetsLoadState(
@@ -68,6 +70,7 @@ internal fun buildDetailsUiState(
         contentType = settings.contentType,
         favoritesOnly = settings.favoritesOnly,
         groupByDay = display.groupByDay,
+        photoLayout = display.photoLayout,
         isScreensaverAlbum = display.isScreensaverAlbum,
         dayGroups = if (state.hasMore) dayGroups.withOpenLastDay() else dayGroups,
         totalLoadedCount = state.assets.size,

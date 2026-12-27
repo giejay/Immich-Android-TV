@@ -13,10 +13,14 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.album.details.AlbumDetailsScreen
 import nl.giejay.android.tv.immich.album.details.AlbumDetailsViewModel
+import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
@@ -25,6 +29,7 @@ import nl.giejay.android.tv.immich.shared.util.toSliderItems
 import nl.giejay.android.tv.immich.slider.buildViewerSliderConfig
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
+import nl.giejay.mediaslider.model.SliderItemViewHolder
 import nl.giejay.mediaslider.util.LoadMore
 import nl.giejay.mediaslider.util.LoadMoreResult
 import nl.giejay.mediaslider.viewmodel.MediaSliderViewModel
@@ -39,6 +44,7 @@ class AlbumDetailsFragment : Fragment() {
     private val detailsViewModel: AlbumDetailsViewModel by viewModels()
     private val sliderViewModel: MediaSliderViewModel by activityViewModels()
     private val focusedAssetIdState: MutableState<String?> = mutableStateOf(null)
+    private var shuffleJob: Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -59,8 +65,8 @@ class AlbumDetailsFragment : Fragment() {
                     AlbumDetailsScreen(
                         state = state,
                         onAction = detailsViewModel::onAction,
-                        onPlaySlideshow = { shuffle -> launchSlider(null, shuffle) },
-                        onOpenAsset = { assetId -> launchSlider(assetId, shuffle = false) },
+                        onPlaySlideshow = { shuffle -> if (shuffle) playShuffled() else playInOrder(null) },
+                        onOpenAsset = ::playInOrder,
                         focusedAssetId = focusedAssetIdState.value,
                         onFocusedAssetConsumed = { focusedAssetIdState.value = null },
                     )
@@ -69,10 +75,30 @@ class AlbumDetailsFragment : Fragment() {
         }
     }
 
-    private fun launchSlider(startAssetId: String?, shuffle: Boolean) {
-        val rawAssets = detailsViewModel.currentAssets()
-        if (rawAssets.isEmpty()) return
-        val assets = if (shuffle) rawAssets.shuffled() else rawAssets
+    private fun playInOrder(startAssetId: String?) = launchSlider(
+        assets = detailsViewModel.currentAssets(),
+        startAssetId = startAssetId,
+        loadMoreAssets = detailsViewModel::loadMoreAssetsForSlider,
+        // Back in the album, the photo that was shown last gets the focus.
+        onAssetSelected = { item -> focusedAssetIdState.value = item.ids().firstOrNull() },
+    )
+
+    private fun playShuffled() {
+        // The first photos come from the server, so a second press must not start it twice.
+        if (shuffleJob?.isActive == true) return
+        shuffleJob = viewLifecycleOwner.lifecycleScope.launch {
+            val shuffle = detailsViewModel.startShuffle()
+            launchSlider(assets = shuffle.firstAssets, startAssetId = null, loadMoreAssets = shuffle.loadMore)
+        }
+    }
+
+    private fun launchSlider(
+        assets: List<Asset>,
+        startAssetId: String?,
+        loadMoreAssets: (suspend () -> Pair<List<Asset>, Boolean>)?,
+        onAssetSelected: (SliderItemViewHolder) -> Unit = {},
+    ) {
+        if (assets.isEmpty()) return
         val mergePortrait = appPreferences.get(SLIDER_MERGE_PORTRAIT_PHOTOS)
         val sliderItems = assets.toSliderItems(keepOrder = true, mergePortrait = mergePortrait)
         val startPosition = startAssetId?.let { id ->
@@ -81,22 +107,17 @@ class AlbumDetailsFragment : Fragment() {
         sliderViewModel.configuration = buildViewerSliderConfig(
             items = sliderItems,
             startPosition = startPosition,
-            loadMore = loadMoreItems(shuffle, mergePortrait),
-            onAssetSelected = { item -> focusedAssetIdState.value = item.ids().firstOrNull() },
-            // Shuffle only plays what is loaded, so there the album total would be wrong.
-            totalAssetCount = detailsViewModel.uiState.value.itemCount.total.takeUnless { shuffle },
+            loadMore = loadMoreAssets?.toLoadMore(mergePortrait),
+            onAssetSelected = onAssetSelected,
+            totalAssetCount = detailsViewModel.uiState.value.itemCount.total,
         )
         findNavController().navigate(
             AlbumDetailsFragmentDirections.actionToPhotoSlider(autoPlay = startAssetId == null),
         )
     }
+}
 
-    private fun loadMoreItems(shuffle: Boolean, mergePortrait: Boolean): LoadMore = suspend {
-        if (shuffle) {
-            LoadMoreResult(emptyList(), false)
-        } else {
-            val (moreAssets, hasMore) = detailsViewModel.loadMoreAssetsForSlider()
-            LoadMoreResult(moreAssets.toSliderItems(true, mergePortrait), hasMore)
-        }
-    }
+private fun (suspend () -> Pair<List<Asset>, Boolean>).toLoadMore(mergePortrait: Boolean): LoadMore = {
+    val (moreAssets, hasMore) = this()
+    LoadMoreResult(moreAssets.toSliderItems(keepOrder = true, mergePortrait = mergePortrait), hasMore)
 }

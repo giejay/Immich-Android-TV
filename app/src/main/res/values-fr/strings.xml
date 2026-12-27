@@ -189,11 +189,16 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Photos dans les albums</string>
     <string name="photos_in_albums_desc_inside">Définir l’ordre d’affichage des photos dans les albums</string>
+    <string name="photo_layout">Disposition des photos</string>
+    <string name="photo_layout_desc">Afficher les photos dans leurs proportions d’origine ou en carrés, dans les albums, les personnes et les listes de photos</string>
+    <string name="photo_layout_original">Original</string>
+    <string name="photo_layout_square">Carré</string>
     <string name="albums_group_by_day">Grouper les photos par jour</string>
     <string name="albums_group_by_day_desc">Afficher les photos dans les albums avec un titre pour chaque jour</string>
     <string name="album_view">Affichage</string>
     <string name="album_view_sort">Tri</string>
     <string name="album_view_group_by_day">Grouper par jour</string>
+    <string name="album_view_layout">Disposition</string>
     <string name="album_view_show">Afficher</string>
     <string name="album_view_only_favorites">Favoris uniquement</string>
     <string name="content_type">Type de contenu</string>

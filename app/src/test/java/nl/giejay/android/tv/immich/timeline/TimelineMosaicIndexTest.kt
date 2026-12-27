@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.timeline
 
 import nl.giejay.android.tv.immich.api.model.TimelineAsset
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicCell
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,21 +22,21 @@ class TimelineMosaicIndexTest {
         duration = null
     )
 
-    private fun cell(dayKey: String, id: String, index: Int, x: Int) =
-        TimelineMosaicCell(dayKey, asset(id), 100, 100, "r-$dayKey", index, x)
+    private fun cell(id: String, x: Int) =
+        MosaicCell(id = id, item = asset(id), xPx = x, widthPx = 100, heightPx = 100)
 
     private val items = listOf(
         TimelineMosaicItem.Header("2022-01-15", "15 Jan"),
         TimelineMosaicItem.Row(
             "r-jan15",
             "2022-01-15",
-            listOf(cell("2022-01-15", "a", 0, 0), cell("2022-01-15", "b", 1, 110))
+            listOf(cell("a", 0), cell("b", 110))
         ),
         TimelineMosaicItem.Header("2021-12-31", "31 Dec"),
         TimelineMosaicItem.Row(
             "r-dec31",
             "2021-12-31",
-            listOf(cell("2021-12-31", "c", 0, 0), cell("2021-12-31", "d", 1, 110))
+            listOf(cell("c", 0), cell("d", 110))
         )
     )
 

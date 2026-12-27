@@ -1,6 +1,7 @@
 package nl.giejay.android.tv.immich.timeline
 
 import nl.giejay.android.tv.immich.api.model.TimelineAsset
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicCell
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,18 +24,14 @@ class TimelineMosaicLayoutEngineTest {
         duration = null
     )
 
+    private fun cell(asset: TimelineAsset, xPx: Int) =
+        MosaicCell(id = asset.id, item = asset, xPx = xPx, widthPx = 100, heightPx = 100)
+
     private fun day(key: String, vararg assets: TimelineAsset) = TimelineDay(
         dayKey = key,
         date = LocalDate.parse(key),
         assets = assets.toList()
     )
-
-    @Test
-    fun `clampRatio clamps extremes`() {
-        assertEquals(0.35, TimelineMosaicLayoutEngine.clampRatio(0.1), 0.0)
-        assertEquals(3.0, TimelineMosaicLayoutEngine.clampRatio(9.0), 0.0)
-        assertEquals(1.5, TimelineMosaicLayoutEngine.clampRatio(1.5), 0.0)
-    }
 
     @Test
     fun `layout emits header then justified rows preserving aspect`() {
@@ -58,7 +55,7 @@ class TimelineMosaicLayoutEngineTest {
         assertEquals("Today", (items[0] as TimelineMosaicItem.Header).label)
         val rows = items.filterIsInstance<TimelineMosaicItem.Row>()
         assertEquals(1, rows.size)
-        assertEquals(listOf("a", "b", "c"), rows[0].cells.map { it.asset.id })
+        assertEquals(listOf("a", "b", "c"), rows[0].cells.map { it.id })
 
         val cells = rows[0].cells
         val widthsSum = cells.sumOf { it.widthPx } + 20
@@ -138,15 +135,15 @@ class TimelineMosaicLayoutEngineTest {
             "r0",
             "2026-07-13",
             listOf(
-                TimelineMosaicCell("2026-07-13", asset("a", 1.0), 100, 100, "r0", 0, 0),
-                TimelineMosaicCell("2026-07-13", asset("b", 1.0), 100, 100, "r0", 1, 110)
+                cell(asset("a", 1.0), xPx = 0),
+                cell(asset("b", 1.0), xPx = 110)
             )
         )
         val row1 = TimelineMosaicItem.Row(
             "r1",
             "2026-07-13",
             listOf(
-                TimelineMosaicCell("2026-07-13", asset("c", 1.0), 100, 100, "r1", 0, 50)
+                cell(asset("c", 1.0), xPx = 50)
             )
         )
         val map = TimelineMosaicLayoutEngine.buildFocusNeighbors(listOf(row0, row1))
@@ -163,12 +160,12 @@ class TimelineMosaicLayoutEngineTest {
         val recent = TimelineMosaicItem.Row(
             "r-recent",
             "2026-02-15",
-            listOf(TimelineMosaicCell("2026-02-15", asset("recent", 1.0), 100, 100, "r-recent", 0, 0))
+            listOf(cell(asset("recent", 1.0), xPx = 0))
         )
         val historic = TimelineMosaicItem.Row(
             "r-old",
             "2006-07-01",
-            listOf(TimelineMosaicCell("2006-07-01", asset("old", 1.0), 100, 100, "r-old", 0, 0))
+            listOf(cell(asset("old", 1.0), xPx = 0))
         )
         val map = TimelineMosaicLayoutEngine.buildFocusNeighbors(listOf(recent, historic))
         assertNull(map["old"]?.upAssetId)
@@ -219,12 +216,12 @@ class TimelineMosaicLayoutEngineTest {
         val aug = TimelineMosaicItem.Row(
             "r-aug",
             "2004-08-21",
-            listOf(TimelineMosaicCell("2004-08-21", asset("aug-vid", 1.0), 100, 100, "r-aug", 0, 0))
+            listOf(cell(asset("aug-vid", 1.0), xPx = 0))
         )
         val jan = TimelineMosaicItem.Row(
             "r-jan",
             "2004-01-01",
-            listOf(TimelineMosaicCell("2004-01-01", asset("jan", 1.0), 100, 100, "r-jan", 0, 0))
+            listOf(cell(asset("jan", 1.0), xPx = 0))
         )
         val map = TimelineMosaicLayoutEngine.buildFocusNeighbors(listOf(aug, jan)) { _, _ -> false }
         assertEquals("jan", map["aug-vid"]?.downAssetId)

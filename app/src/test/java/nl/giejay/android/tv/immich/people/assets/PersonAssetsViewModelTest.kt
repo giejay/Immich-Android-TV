@@ -17,6 +17,8 @@ import nl.giejay.android.tv.immich.people.PersonAssetPage
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
+import nl.giejay.android.tv.immich.shared.prefs.PHOTO_LAYOUT
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import org.junit.Rule
@@ -345,5 +347,22 @@ class PersonAssetsViewModelTest {
         assertThat(sliderResult?.first?.map { it.id }).containsExactly("a4")
         assertThat(sliderResult?.second).isFalse()
         assertThat(viewModel.currentAssets().map { it.id }).containsExactly("a1", "a2", "a3", "a4")
+    }
+
+    @Test
+    fun theLayoutPrefReshapesTheGridWithoutRefetching() = runTest {
+        val prefs = FakeAppPreferences(mapOf(HOST_NAME.key() to "https://photos.example.com"))
+        val repo = FakePeopleRepository(
+            pages = mapOf(1 to PersonAssetPage(listOf(image("a1", Date(0))), hasMore = false)),
+        )
+        val viewModel = PersonAssetsViewModel(repo, prefs)
+        viewModel.initialize(personId.toString(), "Zoe")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        assertThat(viewModel.uiState.value.photoLayout).isEqualTo(PhotoLayout.ORIGINAL)
+
+        prefs.save(PHOTO_LAYOUT, PhotoLayout.SQUARE)
+
+        assertThat(viewModel.uiState.value.photoLayout).isEqualTo(PhotoLayout.SQUARE)
+        assertThat(repo.loadedPages).containsExactly(1)
     }
 }

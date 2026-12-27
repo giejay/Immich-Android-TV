@@ -1,7 +1,7 @@
 Feature: The play buttons start the slideshow (#376)
 
   # The seeded photos are shown two at a time, so three photos make two slides. An album counts its
-  # photos ("1/3"); shuffle and people count the slides ("1/2").
+  # photos ("1/3"), also when shuffled; people count the slides ("1/2").
 
   Scenario: Play slideshow and shuffle start by themselves, an opened photo does not
     Given the Immich server has an album "Autoplay Album" with 3 photos
@@ -11,7 +11,7 @@ Feature: The play buttons start the slideshow (#376)
     Then the slideshow moves on from "1/3"
     When I leave the slideshow
     And I start the slideshow with "album_shuffle"
-    Then the slideshow moves on from "1/2"
+    Then the slideshow moves on from "1/3"
     When I leave the slideshow
     And I open the first photo in the album grid
     Then the slideshow stays at "1/3"
