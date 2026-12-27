@@ -24,6 +24,14 @@ jobs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v4
 
+    # Robolectric downloads its Android jars while the tests run, outside Gradle and its cache.
+    - name: Cache Robolectric's Android jars
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: robolectric-${{ hashFiles('gradle/libs.versions.toml', '**/robolectric.properties') }}
+        restore-keys: robolectric-
+
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: google-services.json and extra strings file
