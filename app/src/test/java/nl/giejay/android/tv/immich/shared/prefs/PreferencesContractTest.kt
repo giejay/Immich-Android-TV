@@ -56,6 +56,8 @@ class PreferencesJvmTest {
         assertThat(PHOTOS_SORTING.key()).isEqualTo("photos_sorting")
         assertThat(FILTER_CONTENT_TYPE.key()).isEqualTo("filter_content_type")
         assertThat(ALL_ASSETS_SORTING.key()).isEqualTo("all_assets_sorting")
+        assertThat(ALBUMS_GROUP_BY_DAY.key()).isEqualTo("albums_group_by_day")
+        assertThat(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM("album-42").key()).isEqualTo("group_by_day_album-42")
     }
 }
 
@@ -86,5 +88,22 @@ class SharedAppPreferencesRobolectricTest {
         assertThat(appPrefs.get(albumSortPref)).isEqualTo(PhotosOrder.RANDOM)
 
         assertThat(ContentType.IMAGE.getTitle(context)).isEqualTo("Image")
+    }
+
+    @Test
+    fun anAlbumFollowsTheGlobalGroupingUntilItHasItsOwn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sharedPrefs = context.getSharedPreferences("grouping_prefs", Context.MODE_PRIVATE)
+        sharedPrefs.edit().clear().commit()
+        val appPrefs = SharedAppPreferences(sharedPrefs)
+        val albumPref = GROUP_BY_DAY_FOR_SPECIFIC_ALBUM("album-42")
+        assertThat(appPrefs.get(albumPref)).isTrue()
+
+        appPrefs.save(ALBUMS_GROUP_BY_DAY, false)
+        assertThat(appPrefs.get(albumPref)).isFalse()
+
+        appPrefs.save(albumPref, true)
+        assertThat(appPrefs.get(albumPref)).isTrue()
+        assertThat(appPrefs.get(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM("album-7"))).isFalse()
     }
 }

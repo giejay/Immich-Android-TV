@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -36,6 +37,7 @@ private const val CONTROL_ICON_DP = 13
 private const val CONTROL_ICON_GAP_DP = 5
 private const val SEGMENT_HEIGHT_DP = 23
 private const val SEGMENT_TRACK_PADDING_DP = 2
+private const val DISABLED_ALPHA = 0.4f
 
 /** Full-pill filter chip matching the Bento design's `height: 52px; border-radius: 999px`. */
 @Composable
@@ -169,6 +171,7 @@ fun <T> TvSegmentedControl(
     labelProvider: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    optionModifier: (T) -> Modifier = { Modifier },
 ) {
     val colors = ImmichTheme.colors
     Row(
@@ -181,7 +184,7 @@ fun <T> TvSegmentedControl(
         options.forEach { option ->
             val active = option == selected
             Box(
-                modifier = Modifier
+                modifier = optionModifier(option)
                     .height(SEGMENT_HEIGHT_DP.dp)
                     .tvSelectable(
                         shape = ImmichTheme.shapes.pill,
@@ -212,6 +215,7 @@ fun TvToggleRow(
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
@@ -221,9 +225,11 @@ fun TvToggleRow(
             .tvSelectable(
                 shape = ImmichTheme.shapes.row,
                 selected = checked,
+                enabled = enabled,
                 bordered = false,
                 onClick = { onToggle(!checked) },
             )
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .padding(horizontal = spacing.md, vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

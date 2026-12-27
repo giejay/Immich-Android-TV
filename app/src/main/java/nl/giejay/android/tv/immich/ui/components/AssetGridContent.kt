@@ -199,7 +199,8 @@ private fun DayGroupHeader(group: AssetDayGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = spacing.md, bottom = spacing.xxs),
+            .padding(top = spacing.md, bottom = spacing.xxs)
+            .testTag("asset_day_header"),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {

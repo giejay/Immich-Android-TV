@@ -103,15 +103,13 @@ class AlbumDetailsScreenTest {
 
         composeRule.onNodeWithTag("album_play_slideshow").performClick()
         composeRule.onNodeWithTag("album_shuffle").performClick()
-        composeRule.onNodeWithTag("album_sort_chip").performClick()
         composeRule.onNodeWithTag("album_screensaver_chip").performClick()
         composeRule.onNodeWithTag("asset_tile_a2").performClick()
 
         assertThat(playCalls).containsExactly(false, true).inOrder()
         assertThat(actions).containsExactly(
-            AlbumDetailsAction.CycleSort,
             AlbumDetailsAction.ToggleUseAsScreensaver,
-        ).inOrder()
+        )
         assertThat(openedAssets).containsExactly("a2")
 
         composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_album_details.png"))

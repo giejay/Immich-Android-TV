@@ -31,6 +31,11 @@ When('I toggle Use as screensaver on the album details screen', async () => {
   await browser.pause(400)
 })
 
+When('I press {string} on the album details screen', async (tag: string) => {
+  await dpadSelect(byTag(tag))
+  await browser.pause(400)
+})
+
 When('I open the first photo in the album', async () => {
   // Album details hero action bar sits above the day-grouped grid; pressing Down then Center opens the first asset.
   await pressKey(Key.Down)

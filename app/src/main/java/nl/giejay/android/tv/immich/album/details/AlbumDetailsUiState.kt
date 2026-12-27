@@ -15,6 +15,8 @@ data class AlbumDetailsUiState(
     val sortOrder: PhotosOrder = PhotosOrder.OLDEST_NEWEST,
     val contentType: ContentType = ContentType.ALL,
     val favoritesOnly: Boolean = false,
+    /** The chosen grouping; it has no effect while [hasDays] is false. */
+    val groupByDay: Boolean = true,
     val isScreensaverAlbum: Boolean = false,
     val dayGroups: List<AssetDayGroup> = emptyList(),
     val totalLoadedCount: Int = 0,
@@ -22,11 +24,18 @@ data class AlbumDetailsUiState(
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
-)
+) {
+    /** Random order scatters the photos of a day, so there is nothing to group by. */
+    val hasDays: Boolean get() = sortOrder != PhotosOrder.RANDOM
+
+    /** Whether some photos of the album are left out. */
+    val isFiltered: Boolean get() = favoritesOnly || contentType != ContentType.ALL
+}
 
 sealed interface AlbumDetailsAction {
-    data object CycleSort : AlbumDetailsAction
-    data object CycleContentType : AlbumDetailsAction
+    data class SelectSort(val order: PhotosOrder) : AlbumDetailsAction
+    data class SelectContentType(val type: ContentType) : AlbumDetailsAction
+    data object ToggleGroupByDay : AlbumDetailsAction
     data object ToggleFavoritesOnly : AlbumDetailsAction
     data object ToggleUseAsScreensaver : AlbumDetailsAction
     data object LoadMore : AlbumDetailsAction
