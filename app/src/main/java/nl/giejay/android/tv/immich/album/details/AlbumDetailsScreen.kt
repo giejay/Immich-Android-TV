@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,12 +65,7 @@ fun AlbumDetailsScreen(
     val playRequester = remember { FocusRequester() }
     val viewPanel = remember { AlbumViewPanelState() }
 
-    LaunchedEffect(state.isLoading, focusedAssetId, viewPanel.isOpen) {
-        if (!state.isLoading && focusedAssetId == null && !viewPanel.isOpen) {
-            // Closing the panel drops focus, and it may close while the album still reloads.
-            runCatching { (if (viewPanel.wasOpened) viewPanel.buttonRequester else playRequester).requestFocus() }
-        }
-    }
+    AlbumButtonFocus(state.isLoading, focusedAssetId, playRequester, viewPanel)
 
     Box(
         modifier = modifier
@@ -110,6 +108,33 @@ fun AlbumDetailsScreen(
         }
         // Outside the content above, which is replaced while a new sort or filter loads.
         if (viewPanel.isOpen) AlbumViewPanel(state, viewPanel, onAction)
+    }
+}
+
+/**
+ * Puts the focus on Play when the album opens, and back on the View button when its panel closes.
+ * After returning to a photo the focus belongs to that photo, also once the grid has handled it.
+ */
+@Composable
+private fun AlbumButtonFocus(
+    isLoading: Boolean,
+    focusedAssetId: String?,
+    playRequester: FocusRequester,
+    viewPanel: AlbumViewPanelState,
+) {
+    var returnedToPhoto by remember { mutableStateOf(false) }
+    LaunchedEffect(isLoading, focusedAssetId, viewPanel.isOpen) {
+        val target = when {
+            focusedAssetId != null -> {
+                returnedToPhoto = true
+                null
+            }
+            isLoading || viewPanel.isOpen -> null
+            // Closing the panel drops focus, and it may close while the album still reloads.
+            viewPanel.wasOpened -> viewPanel.buttonRequester
+            else -> playRequester.takeUnless { returnedToPhoto }
+        }
+        runCatching { target?.requestFocus() }
     }
 }
 
