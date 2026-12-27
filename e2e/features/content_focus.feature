@@ -39,3 +39,16 @@ Feature: D-pad focus when moving between the navigation rail and content
     Then the album "Album 04" has focus
     When I open the focused album and go back
     Then the album "Album 04" has focus
+
+  Scenario: Closing the first photo of an album keeps the focus on that photo
+    Given the Immich server has an album "Lyon" with 20 photos
+    And the app is signed in to the Immich server
+    When I open the album "Lyon"
+    Then "album_play_slideshow" has focus
+    When I press the "down" key
+    Then a photo in the album has focus
+    When I remember the focused element
+    And I press the "center" key
+    Then the slideshow shows position "1/20"
+    When I leave the slideshow
+    Then the remembered element has focus again

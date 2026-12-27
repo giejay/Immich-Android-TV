@@ -1,5 +1,8 @@
 package nl.giejay.android.tv.immich.album.details
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -160,6 +163,33 @@ class AlbumDetailsScreenTest {
         composeRule.onNodeWithTag("asset_tile_b2").assertIsFocused()
         repeat(4) { press(Key.DirectionUp) }
         composeRule.onNodeWithTag("album_play_slideshow").assertIsFocused()
+    }
+
+    @Test
+    fun returningFromAPhotoKeepsTheFocusOnItWhileTheButtonsAreOnScreen() {
+        lateinit var inputModeManager: InputModeManager
+        var photoToFocus by mutableStateOf<String?>(null)
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumDetailsScreen(
+                    state = fixtureState(),
+                    onAction = {},
+                    onPlaySlideshow = {},
+                    onOpenAsset = {},
+                    focusedAssetId = photoToFocus,
+                    onFocusedAssetConsumed = { photoToFocus = null },
+                )
+            }
+        }
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+
+        composeRule.runOnIdle { photoToFocus = "a2" }
+
+        composeRule.waitForIdle()
+        assertThat(photoToFocus).isNull()
+        composeRule.onNodeWithTag("asset_tile_a2").assertIsFocused()
+        composeRule.onNodeWithTag("album_play_slideshow").assertIsDisplayed()
     }
 
     @Test
