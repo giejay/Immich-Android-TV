@@ -24,9 +24,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.sp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.AssetGridContent
@@ -57,10 +60,12 @@ fun AlbumDetailsScreen(
 ) {
     val spacing = ImmichTheme.spacing
     val playRequester = remember { FocusRequester() }
+    val viewPanel = remember { AlbumViewPanelState() }
 
-    LaunchedEffect(state.isLoading, focusedAssetId) {
-        if (!state.isLoading && focusedAssetId == null) {
-            runCatching { playRequester.requestFocus() }
+    LaunchedEffect(state.isLoading, focusedAssetId, viewPanel.isOpen) {
+        if (!state.isLoading && focusedAssetId == null && !viewPanel.isOpen) {
+            // Closing the panel drops focus, and it may close while the album still reloads.
+            runCatching { (if (viewPanel.wasOpened) viewPanel.buttonRequester else playRequester).requestFocus() }
         }
     }
 
@@ -92,28 +97,34 @@ fun AlbumDetailsScreen(
                         AlbumHeroBanner(
                             state = state,
                             playRequester = playRequester,
+                            viewPanel = viewPanel,
                             onAction = onAction,
                             onPlaySlideshow = onPlaySlideshow,
                         )
-                        if (state.dayGroups.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = spacing.xl),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.album_details_empty),
-                                    style = ImmichTheme.typography.subtitle,
-                                    color = ImmichTheme.colors.muted,
-                                )
-                            }
-                        }
+                        if (state.dayGroups.isEmpty()) EmptyAlbumMessage()
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        // Outside the content above, which is replaced while a new sort or filter loads.
+        if (viewPanel.isOpen) AlbumViewPanel(state, viewPanel, onAction)
+    }
+}
+
+@Composable
+private fun EmptyAlbumMessage() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = ImmichTheme.spacing.xl),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.album_details_empty),
+            style = ImmichTheme.typography.subtitle,
+            color = ImmichTheme.colors.muted,
+        )
     }
 }
 
@@ -122,6 +133,7 @@ fun AlbumDetailsScreen(
 private fun AlbumHeroBanner(
     state: AlbumDetailsUiState,
     playRequester: FocusRequester,
+    viewPanel: AlbumViewPanelState,
     onAction: (AlbumDetailsAction) -> Unit,
     onPlaySlideshow: (shuffle: Boolean) -> Unit,
 ) {
@@ -164,6 +176,7 @@ private fun AlbumHeroBanner(
             AlbumHeroFooter(
                 state = state,
                 playRequester = playRequester,
+                viewPanel = viewPanel,
                 onAction = onAction,
                 onPlaySlideshow = onPlaySlideshow,
             )
@@ -176,6 +189,7 @@ private fun AlbumHeroBanner(
 private fun AlbumHeroFooter(
     state: AlbumDetailsUiState,
     playRequester: FocusRequester,
+    viewPanel: AlbumViewPanelState,
     onAction: (AlbumDetailsAction) -> Unit,
     onPlaySlideshow: (shuffle: Boolean) -> Unit,
 ) {
@@ -196,6 +210,7 @@ private fun AlbumHeroFooter(
         AlbumActionBar(
             state = state,
             playRequester = playRequester,
+            viewPanel = viewPanel,
             onAction = onAction,
             onPlaySlideshow = onPlaySlideshow,
         )
@@ -207,6 +222,7 @@ private fun AlbumHeroFooter(
 private fun AlbumActionBar(
     state: AlbumDetailsUiState,
     playRequester: FocusRequester,
+    viewPanel: AlbumViewPanelState,
     onAction: (AlbumDetailsAction) -> Unit,
     onPlaySlideshow: (shuffle: Boolean) -> Unit,
 ) {
@@ -231,23 +247,15 @@ private fun AlbumActionBar(
             modifier = Modifier.testTag("album_shuffle"),
         )
         TvPillButton(
-            label = stringResource(state.sortOrder.titleRes),
-            onClick = { onAction(AlbumDetailsAction.CycleSort) },
-            leadingIcon = R.drawable.ic_bento_sort,
-            modifier = Modifier.testTag("album_sort_chip"),
-        )
-        TvPillButton(
-            label = stringResource(state.contentType.titleRes),
-            onClick = { onAction(AlbumDetailsAction.CycleContentType) },
-            leadingIcon = R.drawable.ic_bento_photos,
-            modifier = Modifier.testTag("album_filter_chip"),
-        )
-        TvPillButton(
-            label = stringResource(R.string.album_favorites_chip),
-            onClick = { onAction(AlbumDetailsAction.ToggleFavoritesOnly) },
-            emphasized = state.favoritesOnly,
-            leadingIcon = R.drawable.ic_bento_star,
-            modifier = Modifier.testTag("album_favorites_chip"),
+            label = stringResource(R.string.album_view),
+            onClick = viewPanel::open,
+            // A filter hides photos, so it stays visible on the button while the panel is closed.
+            emphasized = state.isFiltered,
+            leadingIcon = R.drawable.ic_bento_settings,
+            modifier = Modifier
+                .onGloballyPositioned { viewPanel.buttonBounds = it.boundsInWindow().roundToIntRect() }
+                .focusRequester(viewPanel.buttonRequester)
+                .testTag("album_view_button"),
         )
         TvPillButton(
             label = stringResource(

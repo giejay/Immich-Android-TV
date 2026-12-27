@@ -22,6 +22,13 @@ internal data class AlbumQuerySettings(
     val hasFilter: Boolean get() = favoritesOnly || contentType != ContentType.ALL
 }
 
+/** How the loaded assets are shown; changing these never reloads the album. */
+internal data class AlbumDisplaySettings(
+    val isScreensaverAlbum: Boolean,
+    val loadEdited: Boolean,
+    val groupByDay: Boolean,
+)
+
 internal data class AlbumAssetsLoadState(
     val album: Album? = null,
     val assets: List<Asset> = emptyList(),
@@ -36,21 +43,20 @@ internal fun buildDetailsUiState(
     params: AlbumParams,
     settings: AlbumQuerySettings,
     state: AlbumAssetsLoadState,
-    isScreensaverAlbum: Boolean,
+    display: AlbumDisplaySettings,
     hostName: String,
-    loadEdited: Boolean,
 ): AlbumDetailsUiState {
     val dayGroups = AlbumDayGrouper.group(
         assets = state.assets,
-        groupByDay = settings.sortOrder != PhotosOrder.RANDOM,
+        groupByDay = display.groupByDay && settings.sortOrder != PhotosOrder.RANDOM,
         thumbnailUrlFor = { asset ->
-            ApiUtil.getThumbnailUrl(hostName, asset.id, THUMBNAIL_FORMAT, loadEdited)
+            ApiUtil.getThumbnailUrl(hostName, asset.id, THUMBNAIL_FORMAT, display.loadEdited)
         },
     )
     return AlbumDetailsUiState(
         albumId = params.albumId,
         albumName = params.albumName,
-        heroThumbnailUrl = ApiUtil.getThumbnailUrl(hostName, state.heroAssetId, HERO_FORMAT, loadEdited),
+        heroThumbnailUrl = ApiUtil.getThumbnailUrl(hostName, state.heroAssetId, HERO_FORMAT, display.loadEdited),
         itemCount = countAlbumItems(
             loadedAssets = state.assets,
             hasMorePages = state.hasMore,
@@ -61,7 +67,8 @@ internal fun buildDetailsUiState(
         sortOrder = settings.sortOrder,
         contentType = settings.contentType,
         favoritesOnly = settings.favoritesOnly,
-        isScreensaverAlbum = isScreensaverAlbum,
+        groupByDay = display.groupByDay,
+        isScreensaverAlbum = display.isScreensaverAlbum,
         dayGroups = if (state.hasMore) dayGroups.withOpenLastDay() else dayGroups,
         totalLoadedCount = state.assets.size,
         hasMore = state.hasMore,

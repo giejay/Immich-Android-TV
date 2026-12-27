@@ -146,6 +146,7 @@ data object ViewOrderingPrefScreen : PrefScreen(
             children = listOf(
                 ALBUMS_SORTING,
                 PHOTOS_SORTING,
+                ALBUMS_GROUP_BY_DAY,
                 ALL_ASSETS_SORTING,
             ),
         ),

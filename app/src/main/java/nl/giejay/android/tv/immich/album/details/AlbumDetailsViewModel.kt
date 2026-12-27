@@ -21,6 +21,7 @@ import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM
+import nl.giejay.android.tv.immich.shared.prefs.GROUP_BY_DAY_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PHOTOS_SORTING_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
@@ -55,20 +56,28 @@ class AlbumDetailsViewModel @Inject constructor(
         }
     }
 
+    private val displaySettingsFlow = paramsFlow.filterNotNull().flatMapLatest { params ->
+        combine(
+            preferences.observe(SCREENSAVER_ALBUMS),
+            preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
+            preferences.observe(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(params.albumId)),
+        ) { screensaverAlbums, loadEdited, groupByDay ->
+            AlbumDisplaySettings(params.albumId in screensaverAlbums, loadEdited, groupByDay)
+        }
+    }
+
     val uiState: StateFlow<AlbumDetailsUiState> = combine(
         paramsFlow.filterNotNull(),
         querySettingsFlow,
         loadState,
-        preferences.observe(SCREENSAVER_ALBUMS),
-        preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-    ) { params, settings, state, screensaverAlbums, loadEdited ->
+        displaySettingsFlow,
+    ) { params, settings, state, display ->
         buildDetailsUiState(
             params = params,
             settings = settings,
             state = state,
-            isScreensaverAlbum = params.albumId in screensaverAlbums,
+            display = display,
             hostName = preferences.hostName,
-            loadEdited = loadEdited,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -91,25 +100,23 @@ class AlbumDetailsViewModel @Inject constructor(
     fun onAction(action: AlbumDetailsAction) {
         val params = paramsFlow.value ?: return
         when (action) {
-            AlbumDetailsAction.CycleSort -> updateQuery(params) { settings ->
-                val pref = PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName)
-                val entries = PhotosOrder.entries
-                val next = entries[(entries.indexOf(preferences.get(pref)) + 1) % entries.size]
-                preferences.save(pref, next)
-                settings.copy(sortOrder = next)
+            is AlbumDetailsAction.SelectSort -> updateQuery(params) { settings ->
+                preferences.save(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName), action.order)
+                settings.copy(sortOrder = action.order)
             }
-            AlbumDetailsAction.CycleContentType -> updateQuery(params) { settings ->
-                val pref = FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName)
-                val entries = ContentType.entries
-                val next = entries[(entries.indexOf(preferences.get(pref)) + 1) % entries.size]
-                preferences.save(pref, next)
-                settings.copy(contentType = next)
+            is AlbumDetailsAction.SelectContentType -> updateQuery(params) { settings ->
+                preferences.save(FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName), action.type)
+                settings.copy(contentType = action.type)
             }
             AlbumDetailsAction.ToggleFavoritesOnly -> updateQuery(params) { settings ->
                 val pref = FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM(params.albumId)
                 val next = !preferences.get(pref)
                 preferences.save(pref, next)
                 settings.copy(favoritesOnly = next)
+            }
+            AlbumDetailsAction.ToggleGroupByDay -> {
+                val pref = GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(params.albumId)
+                preferences.save(pref, !preferences.get(pref))
             }
             AlbumDetailsAction.ToggleUseAsScreensaver -> {
                 val current = preferences.get(SCREENSAVER_ALBUMS)
@@ -144,7 +151,9 @@ class AlbumDetailsViewModel @Inject constructor(
         transform: (AlbumQuerySettings) -> AlbumQuerySettings,
     ) {
         val current = activeSettings ?: return
-        loadFromStart(params, transform(current))
+        val updated = transform(current)
+        // Pressing the choice that is already active must not reload the album.
+        if (updated != current) loadFromStart(params, updated)
     }
 
     private fun loadFromStart(params: AlbumParams, settings: AlbumQuerySettings) {

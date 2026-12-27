@@ -115,7 +115,7 @@ class AlbumDetailsViewModelTest {
         assertThat(viewModel.uiState.value.isScreensaverAlbum).isTrue()
         assertThat(prefs.get(SCREENSAVER_ALBUMS)).containsExactly("alb-1")
 
-        viewModel.onAction(AlbumDetailsAction.CycleContentType)
+        viewModel.onAction(AlbumDetailsAction.SelectContentType(ContentType.IMAGE))
         assertThat(prefs.get(FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM("alb-1", "Hiking 2023")))
             .isEqualTo(ContentType.IMAGE)
 
@@ -123,7 +123,7 @@ class AlbumDetailsViewModelTest {
         assertThat(prefs.get(FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM("alb-1"))).isTrue()
         assertThat(repo.loadedFavorites.last()).isTrue()
 
-        viewModel.onAction(AlbumDetailsAction.CycleSort)
+        viewModel.onAction(AlbumDetailsAction.SelectSort(PhotosOrder.RANDOM))
         val savedSort = prefs.get(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM("alb-1", "Hiking 2023"))
         assertThat(savedSort).isEqualTo(PhotosOrder.RANDOM)
     }
@@ -163,8 +163,56 @@ class AlbumDetailsViewModelTest {
         viewModel.onAction(AlbumDetailsAction.ToggleFavoritesOnly)
         assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.Items(200))
 
-        viewModel.onAction(AlbumDetailsAction.CycleContentType)
+        viewModel.onAction(AlbumDetailsAction.SelectContentType(ContentType.IMAGE))
         assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(50))
+    }
+
+    @Test
+    fun groupingByDayCanBeTurnedOffWithoutChangingTheOrderOrReloading() = runTest {
+        val assets = photosOn("2026-10-23", 1..2) + photosOn("2026-10-24", 1..2)
+        val repo = FakeAlbumRepository(sampleAlbum(assetCount = 4), mapOf(1 to AlbumAssetPage(assets, hasMore = false)))
+        val viewModel = openAlbum(repo)
+        assertThat(viewModel.uiState.value.groupByDay).isTrue()
+        assertThat(viewModel.uiState.value.dayGroups).hasSize(2)
+
+        viewModel.onAction(AlbumDetailsAction.ToggleGroupByDay)
+
+        val grid = viewModel.uiState.value
+        assertThat(grid.groupByDay).isFalse()
+        assertThat(grid.sortOrder).isEqualTo(PhotosOrder.OLDEST_NEWEST)
+        assertThat(grid.dayGroups.single().dateLabel).isEmpty()
+        assertThat(grid.dayGroups.single().items.map { it.id }).isEqualTo(assets.map { it.id })
+
+        viewModel.onAction(AlbumDetailsAction.ToggleGroupByDay)
+
+        assertThat(viewModel.uiState.value.dayGroups).hasSize(2)
+        assertThat(repo.loadedOrders).containsExactly(PhotosOrder.OLDEST_NEWEST)
+    }
+
+    @Test
+    fun changingTheOrderKeepsTheGroupingAndRandomHasNoDays() = runTest {
+        val assets = photosOn("2026-10-23", 1..2) + photosOn("2026-10-24", 1..2)
+        val repo = FakeAlbumRepository(sampleAlbum(assetCount = 4), mapOf(1 to AlbumAssetPage(assets, hasMore = false)))
+        val viewModel = openAlbum(repo)
+
+        viewModel.onAction(AlbumDetailsAction.SelectSort(PhotosOrder.RANDOM))
+        assertThat(viewModel.uiState.value.hasDays).isFalse()
+        assertThat(viewModel.uiState.value.groupByDay).isTrue()
+
+        viewModel.onAction(AlbumDetailsAction.SelectSort(PhotosOrder.NEWEST_OLDEST))
+        assertThat(viewModel.uiState.value.hasDays).isTrue()
+        assertThat(viewModel.uiState.value.dayGroups).hasSize(2)
+    }
+
+    @Test
+    fun choosingWhatIsAlreadyActiveDoesNotReload() = runTest {
+        val repo = FakeAlbumRepository(sampleAlbum(), emptyMap())
+        val viewModel = openAlbum(repo)
+
+        viewModel.onAction(AlbumDetailsAction.SelectSort(PhotosOrder.OLDEST_NEWEST))
+        viewModel.onAction(AlbumDetailsAction.SelectContentType(ContentType.ALL))
+
+        assertThat(repo.loadedOrders).hasSize(1)
     }
 
     private fun TestScope.openAlbum(repo: FakeAlbumRepository): AlbumDetailsViewModel {
