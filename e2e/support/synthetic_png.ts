@@ -43,16 +43,16 @@ let nextSeed = 0
  * A fixture unique across the whole run. Immich de-duplicates uploads by checksum, so seeding the
  * same bytes twice leaves a single asset behind; every call therefore gets its own solid colour.
  */
-export function syntheticPhoto(width = SIZE, height = SIZE): ArrayBuffer {
+export function syntheticPhoto(width = SIZE, height = SIZE, exif?: Buffer): ArrayBuffer {
   nextSeed += 1
-  return toArrayBuffer(syntheticPhotoBuffer(nextSeed, width, height))
+  return toArrayBuffer(syntheticPhotoBuffer(nextSeed, width, height, exif))
 }
 
 /**
  * The same fixture for a fixed seed, for files written to disk (the external demo library) where
- * the caller needs a stable, repeatable colour per file.
+ * the caller needs a stable, repeatable colour per file. `exif` is a TIFF block, see `exif.ts`.
  */
-export function syntheticPhotoBuffer(seed: number, width = SIZE, height = SIZE): Buffer {
+export function syntheticPhotoBuffer(seed: number, width = SIZE, height = SIZE, exif?: Buffer): Buffer {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(width, 0)
   header.writeUInt32BE(height, 4)
@@ -74,6 +74,7 @@ export function syntheticPhotoBuffer(seed: number, width = SIZE, height = SIZE):
   return Buffer.concat([
     PNG_SIGNATURE,
     chunk('IHDR', header),
+    ...(exif ? [chunk('eXIf', exif)] : []),
     chunk('IDAT', deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0)),
   ])

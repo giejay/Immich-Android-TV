@@ -104,6 +104,54 @@ class AssetMetaDataMappingTest {
         assertNull(AssetMetaDataMapping.valueOf(Asset(id = "6", type = "IMAGE"), MetaDataType.DATE_TIME))
     }
 
+    @Test
+    fun showsTheCameraSettingsOfAPhoto() {
+        val exif = AssetExifInfo(
+            lensModel = "FE 24-70mm F2.8 GM II",
+            focalLength = 35.0,
+            fNumber = 2.8,
+            exposureTime = "1/250",
+            iso = 400,
+        )
+        val asset = Asset(id = "7", type = "IMAGE", exifInfo = exif)
+
+        assertEquals("FE 24-70mm F2.8 GM II", AssetMetaDataMapping.valueOf(asset, MetaDataType.LENS))
+        assertEquals("35 mm", AssetMetaDataMapping.valueOf(asset, MetaDataType.FOCAL_LENGTH))
+        assertEquals("ƒ/2.8", AssetMetaDataMapping.valueOf(asset, MetaDataType.APERTURE))
+        assertEquals("1/250 s", AssetMetaDataMapping.valueOf(asset, MetaDataType.SHUTTER_SPEED))
+        assertEquals("ISO 400", AssetMetaDataMapping.valueOf(asset, MetaDataType.ISO))
+    }
+
+    @Test
+    fun combinesTheCameraSettingsAPhotoHas() {
+        val exif = AssetExifInfo(focalLength = 35.0, fNumber = 2.8, exposureTime = "1/250", iso = 400)
+        val complete = Asset(id = "10", type = "IMAGE", exifInfo = exif)
+        val partial = Asset(id = "11", type = "IMAGE", exifInfo = exif.copy(fNumber = null, iso = 0))
+
+        assertEquals(
+            "ƒ/2.8 1/250s ISO400 35mm",
+            AssetMetaDataMapping.valueOf(complete, MetaDataType.CAMERA_SETTINGS),
+        )
+        assertEquals("1/250s 35mm", AssetMetaDataMapping.valueOf(partial, MetaDataType.CAMERA_SETTINGS))
+    }
+
+    @Test
+    fun skipsCameraSettingsThePhotoDoesNotHave() {
+        val unknown = AssetExifInfo(lensModel = " ", focalLength = 0.0, fNumber = 0.0, exposureTime = "", iso = 0)
+
+        listOf(unknown, AssetExifInfo(), null).forEach { exif ->
+            val asset = Asset(id = "8", type = "IMAGE", exifInfo = exif)
+            CAMERA_SETTINGS.forEach { assertNull(AssetMetaDataMapping.valueOf(asset, it)) }
+        }
+    }
+
+    @Test
+    fun fetchesCameraSettingsMissingFromTheListing() {
+        val providers = AssetMetaDataMapping.providersFor(Asset(id = "9", type = "IMAGE"))
+
+        CAMERA_SETTINGS.forEach { assertTrue(providers[it] is AssetDetailMetaDataProvider) }
+    }
+
     /** In the zone the app formats in, so the test does not depend on where it runs. */
     private val april7At1405: Date =
         Date.from(LocalDateTime.of(2006, 4, 7, 14, 5, 9).atZone(ZoneId.systemDefault()).toInstant())
@@ -116,5 +164,16 @@ class AssetMetaDataMappingTest {
         } finally {
             Locale.setDefault(previous)
         }
+    }
+
+    private companion object {
+        val CAMERA_SETTINGS = listOf(
+            MetaDataType.CAMERA_SETTINGS,
+            MetaDataType.LENS,
+            MetaDataType.FOCAL_LENGTH,
+            MetaDataType.APERTURE,
+            MetaDataType.SHUTTER_SPEED,
+            MetaDataType.ISO,
+        )
     }
 }

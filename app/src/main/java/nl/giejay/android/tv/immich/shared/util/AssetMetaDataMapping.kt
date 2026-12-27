@@ -37,6 +37,12 @@ object AssetMetaDataMapping {
                 .joinToString(" ")
                 .ifBlank { null }
         },
+        MetaDataType.CAMERA_SETTINGS to { formatCameraSettings(it.exifInfo) },
+        MetaDataType.LENS to { it.exifInfo?.lensModel?.ifBlank { null } },
+        MetaDataType.FOCAL_LENGTH to { formatFocalLength(it.exifInfo?.focalLength) },
+        MetaDataType.APERTURE to { formatAperture(it.exifInfo?.fNumber) },
+        MetaDataType.SHUTTER_SPEED to { formatShutterSpeed(it.exifInfo?.exposureTime) },
+        MetaDataType.ISO to { formatIso(it.exifInfo?.iso) },
         MetaDataType.ALBUM_NAME to { it.albumName?.ifBlank { null } },
         MetaDataType.TIME to { asset -> asset.takenAt()?.let { formatAssetTime(it) } },
         MetaDataType.CURRENT_DATE to { null },

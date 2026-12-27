@@ -2,6 +2,11 @@
 <resources>
     <string name="album_name">Albumname</string>
     <string name="camera">Kameramodell</string>
+    <string name="camera_settings">Kameraeinstellungen</string>
+    <string name="lens">Objektiv</string>
+    <string name="focal_length">Brennweite</string>
+    <string name="aperture">Blende</string>
+    <string name="shutter_speed">Belichtungszeit</string>
     <string name="city">Ort</string>
     <string name="clock">Uhr</string>
     <string name="country">Land</string>

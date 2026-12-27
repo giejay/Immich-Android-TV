@@ -1,6 +1,10 @@
 package nl.giejay.android.tv.immich.slider
 
 import nl.giejay.android.tv.immich.api.model.AssetExifInfo
+import nl.giejay.android.tv.immich.shared.util.formatAperture
+import nl.giejay.android.tv.immich.shared.util.formatFocalLength
+import nl.giejay.android.tv.immich.shared.util.formatIso
+import nl.giejay.android.tv.immich.shared.util.formatShutterSpeed
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -8,9 +12,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
-private const val F_NUMBER_WHOLE_TOLERANCE = 0.05
 private val DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH:mm", Locale.getDefault())
 private val INTERNAL_UPLOAD_PREFIXES = listOf(
     "/usr/src/app/upload/library/",
@@ -46,24 +48,15 @@ internal object PhotoDetailsFormatter {
             cleanModel.startsWith(cleanMake, ignoreCase = true) -> cleanModel
             else -> "$cleanMake $cleanModel"
         }
-        val focal = focalLength?.takeIf { it > 0.0 }?.let { "${it.roundToInt()} mm" }
+        val focal = formatFocalLength(focalLength)
         return listOfNotNull(body, focal).takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
 
     fun formatCameraSpecs(exif: AssetExifInfo?): String? {
         if (exif == null) return null
-        val aperture = exif.fNumber?.takeIf { it > 0.0 }?.let { f ->
-            val formatted = if (abs(f - f.roundToInt()) < F_NUMBER_WHOLE_TOLERANCE) {
-                f.roundToInt().toString()
-            } else {
-                String.format(Locale.US, "%.2f", f).trimEnd('0').trimEnd('.')
-            }
-            "ƒ/$formatted"
-        }
-        val exposure = exif.exposureTime?.trim()?.takeIf { it.isNotEmpty() }?.let { exp ->
-            if (exp.endsWith("s", ignoreCase = true)) exp else "$exp s"
-        }
-        val iso = exif.iso?.takeIf { it > 0 }?.let { "ISO $it" }
+        val aperture = formatAperture(exif.fNumber)
+        val exposure = formatShutterSpeed(exif.exposureTime)
+        val iso = formatIso(exif.iso)
         val dims = if (exif.exifImageWidth != null && exif.exifImageHeight != null) {
             "${exif.exifImageWidth} × ${exif.exifImageHeight}"
         } else {
