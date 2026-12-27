@@ -1,5 +1,8 @@
 package nl.giejay.android.tv.immich.album.details
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -7,6 +10,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -115,6 +119,21 @@ class AlbumDetailsScreenTest {
         assertThat(openedAssets).containsExactly("a2")
 
         composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_album_details.png"))
+    }
+
+    @Test
+    fun sortChipNamesThePlainGrid() {
+        var state by mutableStateOf(fixtureState().copy(plainGrid = true))
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumDetailsScreen(state = state, onAction = {}, onPlaySlideshow = {}, onOpenAsset = {})
+            }
+        }
+
+        composeRule.onNodeWithTag("album_sort_chip").assertTextEquals("Oldest first · Grid")
+
+        state = fixtureState().copy(sortOrder = PhotosOrder.RANDOM)
+        composeRule.onNodeWithTag("album_sort_chip").assertTextEquals("Random")
     }
 
     @Test

@@ -230,8 +230,9 @@ private fun AlbumActionBar(
             leadingIcon = R.drawable.ic_bento_shuffle,
             modifier = Modifier.testTag("album_shuffle"),
         )
+        val order = stringResource(state.sortOrder.titleRes)
         TvPillButton(
-            label = stringResource(state.sortOrder.titleRes),
+            label = if (state.plainGrid) stringResource(R.string.album_sort_plain_grid, order) else order,
             onClick = { onAction(AlbumDetailsAction.CycleSort) },
             leadingIcon = R.drawable.ic_bento_sort,
             modifier = Modifier.testTag("album_sort_chip"),

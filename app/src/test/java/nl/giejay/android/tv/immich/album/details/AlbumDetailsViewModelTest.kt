@@ -124,6 +124,7 @@ class AlbumDetailsViewModelTest {
         assertThat(repo.loadedFavorites.last()).isTrue()
 
         viewModel.onAction(AlbumDetailsAction.CycleSort)
+        viewModel.onAction(AlbumDetailsAction.CycleSort)
         val savedSort = prefs.get(PHOTOS_SORTING_FOR_SPECIFIC_ALBUM("alb-1", "Hiking 2023"))
         assertThat(savedSort).isEqualTo(PhotosOrder.RANDOM)
     }
@@ -165,6 +166,40 @@ class AlbumDetailsViewModelTest {
 
         viewModel.onAction(AlbumDetailsAction.CycleContentType)
         assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.AtLeast(50))
+    }
+
+    @Test
+    fun sortChipOffersEachDatedOrderAsAPlainGridWithoutReloading() = runTest {
+        val assets = photosOn("2026-10-23", 1..2) + photosOn("2026-10-24", 1..2)
+        val repo = FakeAlbumRepository(sampleAlbum(assetCount = 4), mapOf(1 to AlbumAssetPage(assets, hasMore = false)))
+        val viewModel = openAlbum(repo)
+        assertThat(viewModel.uiState.value.dayGroups).hasSize(2)
+
+        viewModel.onAction(AlbumDetailsAction.CycleSort)
+
+        val grid = viewModel.uiState.value
+        assertThat(grid.plainGrid).isTrue()
+        assertThat(grid.dayGroups.map { it.dateLabel }).containsExactly("")
+        assertThat(grid.dayGroups.single().items.map { it.id }).isEqualTo(assets.map { it.id })
+        assertThat(repo.loadedOrders).containsExactly(PhotosOrder.OLDEST_NEWEST)
+    }
+
+    @Test
+    fun sortChipRunsThroughEveryOrderWithAndWithoutDayHeaders() = runTest {
+        val viewModel = openAlbum(FakeAlbumRepository(sampleAlbum(), emptyMap()))
+
+        val steps = (1..5).map {
+            viewModel.onAction(AlbumDetailsAction.CycleSort)
+            viewModel.uiState.value.let { it.sortOrder to it.plainGrid }
+        }
+
+        assertThat(steps).containsExactly(
+            PhotosOrder.OLDEST_NEWEST to true,
+            PhotosOrder.RANDOM to false,
+            PhotosOrder.NEWEST_OLDEST to false,
+            PhotosOrder.NEWEST_OLDEST to true,
+            PhotosOrder.OLDEST_NEWEST to false,
+        ).inOrder()
     }
 
     private fun TestScope.openAlbum(repo: FakeAlbumRepository): AlbumDetailsViewModel {

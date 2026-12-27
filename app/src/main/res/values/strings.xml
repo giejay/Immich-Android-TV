@@ -193,6 +193,8 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Photos in albums</string>
     <string name="photos_in_albums_desc_inside">Set the order in which photos should appear inside albums</string>
+    <string name="album_day_headers">Day headers in albums</string>
+    <string name="album_day_headers_desc">Group photos inside albums by day</string>
     <string name="content_type">Content type</string>
     <string name="filter_by_content_type">Filter by content type</string>
     <string name="assets_outside_albums">Assets outside albums</string>
@@ -452,6 +454,7 @@
     <string name="album_use_as_screensaver">Use as screensaver</string>
     <string name="album_screensaver_active">In screensaver</string>
     <string name="album_favorites_chip">Favorites</string>
+    <string name="album_sort_plain_grid">%1$s · Grid</string>
     <string name="album_photos_count">%1$d photos</string>
     <string name="album_videos_count">%1$d videos</string>
     <string name="album_details_empty">No photos or videos match this filter</string>

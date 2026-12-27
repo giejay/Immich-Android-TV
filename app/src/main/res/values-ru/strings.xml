@@ -190,6 +190,8 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Фото в альбомах</string>
     <string name="photos_in_albums_desc_inside">Задайте порядок отображения фото внутри альбомов</string>
+    <string name="album_day_headers">Заголовки дней в альбомах</string>
+    <string name="album_day_headers_desc">Группировать фото внутри альбомов по дням</string>
     <string name="content_type">Тип контента</string>
     <string name="filter_by_content_type">Фильтровать по типу контента</string>
     <string name="assets_outside_albums">Элементы вне альбомов</string>

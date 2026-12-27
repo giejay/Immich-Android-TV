@@ -56,6 +56,8 @@ class PreferencesJvmTest {
         assertThat(PHOTOS_SORTING.key()).isEqualTo("photos_sorting")
         assertThat(FILTER_CONTENT_TYPE.key()).isEqualTo("filter_content_type")
         assertThat(ALL_ASSETS_SORTING.key()).isEqualTo("all_assets_sorting")
+        assertThat(ALBUMS_GROUP_BY_DAY.key()).isEqualTo("albums_group_by_day")
+        assertThat(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM("a1").key()).isEqualTo("group_by_day_a1")
     }
 }
 
@@ -84,6 +86,14 @@ class SharedAppPreferencesRobolectricTest {
         assertThat(appPrefs.get(albumSortPref)).isEqualTo(PhotosOrder.NEWEST_OLDEST)
         appPrefs.save(albumSortPref, PhotosOrder.RANDOM)
         assertThat(appPrefs.get(albumSortPref)).isEqualTo(PhotosOrder.RANDOM)
+
+        // Day headers of a specific album inherit the global setting until overridden.
+        val albumGroupPref = GROUP_BY_DAY_FOR_SPECIFIC_ALBUM("album-42")
+        assertThat(appPrefs.get(albumGroupPref)).isTrue()
+        appPrefs.save(ALBUMS_GROUP_BY_DAY, false)
+        assertThat(appPrefs.get(albumGroupPref)).isFalse()
+        appPrefs.save(albumGroupPref, true)
+        assertThat(appPrefs.get(albumGroupPref)).isTrue()
 
         assertThat(ContentType.IMAGE.getTitle(context)).isEqualTo("Image")
     }

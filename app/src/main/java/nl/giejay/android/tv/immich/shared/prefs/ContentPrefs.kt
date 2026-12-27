@@ -140,6 +140,29 @@ data class FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM(
     override fun key(): String = "filter_favorites_only_${albumId}"
 }
 
+data object ALBUMS_GROUP_BY_DAY : BooleanPref(
+    defaultValue = true,
+    titleRes = R.string.album_day_headers,
+    summaryRes = R.string.album_day_headers_desc,
+)
+
+data class GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(
+    val albumId: String,
+) : BooleanPref(
+    defaultValue = ALBUMS_GROUP_BY_DAY.defaultValue,
+    titleRes = R.string.album_day_headers,
+    summaryRes = R.string.album_day_headers_desc,
+) {
+    override fun key(): String = "group_by_day_${albumId}"
+
+    override fun getValue(sharedPreferences: SharedPreferences): Boolean =
+        if (sharedPreferences.contains(key())) {
+            super.getValue(sharedPreferences)
+        } else {
+            ALBUMS_GROUP_BY_DAY.getValue(sharedPreferences)
+        }
+}
+
 data object ALL_ASSETS_SHOW_FAVORITES_ONLY : BooleanPref(
     defaultValue = false,
     titleRes = R.string.show_favorites_only,

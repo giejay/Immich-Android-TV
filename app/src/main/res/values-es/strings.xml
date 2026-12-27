@@ -192,6 +192,8 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Fotos en álbumes</string>
     <string name="photos_in_albums_desc_inside">Elige el orden en que aparecen las fotos dentro de los álbumes</string>
+    <string name="album_day_headers">Encabezados por día en álbumes</string>
+    <string name="album_day_headers_desc">Agrupar por día las fotos dentro de los álbumes</string>
     <string name="content_type">Tipo de contenido</string>
     <string name="filter_by_content_type">Filtrar por tipo de contenido</string>
     <string name="assets_outside_albums">Elementos fuera de álbumes</string>
@@ -436,6 +438,7 @@
     <string name="album_use_as_screensaver">Usar como salvapantallas</string>
     <string name="album_screensaver_active">En el salvapantallas</string>
     <string name="album_favorites_chip">Favoritos</string>
+    <string name="album_sort_plain_grid">%1$s · Cuadrícula</string>
     <string name="album_photos_count">%1$d fotos</string>
     <string name="album_videos_count">%1$d vídeos</string>
     <string name="album_details_empty">Ninguna foto ni vídeo coincide con este filtro</string>

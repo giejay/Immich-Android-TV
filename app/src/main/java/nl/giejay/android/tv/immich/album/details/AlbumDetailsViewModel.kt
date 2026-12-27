@@ -21,6 +21,7 @@ import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM
+import nl.giejay.android.tv.immich.shared.prefs.GROUP_BY_DAY_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PHOTOS_SORTING_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
@@ -55,20 +56,28 @@ class AlbumDetailsViewModel @Inject constructor(
         }
     }
 
+    private val displaySettingsFlow = paramsFlow.filterNotNull().flatMapLatest { params ->
+        combine(
+            preferences.observe(SCREENSAVER_ALBUMS),
+            preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
+            preferences.observe(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(params.albumId)),
+        ) { screensaverAlbums, loadEdited, groupByDay ->
+            AlbumDisplaySettings(params.albumId in screensaverAlbums, loadEdited, groupByDay)
+        }
+    }
+
     val uiState: StateFlow<AlbumDetailsUiState> = combine(
         paramsFlow.filterNotNull(),
         querySettingsFlow,
         loadState,
-        preferences.observe(SCREENSAVER_ALBUMS),
-        preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-    ) { params, settings, state, screensaverAlbums, loadEdited ->
+        displaySettingsFlow,
+    ) { params, settings, state, display ->
         buildDetailsUiState(
             params = params,
             settings = settings,
             state = state,
-            isScreensaverAlbum = params.albumId in screensaverAlbums,
+            display = display,
             hostName = preferences.hostName,
-            loadEdited = loadEdited,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -91,13 +100,7 @@ class AlbumDetailsViewModel @Inject constructor(
     fun onAction(action: AlbumDetailsAction) {
         val params = paramsFlow.value ?: return
         when (action) {
-            AlbumDetailsAction.CycleSort -> updateQuery(params) { settings ->
-                val pref = PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName)
-                val entries = PhotosOrder.entries
-                val next = entries[(entries.indexOf(preferences.get(pref)) + 1) % entries.size]
-                preferences.save(pref, next)
-                settings.copy(sortOrder = next)
-            }
+            AlbumDetailsAction.CycleSort -> cycleSort(params)
             AlbumDetailsAction.CycleContentType -> updateQuery(params) { settings ->
                 val pref = FILTER_CONTENT_TYPE_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName)
                 val entries = ContentType.entries
@@ -122,6 +125,19 @@ class AlbumDetailsViewModel @Inject constructor(
     }
 
     fun currentAssets(): List<Asset> = loadState.value.assets
+
+    /** Only a new order reloads the album; switching the day headers reuses the loaded assets. */
+    private fun cycleSort(params: AlbumParams) {
+        val sortPref = PHOTOS_SORTING_FOR_SPECIFIC_ALBUM(params.albumId, params.albumName)
+        val groupPref = GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(params.albumId)
+        val current = AlbumSortStep(preferences.get(sortPref), preferences.get(groupPref))
+        val next = current.next()
+        preferences.save(groupPref, next.groupByDay)
+        if (next.order != current.order) {
+            preferences.save(sortPref, next.order)
+            updateQuery(params) { it.copy(sortOrder = next.order) }
+        }
+    }
 
     suspend fun loadMoreAssetsForSlider(): Pair<List<Asset>, Boolean> {
         val params = paramsFlow.value

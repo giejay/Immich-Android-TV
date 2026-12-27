@@ -15,6 +15,7 @@ data class AlbumDetailsUiState(
     val sortOrder: PhotosOrder = PhotosOrder.OLDEST_NEWEST,
     val contentType: ContentType = ContentType.ALL,
     val favoritesOnly: Boolean = false,
+    val plainGrid: Boolean = false,
     val isScreensaverAlbum: Boolean = false,
     val dayGroups: List<AssetDayGroup> = emptyList(),
     val totalLoadedCount: Int = 0,

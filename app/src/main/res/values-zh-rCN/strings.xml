@@ -186,6 +186,8 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">相册内的照片</string>
     <string name="photos_in_albums_desc_inside">设置相册内部照片的显示顺序</string>
+    <string name="album_day_headers">相册中的日期标题</string>
+    <string name="album_day_headers_desc">按日期分组显示相册内的照片</string>
     <string name="content_type">内容类型</string>
     <string name="filter_by_content_type">按内容类型筛选</string>
     <string name="assets_outside_albums">相册之外的媒体项</string>
@@ -432,6 +434,7 @@
     <string name="album_use_as_screensaver">用作屏保</string>
     <string name="album_screensaver_active">已加入屏保</string>
     <string name="album_favorites_chip">收藏</string>
+    <string name="album_sort_plain_grid">%1$s · 网格</string>
     <string name="album_photos_count">%1$d 张照片</string>
     <string name="album_videos_count">%1$d 个视频</string>
     <string name="album_details_empty">没有符合此筛选条件的照片或视频</string>
