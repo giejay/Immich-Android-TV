@@ -1,0 +1,39 @@
+<resources>
+
+    <string name="album_name">Název alba</string>
+    <string name="camera">Model fotoaparátu</string>
+    <string name="city">Město</string>
+    <string name="clock">Hodiny</string>
+    <string name="country">Země</string>
+    <string name="date">Datum</string>
+    <string name="date_time_taken">Datum a čas pořízení</string>
+    <string name="time_taken">Čas pořízení</string>
+    <string name="current_date">Aktuální datum</string>
+    <string name="description">Popis</string>
+    <string name="filename">Název souboru</string>
+    <string name="filepath">Cesta k souboru</string>
+    <string name="favorite">Oblíbené</string>
+    <string name="media_count">Počet položek</string>
+    <string name="image_controller_next">Další</string>
+    <string name="people">Lidé</string>
+    <string name="image_controller_previous">Předchozí</string>
+    <string name="slideshow">Prezentace</string>
+
+    <string name="media_mute">Ztlumit</string>
+    <string name="media_unmute">Zapnout zvuk</string>
+    <string name="media_play">Přehrát</string>
+    <string name="media_pause">Pauza</string>
+    <string name="slider_controls_slideshow_forward">Spustit prezentaci vpřed</string>
+    <string name="slider_controls_slideshow_backward">Spustit prezentaci pozpátku</string>
+    <string name="slider_controls_slideshow_stop">Zastavit prezentaci</string>
+    <string name="slider_controls_video">Video</string>
+    <string name="slider_controls_interval_seconds">%1$d s</string>
+    <string name="slider_controls_interval">Interval snímků</string>
+    <string name="slider_controls_shuffle">Náhodně</string>
+    <string name="slider_controls_details">Detaily</string>
+    <string name="slider_controls_overlay">Údaje</string>
+    <string name="open_in_external_player">Otevřít v externím přehrávači</string>
+    <string name="no_external_player_found">Nenalezen žádný externí přehrávač</string>
+    <string name="story_progress_count">%1$d/%2$d</string>
+
+</resources>
