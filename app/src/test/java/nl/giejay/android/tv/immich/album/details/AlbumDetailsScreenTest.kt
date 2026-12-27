@@ -17,6 +17,7 @@ import androidx.compose.ui.test.pressKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.ui.theme.AccentPreset
 import nl.giejay.android.tv.immich.ui.theme.ImmichTvTheme
@@ -55,13 +56,13 @@ class AlbumDetailsScreenTest {
                 dateLabel = "Saturday 17 June",
                 placeLabel = "Longs Peak",
                 items = listOf(
-                    AssetGridItem(id = "a1", thumbnailUrl = null),
-                    AssetGridItem(id = "a2", thumbnailUrl = null, isFavorite = true),
-                    AssetGridItem(id = "a3", thumbnailUrl = null, isVideo = true),
-                    AssetGridItem(id = "a4", thumbnailUrl = null),
-                    AssetGridItem(id = "a5", thumbnailUrl = null),
-                    AssetGridItem(id = "a6", thumbnailUrl = null),
-                    AssetGridItem(id = "a7", thumbnailUrl = null),
+                    AssetGridItem(id = "a1", thumbnailUrl = null, ratio = 4 / 3.0),
+                    AssetGridItem(id = "a2", thumbnailUrl = null, ratio = 3 / 4.0, isFavorite = true),
+                    AssetGridItem(id = "a3", thumbnailUrl = null, ratio = 16 / 9.0, isVideo = true),
+                    AssetGridItem(id = "a4", thumbnailUrl = null, ratio = 3 / 4.0),
+                    AssetGridItem(id = "a5", thumbnailUrl = null, ratio = 1.0),
+                    AssetGridItem(id = "a6", thumbnailUrl = null, ratio = 4 / 3.0),
+                    AssetGridItem(id = "a7", thumbnailUrl = null, ratio = 2.5),
                 ),
             ),
             AssetDayGroup(
@@ -69,8 +70,8 @@ class AlbumDetailsScreenTest {
                 dateLabel = "Sunday 18 June",
                 placeLabel = "Estes Park",
                 items = listOf(
-                    AssetGridItem(id = "b1", thumbnailUrl = null),
-                    AssetGridItem(id = "b2", thumbnailUrl = null),
+                    AssetGridItem(id = "b1", thumbnailUrl = null, ratio = 3 / 2.0),
+                    AssetGridItem(id = "b2", thumbnailUrl = null, ratio = 2 / 3.0),
                 ),
             ),
         ),
@@ -137,6 +138,49 @@ class AlbumDetailsScreenTest {
         composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("asset_tile_a1").assertIsFocused()
+    }
+
+    @Test
+    fun theDpadWalksThroughTheRowsAndBackUpToTheButtons() {
+        lateinit var inputModeManager: InputModeManager
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumDetailsScreen(fixtureState(), onAction = {}, onPlaySlideshow = {}, onOpenAsset = {})
+            }
+        }
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+
+        press(Key.DirectionDown)
+        composeRule.onNodeWithTag("asset_tile_a1").assertIsFocused()
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        composeRule.onNodeWithTag("asset_tile_b1").assertIsFocused()
+        press(Key.DirectionRight)
+        composeRule.onNodeWithTag("asset_tile_b2").assertIsFocused()
+        repeat(4) { press(Key.DirectionUp) }
+        composeRule.onNodeWithTag("album_play_slideshow").assertIsFocused()
+    }
+
+    @Test
+    fun squareLayoutMatchesBaseline() {
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve(ThemeId.BENTO, AccentPreset.INDIGO)) {
+                AlbumDetailsScreen(
+                    state = fixtureState().copy(photoLayout = PhotoLayout.SQUARE),
+                    onAction = {},
+                    onPlaySlideshow = {},
+                    onOpenAsset = {},
+                )
+            }
+        }
+
+        composeRule.onRoot().captureRoboImage(File("src/test/screenshots/bento_album_details_square.png"))
+    }
+
+    private fun press(key: Key) {
+        composeRule.onRoot().performKeyInput { pressKey(key) }
+        composeRule.waitForIdle()
     }
 
     @Test

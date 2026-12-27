@@ -23,6 +23,7 @@ import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE_FOR_SPECIFIC
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_FAVORITES_ONLY_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.GROUP_BY_DAY_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PHOTOS_SORTING_FOR_SPECIFIC_ALBUM
+import nl.giejay.android.tv.immich.shared.prefs.PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
@@ -61,8 +62,9 @@ class AlbumDetailsViewModel @Inject constructor(
             preferences.observe(SCREENSAVER_ALBUMS),
             preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
             preferences.observe(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(params.albumId)),
-        ) { screensaverAlbums, loadEdited, groupByDay ->
-            AlbumDisplaySettings(params.albumId in screensaverAlbums, loadEdited, groupByDay)
+            preferences.observe(PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM(params.albumId)),
+        ) { screensaverAlbums, loadEdited, groupByDay, photoLayout ->
+            AlbumDisplaySettings(params.albumId in screensaverAlbums, loadEdited, groupByDay, photoLayout)
         }
     }
 
@@ -114,6 +116,8 @@ class AlbumDetailsViewModel @Inject constructor(
                 preferences.save(pref, next)
                 settings.copy(favoritesOnly = next)
             }
+            is AlbumDetailsAction.SelectPhotoLayout ->
+                preferences.save(PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM(params.albumId), action.layout)
             AlbumDetailsAction.ToggleGroupByDay -> {
                 val pref = GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(params.albumId)
                 preferences.save(pref, !preferences.get(pref))
@@ -144,6 +148,27 @@ class AlbumDetailsViewModel @Inject constructor(
                 added to (added.isNotEmpty() && hasMore)
             },
         )
+    }
+
+    /** Draws from the whole album, not only from the part that is loaded in the grid. */
+    suspend fun startShuffle(): AlbumShuffle {
+        val params = paramsFlow.value
+        val settings = activeSettings
+        val hasUnloadedAssets = loadState.value.hasMore
+        val loader = if (params != null && settings != null && hasUnloadedAssets) {
+            createRandomLoader(params, settings)
+        } else {
+            null
+        }
+        val firstAssets = loader?.next(PAGE_SIZE)?.getOrNull().orEmpty()
+        // The grid already has the whole album, or it has all there is to play without a connection.
+        if (loader == null || firstAssets.isEmpty()) return AlbumShuffle(currentAssets().shuffled())
+        return AlbumShuffle(firstAssets) {
+            loader.next(PAGE_SIZE).fold(
+                ifLeft = { emptyList<Asset>() to false },
+                ifRight = { assets -> assets to !loader.exhausted },
+            )
+        }
     }
 
     private fun updateQuery(
@@ -229,20 +254,7 @@ class AlbumDetailsViewModel @Inject constructor(
         settings: AlbumQuerySettings,
         page: Int,
     ) = if (settings.sortOrder == PhotosOrder.RANDOM) {
-        val loader = randomLoader ?: RandomAlbumAssetLoader(
-            albumAssetCount = { repository.loadAlbum(params.albumId).map { it.assetCount } },
-            randomFetch = { size ->
-                repository.loadRandomAlbumAssets(params.albumId, params.albumName, size, settings.contentType)
-            },
-            sweepFetch = {
-                repository.loadAllAlbumAssets(
-                    params.albumId,
-                    params.albumName,
-                    settings.contentType,
-                    settings.favoritesOnly,
-                )
-            },
-        ).also { randomLoader = it }
+        val loader = randomLoader ?: createRandomLoader(params, settings).also { randomLoader = it }
         loader.next(PAGE_SIZE).map { assets -> assets to !loader.exhausted }
     } else {
         repository.loadAlbumAssets(
@@ -255,4 +267,25 @@ class AlbumDetailsViewModel @Inject constructor(
             favoritesOnly = settings.favoritesOnly,
         ).map { result -> result.assets to result.hasMore }
     }
+
+    private fun createRandomLoader(params: AlbumParams, settings: AlbumQuerySettings) = RandomAlbumAssetLoader(
+        albumAssetCount = { repository.loadAlbum(params.albumId).map { it.assetCount } },
+        randomFetch = { size ->
+            repository.loadRandomAlbumAssets(
+                params.albumId,
+                params.albumName,
+                size,
+                settings.contentType,
+                settings.favoritesOnly,
+            )
+        },
+        sweepFetch = {
+            repository.loadAllAlbumAssets(
+                params.albumId,
+                params.albumName,
+                settings.contentType,
+                settings.favoritesOnly,
+            )
+        },
+    )
 }

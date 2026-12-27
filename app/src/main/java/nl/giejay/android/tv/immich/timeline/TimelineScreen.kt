@@ -35,9 +35,9 @@ import nl.giejay.android.tv.immich.ui.components.BackCrumb
 import nl.giejay.android.tv.immich.ui.components.TvErrorState
 import nl.giejay.android.tv.immich.ui.components.TvLoadingState
 import nl.giejay.android.tv.immich.ui.components.focusEntryTarget
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicLayout
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 
-private val MOSAIC_ROW_HEIGHT_DP = 145.dp
 private val MOSAIC_GAP_DP = 6.dp
 
 private class TimelineFocusRefs(
@@ -157,7 +157,7 @@ private fun TimelineBody(
     BoxWithConstraints(modifier = modifier) {
         val availableWidth = (maxWidth - SCRUBBER_WIDTH_DP - spacing.xs).coerceAtLeast(1.dp)
         val widthPx = with(density) { availableWidth.roundToPx() }
-        val rowHeightPx = with(density) { MOSAIC_ROW_HEIGHT_DP.roundToPx() }
+        val rowHeightPx = with(density) { MosaicLayout.ROW_HEIGHT.roundToPx() }
         val gapPx = with(density) { MOSAIC_GAP_DP.roundToPx() }
         LaunchedEffect(widthPx, rowHeightPx, gapPx, todayLabel, yesterdayLabel) {
             callbacks.onAction(TimelineAction.SetViewport(widthPx, rowHeightPx, gapPx, todayLabel, yesterdayLabel))

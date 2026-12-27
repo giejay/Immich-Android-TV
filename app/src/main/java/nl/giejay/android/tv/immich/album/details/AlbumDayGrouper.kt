@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.album.details
 
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.api.model.Asset
+import nl.giejay.android.tv.immich.shared.util.displayRatio
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -18,6 +19,8 @@ data class AssetGridItem(
     val isVideo: Boolean = false,
     val isFavorite: Boolean = false,
     val contentDescription: String = "",
+    /** Width / height; a photo of unknown size gets a square tile. */
+    val ratio: Double = 1.0,
 )
 
 @Immutable
@@ -131,5 +134,6 @@ object AlbumDayGrouper {
             isVideo = type.equals(VIDEO_TYPE, ignoreCase = true),
             isFavorite = isFavorite,
             contentDescription = exifInfo?.description ?: originalFileName ?: id,
+            ratio = displayRatio() ?: 1.0,
         )
 }

@@ -1,20 +1,21 @@
 package nl.giejay.android.tv.immich.timeline
 
 import android.view.KeyEvent
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicNeighbors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TimelineFocusActionsTest {
 
-    private val neighbors = TimelineFocusNeighbors(
+    private val neighbors = MosaicNeighbors(
         leftAssetId = "left",
         rightAssetId = "right",
         upAssetId = "up",
         downAssetId = "down"
     )
 
-    private val edgeNeighbors = TimelineFocusNeighbors(
+    private val edgeNeighbors = MosaicNeighbors(
         leftAssetId = null,
         rightAssetId = null,
         upAssetId = null,

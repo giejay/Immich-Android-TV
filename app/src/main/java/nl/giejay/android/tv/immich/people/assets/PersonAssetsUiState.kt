@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.people.assets
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.album.details.AssetDayGroup
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 
 @Immutable
@@ -19,6 +20,7 @@ data class PersonAssetsUiState(
     val favoritesOnly: Boolean = false,
     val isScreensaverPerson: Boolean = false,
     val dayGroups: List<AssetDayGroup> = emptyList(),
+    val photoLayout: PhotoLayout = PhotoLayout.ORIGINAL,
     val hasMore: Boolean = false,
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,

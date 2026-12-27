@@ -186,6 +186,10 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">相册内的照片</string>
     <string name="photos_in_albums_desc_inside">设置相册内部照片的显示顺序</string>
+    <string name="photo_layout">照片布局</string>
+    <string name="photo_layout_desc">在相册、人物和照片列表中按原始比例或以方形显示照片</string>
+    <string name="photo_layout_original">原始比例</string>
+    <string name="photo_layout_square">方形</string>
     <string name="albums_group_by_day">按日期分组照片</string>
     <string name="albums_group_by_day_desc">相册内的照片按天显示，并带有日期标题</string>
     <string name="content_type">内容类型</string>
@@ -437,6 +441,7 @@
     <string name="album_view">视图</string>
     <string name="album_view_sort">排序</string>
     <string name="album_view_group_by_day">按天分组</string>
+    <string name="album_view_layout">布局</string>
     <string name="album_view_show">显示</string>
     <string name="album_view_only_favorites">仅收藏</string>
     <string name="album_photos_count">%1$d 张照片</string>

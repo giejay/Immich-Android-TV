@@ -58,6 +58,9 @@ class PreferencesJvmTest {
         assertThat(ALL_ASSETS_SORTING.key()).isEqualTo("all_assets_sorting")
         assertThat(ALBUMS_GROUP_BY_DAY.key()).isEqualTo("albums_group_by_day")
         assertThat(GROUP_BY_DAY_FOR_SPECIFIC_ALBUM("album-42").key()).isEqualTo("group_by_day_album-42")
+        assertThat(PHOTO_LAYOUT.key()).isEqualTo("photo_layout")
+        assertThat(PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM("album-42").key()).isEqualTo("photo_layout_album-42")
+        assertThat(PhotoLayout.entries.map { it.name }).containsExactly("ORIGINAL", "SQUARE")
     }
 }
 
@@ -88,6 +91,23 @@ class SharedAppPreferencesRobolectricTest {
         assertThat(appPrefs.get(albumSortPref)).isEqualTo(PhotosOrder.RANDOM)
 
         assertThat(ContentType.IMAGE.getTitle(context)).isEqualTo("Image")
+    }
+
+    @Test
+    fun anAlbumFollowsTheGlobalLayoutUntilItHasItsOwn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sharedPrefs = context.getSharedPreferences("layout_prefs", Context.MODE_PRIVATE)
+        sharedPrefs.edit().clear().commit()
+        val appPrefs = SharedAppPreferences(sharedPrefs)
+        val albumPref = PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM("album-42")
+        assertThat(appPrefs.get(albumPref)).isEqualTo(PhotoLayout.ORIGINAL)
+
+        appPrefs.save(PHOTO_LAYOUT, PhotoLayout.SQUARE)
+        assertThat(appPrefs.get(albumPref)).isEqualTo(PhotoLayout.SQUARE)
+
+        appPrefs.save(albumPref, PhotoLayout.ORIGINAL)
+        assertThat(appPrefs.get(albumPref)).isEqualTo(PhotoLayout.ORIGINAL)
+        assertThat(appPrefs.get(PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM("album-7"))).isEqualTo(PhotoLayout.SQUARE)
     }
 
     @Test

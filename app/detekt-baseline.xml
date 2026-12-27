@@ -91,7 +91,6 @@
     <ID>ReturnCount:TimelineFocusActions.kt:TimelineFocusActions$fun resolve: TimelineFocusAction</ID>
     <ID>ReturnCount:TimelineMosaicIndex.kt:TimelineMosaicIndex$fun positionForScrubberMonth: Int</ID>
     <ID>ReturnCount:TimelineMosaicLayoutEngine.kt:TimelineMosaicLayoutEngine$fun isVerticalNeighborAllowed: Boolean</ID>
-    <ID>ReturnCount:TimelineMosaicLayoutEngine.kt:TimelineMosaicLayoutEngine$private fun pickVerticalNeighbor: String?</ID>
     <ID>ReturnCount:TimelineScrubberModel.kt:TimelineScrubberModel$fun indexForMonth: Int</ID>
     <ID>ReturnCount:TimelineVideoDuration.kt:TimelineVideoDuration$fun parseSeconds: Long?</ID>
     <ID>ReturnCount:publishToPlayStore.kt:PlayStorePublisher$@JvmStatic fun main</ID>

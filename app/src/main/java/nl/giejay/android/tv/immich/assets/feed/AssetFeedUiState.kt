@@ -3,12 +3,14 @@ package nl.giejay.android.tv.immich.assets.feed
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.album.details.AssetDayGroup
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 
 @Immutable
 data class AssetFeedUiState(
     val source: AssetFeedSource = AssetFeedSource.PHOTOS,
     val dayGroups: List<AssetDayGroup> = emptyList(),
+    val photoLayout: PhotoLayout = PhotoLayout.ORIGINAL,
     val hasMore: Boolean = false,
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,

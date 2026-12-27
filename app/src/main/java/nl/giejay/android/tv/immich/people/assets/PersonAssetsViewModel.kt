@@ -20,6 +20,7 @@ import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.people.PeopleRepository
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PHOTO_LAYOUT
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_PEOPLE
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
@@ -74,6 +75,8 @@ class PersonAssetsViewModel @Inject constructor(
         preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
     ) { params, settings, state, screensaverPeople, loadEdited ->
         buildUiState(params, settings, state, screensaverPeople, loadEdited, preferences.hostName)
+    }.combine(preferences.observe(PHOTO_LAYOUT)) { state, photoLayout ->
+        state.copy(photoLayout = photoLayout)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),

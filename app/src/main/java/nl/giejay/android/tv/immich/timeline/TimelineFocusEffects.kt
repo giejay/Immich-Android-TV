@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.flow.distinctUntilChanged
+import nl.giejay.android.tv.immich.ui.components.mosaic.focusMosaicCell
 
 private const val PREFETCH_ITEM_THRESHOLD = 4
 private const val MONTH_PREFIX_LEN = 7
@@ -156,12 +157,7 @@ internal suspend fun focusMosaicAsset(
 ) {
     val index = TimelineMosaicIndex.positionOfAsset(items, assetId)
     if (index == TimelineMosaicIndex.NO_POSITION) return
-    val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == index }
-    if (!visible) {
-        listState.scrollToItem(index)
-        withFrameNanos { }
-    }
-    runCatching { cellRequesters[assetId]?.requestFocus() }
+    focusMosaicCell(assetId, index, listState, cellRequesters)
 }
 
 internal fun resolveTimelineEntryRequester(
@@ -180,13 +176,13 @@ internal fun resolveTimelineEntryRequester(
 }
 
 internal fun firstMosaicAssetId(items: List<TimelineMosaicItem>): String? =
-    items.filterIsInstance<TimelineMosaicItem.Row>().firstOrNull()?.cells?.firstOrNull()?.asset?.id
+    items.filterIsInstance<TimelineMosaicItem.Row>().firstOrNull()?.cells?.firstOrNull()?.id
 
 internal fun firstVisibleAssetId(items: List<TimelineMosaicItem>, listState: LazyListState): String? {
     val visibleRows = listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
         items.getOrNull(info.index) as? TimelineMosaicItem.Row
     }
-    return visibleRows.firstOrNull()?.cells?.firstOrNull()?.asset?.id
+    return visibleRows.firstOrNull()?.cells?.firstOrNull()?.id
 }
 
 private fun firstAssetIdForMonth(
@@ -198,5 +194,5 @@ private fun firstAssetIdForMonth(
     val row = items.filterIsInstance<TimelineMosaicItem.Row>().firstOrNull { row ->
         (preferredDayKey != null && row.dayKey == preferredDayKey) || row.dayKey.startsWith(prefix)
     }
-    return row?.cells?.firstOrNull()?.asset?.id
+    return row?.cells?.firstOrNull()?.id
 }

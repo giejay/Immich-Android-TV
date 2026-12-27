@@ -139,6 +139,8 @@ class ApiClientContractTest {
         assertThat(response.assets).hasSize(1)
         assertThat(response.assets.single().id).isEqualTo("asset-101")
         assertThat(response.assets.single().exifInfo?.city).isEqualTo("Positano")
+        assertThat(response.assets.single().width).isEqualTo(4032)
+        assertThat(response.assets.single().height).isEqualTo(3024)
     }
 
     @Test

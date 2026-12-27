@@ -32,6 +32,7 @@ import nl.giejay.android.tv.immich.shared.prefs.SHOW_PARTNER_PHOTOS_IN_TIMELINE
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import timber.log.Timber
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicNeighbors
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -411,7 +412,7 @@ private fun computeTimelineLayout(
     snapshot: TimelineBucketStore,
     currentMemories: List<Memory>,
     viewport: ViewportConfig,
-): Triple<List<TimelineMosaicItem>, Map<String, TimelineFocusNeighbors>, List<TimelineDay>> {
+): Triple<List<TimelineMosaicItem>, Map<String, MosaicNeighbors>, List<TimelineDay>> {
     val days = snapshot.orderedLoadedAssets().toTimelineDays()
     val items = TimelineMosaicLayoutEngine.layout(
         days = days,

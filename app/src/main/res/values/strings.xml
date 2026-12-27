@@ -193,6 +193,10 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Photos in albums</string>
     <string name="photos_in_albums_desc_inside">Set the order in which photos should appear inside albums</string>
+    <string name="photo_layout">Photo layout</string>
+    <string name="photo_layout_desc">Show photos in their original proportions or as squares, in albums, on person pages and in the photo lists</string>
+    <string name="photo_layout_original">Original</string>
+    <string name="photo_layout_square">Square</string>
     <string name="albums_group_by_day">Group photos by day</string>
     <string name="albums_group_by_day_desc">Show the photos inside albums under a heading for each day</string>
     <string name="content_type">Content type</string>
@@ -457,6 +461,7 @@
     <string name="album_view">View</string>
     <string name="album_view_sort">Sort</string>
     <string name="album_view_group_by_day">Group by day</string>
+    <string name="album_view_layout">Layout</string>
     <string name="album_view_show">Show</string>
     <string name="album_view_only_favorites">Only favorites</string>
     <string name="album_photos_count">%1$d photos</string>

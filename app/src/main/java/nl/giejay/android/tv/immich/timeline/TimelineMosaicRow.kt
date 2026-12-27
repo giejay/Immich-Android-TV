@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,12 +28,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -43,8 +40,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Memory
+import nl.giejay.android.tv.immich.api.model.TimelineAsset
 import nl.giejay.android.tv.immich.api.util.ApiUtil
 import nl.giejay.android.tv.immich.ui.components.ImmichAsyncImage
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicNeighbors
+import nl.giejay.android.tv.immich.ui.components.mosaic.MosaicRow
 import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import java.time.Year
@@ -166,69 +166,51 @@ internal fun TimelineMosaicRow(
     loadEdited: Boolean,
     forceOriginalVideo: Boolean,
     gapDp: Dp,
-    neighbors: Map<String, TimelineFocusNeighbors>,
+    neighbors: Map<String, MosaicNeighbors>,
     cellRequesters: MutableMap<String, FocusRequester>,
     onCellFocus: (assetId: String, dayKey: String) -> Unit,
     onCellClick: (assetId: String) -> Unit,
     onCellKeyAction: (assetId: String, dayKey: String, action: TimelineFocusAction) -> Boolean,
 ) {
-    Row(
+    MosaicRow(
+        cells = row.cells,
+        gap = gapDp,
+        requesters = cellRequesters,
+        onDpad = { cell, keyCode ->
+            val action = TimelineFocusActions.resolve(keyCode, neighbors[cell.id])
+            action != TimelineFocusAction.Ignore && onCellKeyAction(cell.id, row.dayKey, action)
+        },
         modifier = Modifier.testTag("timeline_row_${row.rowId}"),
-        horizontalArrangement = Arrangement.spacedBy(gapDp),
-    ) {
-        row.cells.forEach { cell ->
-            val requester = remember(cell.asset.id) { FocusRequester() }
-            DisposableEffect(cell.asset.id, requester) {
-                cellRequesters[cell.asset.id] = requester
-                onDispose {
-                    if (cellRequesters[cell.asset.id] === requester) {
-                        cellRequesters.remove(cell.asset.id)
-                    }
-                }
-            }
-            MosaicCell(
-                cell = cell,
-                hostName = hostName,
-                apiKey = apiKey,
-                loadEdited = loadEdited,
-                forceOriginalVideo = forceOriginalVideo,
-                neighbor = neighbors[cell.asset.id],
-                requester = requester,
-                onFocus = { onCellFocus(cell.asset.id, cell.dayKey) },
-                onClick = { onCellClick(cell.asset.id) },
-                onKeyAction = { action -> onCellKeyAction(cell.asset.id, cell.dayKey, action) },
-            )
-        }
+    ) { cell, modifier ->
+        TimelineTile(
+            asset = cell.item,
+            hostName = hostName,
+            apiKey = apiKey,
+            loadEdited = loadEdited,
+            forceOriginalVideo = forceOriginalVideo,
+            onFocus = { onCellFocus(cell.id, row.dayKey) },
+            onClick = { onCellClick(cell.id) },
+            modifier = modifier,
+        )
     }
 }
 
 @Composable
-private fun MosaicCell(
-    cell: TimelineMosaicCell,
+private fun TimelineTile(
+    asset: TimelineAsset,
     hostName: String,
     apiKey: String,
     loadEdited: Boolean,
     forceOriginalVideo: Boolean,
-    neighbor: TimelineFocusNeighbors?,
-    requester: FocusRequester,
     onFocus: () -> Unit,
     onClick: () -> Unit,
-    onKeyAction: (TimelineFocusAction) -> Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val colors = ImmichTheme.colors
-    val spacing = ImmichTheme.spacing
-    val wDp = with(density) { cell.widthPx.toDp() }
-    val hDp = with(density) { cell.heightPx.toDp() }
-    var focused by remember(cell.asset.id) { mutableStateOf(false) }
+    var focused by remember(asset.id) { mutableStateOf(false) }
 
     Box(
-        modifier = Modifier
-            .testTag("timeline_cell_${cell.asset.id}")
-            .width(wDp)
-            .height(hDp)
-            .focusRequester(requester)
-            .onPreviewKeyEvent { event -> resolveCellKey(event, neighbor, onKeyAction) }
+        modifier = modifier
+            .testTag("timeline_cell_${asset.id}")
             .tvSelectable(
                 shape = ImmichTheme.shapes.thumbnail,
                 bordered = false,
@@ -238,17 +220,17 @@ private fun MosaicCell(
                 },
                 onClick = onClick,
             )
-            .background(colors.surface),
+            .background(ImmichTheme.colors.surface),
     ) {
-        if (cell.asset.isImage) {
+        if (asset.isImage) {
             ImmichAsyncImage(
-                url = ApiUtil.getThumbnailUrl(hostName, cell.asset.id, "thumbnail", loadEdited),
+                url = ApiUtil.getThumbnailUrl(hostName, asset.id, "thumbnail", loadEdited),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             TimelineVideoPreviewTile(
-                asset = cell.asset,
+                asset = asset,
                 hostName = hostName,
                 apiKey = apiKey,
                 loadEdited = loadEdited,
@@ -257,8 +239,8 @@ private fun MosaicCell(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (cell.asset.isFavorite) {
-            FavoriteCellBadge(modifier = Modifier.align(Alignment.TopEnd).padding(spacing.xs))
+        if (asset.isFavorite) {
+            FavoriteCellBadge(modifier = Modifier.align(Alignment.TopEnd).padding(ImmichTheme.spacing.xs))
         }
     }
 }
@@ -279,22 +261,4 @@ private fun FavoriteCellBadge(modifier: Modifier = Modifier) {
             modifier = Modifier.size(FAVORITE_BADGE_DP.dp),
         )
     }
-}
-
-private fun resolveCellKey(
-    event: KeyEvent,
-    neighbor: TimelineFocusNeighbors?,
-    onAction: (TimelineFocusAction) -> Boolean,
-): Boolean {
-    val keyCode = if (event.type == KeyEventType.KeyDown) toDpadKeyCode(event.key) else null
-    val action = keyCode?.let { TimelineFocusActions.resolve(it, neighbor) }
-    return action != null && action != TimelineFocusAction.Ignore && onAction(action)
-}
-
-private fun toDpadKeyCode(key: Key): Int? = when (key) {
-    Key.DirectionLeft -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
-    Key.DirectionRight -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
-    Key.DirectionUp -> android.view.KeyEvent.KEYCODE_DPAD_UP
-    Key.DirectionDown -> android.view.KeyEvent.KEYCODE_DPAD_DOWN
-    else -> null
 }

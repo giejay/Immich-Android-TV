@@ -52,6 +52,7 @@ class ImmichAlbumRepository @Inject constructor(
         albumName: String,
         pageCount: Int,
         contentType: ContentType,
+        favoritesOnly: Boolean,
     ): Either<String, List<Asset>> = withClient { client ->
         client.listAssets(
             page = 1,
@@ -59,6 +60,7 @@ class ImmichAlbumRepository @Inject constructor(
             random = true,
             contentType = contentType,
             albumIds = listOf(albumId),
+            isFavorite = favoritesOnly,
         ).map { response ->
             response.assets.filterVisible(contentType, albumName)
         }

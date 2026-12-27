@@ -21,6 +21,7 @@ import nl.giejay.android.tv.immich.shared.prefs.ALL_ASSETS_SORTING
 import nl.giejay.android.tv.immich.shared.prefs.AppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.FILTER_CONTENT_TYPE
+import nl.giejay.android.tv.immich.shared.prefs.PHOTO_LAYOUT
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 
@@ -74,10 +75,11 @@ internal class AssetSourceController(
     val uiState: StateFlow<AssetFeedUiState> = combine(
         loadState,
         feedPrefsFlow,
-        // Only used to build thumbnail URLs: a change must repaint the grid, never refetch it.
+        // These only change how the photos look: a change must repaint the grid, never refetch it.
         preferences.observe(SLIDER_LOAD_EDITED_PHOTO),
-    ) { state, prefs, loadEdited ->
-        buildUiState(source, state, prefs, preferences.hostName, loadEdited)
+        preferences.observe(PHOTO_LAYOUT),
+    ) { state, prefs, loadEdited, photoLayout ->
+        buildUiState(source, state, prefs, preferences.hostName, loadEdited).copy(photoLayout = photoLayout)
     }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),

@@ -164,6 +164,42 @@ data class GROUP_BY_DAY_FOR_SPECIFIC_ALBUM(
         }
 }
 
+data object PHOTO_LAYOUT : EnumByTitlePref<PhotoLayout>(
+    defaultValue = PhotoLayout.ORIGINAL,
+    titleRes = R.string.photo_layout,
+    summaryRes = R.string.photo_layout_desc,
+) {
+    override fun fromPrefValue(prefValue: String): PhotoLayout =
+        PhotoLayout.valueOfSafe(prefValue, defaultValue)
+
+    override fun getEnumEntries(): Array<PhotoLayout> =
+        PhotoLayout.entries.toTypedArray()
+}
+
+/** Follows [PHOTO_LAYOUT] until the layout is changed in the album itself. */
+data class PHOTO_LAYOUT_FOR_SPECIFIC_ALBUM(
+    val albumId: String,
+) : EnumByTitlePref<PhotoLayout>(
+    defaultValue = PHOTO_LAYOUT.defaultValue,
+    titleRes = R.string.photo_layout,
+    summaryRes = R.string.photo_layout_desc,
+) {
+    override fun key(): String = "photo_layout_${albumId}"
+
+    override fun fromPrefValue(prefValue: String): PhotoLayout =
+        PhotoLayout.valueOfSafe(prefValue, defaultValue)
+
+    override fun getEnumEntries(): Array<PhotoLayout> =
+        PhotoLayout.entries.toTypedArray()
+
+    override fun getValue(sharedPreferences: SharedPreferences): PhotoLayout =
+        if (sharedPreferences.contains(key())) {
+            super.getValue(sharedPreferences)
+        } else {
+            PHOTO_LAYOUT.getValue(sharedPreferences)
+        }
+}
+
 data object ALL_ASSETS_SHOW_FAVORITES_ONLY : BooleanPref(
     defaultValue = false,
     titleRes = R.string.show_favorites_only,

@@ -192,6 +192,10 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Fotos en álbumes</string>
     <string name="photos_in_albums_desc_inside">Elige el orden en que aparecen las fotos dentro de los álbumes</string>
+    <string name="photo_layout">Diseño de las fotos</string>
+    <string name="photo_layout_desc">Mostrar las fotos en sus proporciones originales o como cuadrados, en álbumes, personas y listas de fotos</string>
+    <string name="photo_layout_original">Original</string>
+    <string name="photo_layout_square">Cuadrado</string>
     <string name="albums_group_by_day">Agrupar fotos por día</string>
     <string name="albums_group_by_day_desc">Mostrar las fotos dentro de los álbumes con un encabezado por día</string>
     <string name="content_type">Tipo de contenido</string>
@@ -441,6 +445,7 @@
     <string name="album_view">Vista</string>
     <string name="album_view_sort">Orden</string>
     <string name="album_view_group_by_day">Agrupar por día</string>
+    <string name="album_view_layout">Diseño</string>
     <string name="album_view_show">Mostrar</string>
     <string name="album_view_only_favorites">Solo favoritos</string>
     <string name="album_photos_count">%1$d fotos</string>

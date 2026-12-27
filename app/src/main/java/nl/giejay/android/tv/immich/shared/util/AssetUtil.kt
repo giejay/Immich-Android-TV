@@ -11,6 +11,9 @@ import nl.giejay.android.tv.immich.shared.prefs.SLIDER_FORCE_ORIGINAL_VIDEO
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_LOAD_EDITED_PHOTO
 import kotlin.math.abs
 
+/** EXIF orientations that show the photo a quarter turn from how it is stored. */
+private val QUARTER_TURN_ORIENTATIONS = setOf(5, 6, 7, 8, -90, 90)
+
 /**
  * Turns photos and videos into slides, with two portraits side by side when [mergePortrait] is on.
  *
@@ -143,6 +146,26 @@ fun Asset.getAspectRatio(): Double? {
         this.exifInfo.exifImageWidth.toDouble() / this.exifInfo.exifImageHeight.toDouble()
     else
         null
+}
+
+/**
+ * Width / height as the photo is shown, or null when Immich does not know its size. Before Immich
+ * 2.5 only the size without the rotation is known; it is turned here like the server's timeline does.
+ */
+fun Asset.displayRatio(): Double? {
+    val exif = exifInfo
+    return ratioOf(width, height)
+        ?: if (exif?.orientation in QUARTER_TURN_ORIENTATIONS) {
+            ratioOf(exif?.exifImageHeight, exif?.exifImageWidth)
+        } else {
+            ratioOf(exif?.exifImageWidth, exif?.exifImageHeight)
+        }
+}
+
+private fun ratioOf(width: Int?, height: Int?): Double? {
+    val ratio = (width ?: 0).toDouble() / (height ?: 0)
+    // Without a usable width or height this is zero, infinite or not a number.
+    return ratio.takeIf { it > 0 && it.isFinite() }
 }
 
 fun List<Asset>.toCards(): List<Card> {

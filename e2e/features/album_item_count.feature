@@ -9,3 +9,10 @@ Feature: Album item counts (#350)
     Then the album header shows "60 items •"
     When I open the first photo in the album
     Then the slideshow shows position "1/60"
+
+  Scenario: Play shuffled goes through the whole album and not only the loaded photos (#394)
+    Given the Immich server has an album "Lyon" with 60 photos
+    And the app is signed in to the Immich server
+    When I open the album "Lyon"
+    And I start the slideshow with "album_shuffle"
+    Then the slideshow shows position "1/60"

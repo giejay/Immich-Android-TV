@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.album.details
 
 import androidx.compose.runtime.Immutable
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
+import nl.giejay.android.tv.immich.shared.prefs.PhotoLayout
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 
 @Immutable
@@ -17,6 +18,7 @@ data class AlbumDetailsUiState(
     val favoritesOnly: Boolean = false,
     /** The chosen grouping; it has no effect while [hasDays] is false. */
     val groupByDay: Boolean = true,
+    val photoLayout: PhotoLayout = PhotoLayout.ORIGINAL,
     val isScreensaverAlbum: Boolean = false,
     val dayGroups: List<AssetDayGroup> = emptyList(),
     val totalLoadedCount: Int = 0,
@@ -35,6 +37,7 @@ data class AlbumDetailsUiState(
 sealed interface AlbumDetailsAction {
     data class SelectSort(val order: PhotosOrder) : AlbumDetailsAction
     data class SelectContentType(val type: ContentType) : AlbumDetailsAction
+    data class SelectPhotoLayout(val layout: PhotoLayout) : AlbumDetailsAction
     data object ToggleGroupByDay : AlbumDetailsAction
     data object ToggleFavoritesOnly : AlbumDetailsAction
     data object ToggleUseAsScreensaver : AlbumDetailsAction

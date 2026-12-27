@@ -67,7 +67,7 @@ Feature: D-pad navigation in the settings hub
     When I press the "right" key
     Then "pref_row_view_general" has focus
     When I press the "center" key
-    And I press the "down" key
+    And I press the "down" key 2 times
     Then "pref_row_image_cache_size_mb" has focus
     And "pref_row_image_cache_size_mb" shows "250 MB"
     When I press the "center" key
