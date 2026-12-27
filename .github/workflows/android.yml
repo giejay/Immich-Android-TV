@@ -40,6 +40,10 @@ jobs:
            echo "$STRINGS_OTHER_BASE64" | base64 --decode > ./app/src/main/res/values/strings_other.xml
          fi
 
+    # Before the signed APK, which PRs from forks skip because they have no access to the key.
+    - name: Build and Test
+      run: ./gradlew assembleDebug test detekt
+
     - name: Check keystore availability
       id: keystore_check
       env:
@@ -66,10 +70,6 @@ jobs:
         RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       run: ./gradlew assembleRelease
-
-    - name: Build and Test
-      if: steps.keystore_check.outputs.available != 'true'
-      run: ./gradlew assembleDebug test detekt
 
     - name: Upload Artifacts
       if: steps.keystore_check.outputs.available == 'true'
