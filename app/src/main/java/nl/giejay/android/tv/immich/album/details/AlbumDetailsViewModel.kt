@@ -186,8 +186,8 @@ class AlbumDetailsViewModel @Inject constructor(
         activeSettings = settings
         currentPage = 1
         randomLoader = null
+        // The loaded assets stay until the new ones arrive, so the grid is not swapped for a spinner.
         loadState.value = loadState.value.copy(
-            assets = emptyList(),
             hasMore = false,
             isLoading = true,
             isLoadingMore = false,
@@ -201,6 +201,7 @@ class AlbumDetailsViewModel @Inject constructor(
                     loadState.value = loadState.value.copy(
                         album = album,
                         heroAssetId = heroId,
+                        assets = emptyList(),
                         isLoading = false,
                         errorMessage = error,
                     )
