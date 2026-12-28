@@ -31,6 +31,17 @@
         android:layout_height="wrap_content"
         android:text="@string/scan_qr_below" />
 
+    <TextView
+        android:layout_gravity="center|top"
+        android:layout_marginTop="56dp"
+        android:layoutDirection="inherit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAlignment="center"
+        android:textSize="@dimen/text_body"
+        android:textColor="@color/screen_black"
+        android:text="@string/auth_by_phone_oauth_hint" />
+
     <ImageView
         android:layout_width="match_parent"
         android:id="@+id/qr"
@@ -54,9 +65,18 @@
         android:id="@+id/qrText"
         android:textAlignment="center"
         android:layout_gravity="center|bottom"
+        android:layout_marginBottom="72dp"
         android:textSize="@dimen/text_body"
         android:textColor="@color/screen_black"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/or_enter_code_on_site" />
+
+    <Button
+        android:id="@+id/manualEntryFallback"
+        style="@style/ErrorActionButton"
+        android:layout_gravity="center|bottom"
+        android:layout_marginBottom="24dp"
+        android:focusable="true"
+        android:text="@string/auth_by_phone_use_manual_entry" />
 </FrameLayout>

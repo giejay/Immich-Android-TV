@@ -23,7 +23,7 @@ include:
 
 | Features                                                                       | Status       |
 |:-------------------------------------------------------------------------------|--------------|
-| Sign in by phone (https://github.com/giejay/Immich-Android-TV-Authentication)  | Done         |
+| Sign in by phone with OAuth (via https://github.com/giejay/Immich-Android-TV-Authentication) | Done         |
 | Sign in by entering API key                                                    | Done         |
 | Demo environment                                                               | Done         |
 | Album fetching + Lazy loading                                                  | Done         |
@@ -47,27 +47,82 @@ include:
 | Searching in and for albums                                                    | Todo         |
 | Dependency injection with Hilt/Dagger                                          | Todo         |
 
+## Signing in
+
+### Phone sign-in with OAuth (recommended)
+
+Choose **Sign in by phone** on the TV and scan the QR code with your phone. The
+companion server ([Immich-Android-TV-Authentication](https://github.com/giejay/Immich-Android-TV-Authentication))
+sends your phone through Immich's own OAuth endpoints to your identity provider (IdP, e.g.
+Authentik/Keycloak); after you sign in there, the companion uses the resulting Immich session
+**once** to create a scoped API key for this TV (`ImmichAndroidTV-<model>-<code>`, permissions
+below), logs the session out, and hands the key to the TV. Your password is never entered on
+the companion in this flow, no session token is stored on the TV, and re-signing-in deletes
+the previously minted companion key. If the stored key is revoked in Immich, the app notices
+at startup and returns to the sign-in chooser.
+
+> **Requires the companion update:** the QR code deep-links to the companion's
+> `/oauth` page, which older companion deployments do not have — phone sign-in
+> fails there until the companion (Immich-Android-TV-Authentication) is updated.
+
+Setup (admin, once):
+
+1. **Enable OAuth in Immich**: Administration → Settings → OAuth. Create an OAuth/OpenID
+   client for Immich in your IdP first, then enter its client ID/secret and issuer URL there
+   (scope `openid email profile` is the default). See Immich's own OAuth documentation for
+   IdP-specific details.
+2. **Register the companion callback at the IdP**: on the same IdP client, register exactly
+   one redirect URI: `https://<companion-host>/oauth/callback`. It is fixed — it does not vary
+   per TV or per Immich server.
+3. **Deploy the companion**: run [Immich-Android-TV-Authentication](https://github.com/giejay/Immich-Android-TV-Authentication)
+   (Docker image listens on port 5000), reachable over **HTTPS** from your phone, and able to
+   reach your Immich server at the URL users enter on its page. Set its `API_KEY` environment
+   variable to a secret of your choice, and `COMPANION_PUBLIC_URL=https://<companion-host>` if
+   it sits behind a proxy that does not forward the public scheme/host. Full details are in
+   that repo's README.
+4. **Build the TV app against it**: in `app/src/main/res/values/strings-other.xml` (copied from
+   `app/strings_other.xml.example`), set `authentication_url` to the companion's base URL
+   **with trailing slash** (e.g. `https://auth.example.com/`) and `api_key` to the same secret
+   as the companion's `API_KEY` — the TV sends it as `x-api-key` when talking to the companion.
+
+Then, on the TV: **Sign in by phone** → scan the QR → on the phone, enter your Immich
+server URL and complete the IdP sign-in. This requires OAuth to be enabled on that Immich
+server.
+
+### Fallbacks
+
+- **Password by phone**: the companion's username form signs in to your Immich server with
+  email/password and mints the same scoped key. Your password transits the companion server,
+  so prefer OAuth where available; this path also cannot work when the admin disabled
+  password login or the account is OAuth-only.
+- **Manual API key**: create an API key in the Immich web UI with the permissions below and
+  enter server URL + key on the TV (no companion involved).
+- **Demo mode**: built-in demo server, nothing to configure.
+
 ## Required API Permissions
 
-When setting up your API key in Immich, make sure to grant the following permissions for the app to function properly:
+With phone OAuth sign-in the minted key already carries exactly these permissions; you only
+need to grant them yourself for manual API-key sign-in. When setting up your API key in
+Immich, make sure to grant the following permissions for the app to function properly:
 
-- `activity.read` - Read activity data
-- `album.download` - Download album content
+> **Sync:** the source of truth is the frozen list in
+> [`docs/architecture/oauth-scoped-pat/permission-audit.md`](docs/architecture/oauth-scoped-pat/permission-audit.md).
+> This README list is maintained by hand from it; copies of the same list live in the
+> companion's `TV_API_KEY_PERMISSIONS` (`app.js` in the Authentication repo) and the e2e stub
+> companion (`e2e/support/companion.ts`). Change the audit first, then update all copies and
+> this list together.
+
 - `album.read` - Read album information
-- `archive.read` - Read archived items
-- `asset.download` - Download assets for viewing
-- `asset.read` - Read asset metadata
-- `asset.view` - View assets (photos/videos)
-- `face.read` - Read face detection data
+- `asset.download` - Download assets for viewing (originals)
+- `asset.read` - Read asset metadata (search, timeline, folders)
+- `asset.update` - Toggle favorites (the app's only write permission)
+- `asset.view` - View assets (thumbnails, video playback)
 - `folder.read` - Read folder information
-- `library.read` - Read library information
+- `map.read` - Read map markers (Places)
 - `memory.read` - Read memory/moment data
 - `partner.read` - Read partner sharing data
 - `person.read` - Read person/people data
-- `session.read` - Read session information
-- `tag.asset` - Read asset tag associations
-- `tag.read` - Read tag information
-- `timeline.read` - Read timeline data
+- `person.statistics` - Read person photo counts
 
 ## Screenshots
 
@@ -82,9 +137,12 @@ When setting up your API key in Immich, make sure to grant the following permiss
 1. Clone project with `git clone --recurse git@github.com:giejay/Immich-Android-TV.git`
 2. Create an account at firebase and create a google-services.json file, or
    `cp app/google-services.example app/google-services.json`
-3. copy app/strings_other.xml.example to app/src/main/res/values/strings_other.xml and modify
-   the address and API keys for your demo server.
+3. copy app/strings_other.xml.example to app/src/main/res/values/strings-other.xml and modify
+   the address and API keys for your demo server. For phone sign-in, `authentication_url` must
+   point at your companion server (see [Signing in](#signing-in)) with a trailing slash, and
+   `api_key` must match the companion's `API_KEY`.
 4. Build apk with `./gradlew assembleRelease`
+
 
 ## Contributing & Pull Requests
 

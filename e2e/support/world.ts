@@ -1,4 +1,5 @@
 import { setWorldConstructor, World } from '@cucumber/cucumber'
+import type { MintedCompanionKey } from './companion.js'
 import type { SeededAlbum, SeededPerson } from './immich.js'
 
 export class ImmichWorld extends World {
@@ -9,6 +10,8 @@ export class ImmichWorld extends World {
   seededPhotos: string[] = []
   /** City Immich resolved for the photo seeded by a Places scenario. */
   seededCity?: string
+  /** Key minted by the stub companion during a phone sign-in scenario. */
+  companionMint?: MintedCompanionKey
   seededLibraries: Array<{ id: string; assetCount: number }> = []
 
   requireApiKey(): string {

@@ -3,9 +3,11 @@ package nl.giejay.android.tv.immich.api
 import nl.giejay.android.tv.immich.ImmichApplication
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.serializer.ApiJson
+import android.os.Build
 import nl.giejay.android.tv.immich.api.service.DeviceConfigResponse
 import nl.giejay.android.tv.immich.api.service.DeviceRegisteredResponse
 import nl.giejay.android.tv.immich.api.service.ImmichAuthenticationService
+import nl.giejay.android.tv.immich.api.service.RegisterDeviceRequest
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -34,7 +36,7 @@ class AuthenticationClient {
 
     suspend fun registerDevice(): DeviceRegisteredResponse? =
         try {
-            authService.registerDevice().body()
+            authService.registerDevice(RegisterDeviceRequest(Build.MODEL)).body()
         } catch (e: Exception) {
             Timber.e(e, "Error registering device")
             null

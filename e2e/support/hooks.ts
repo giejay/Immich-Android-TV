@@ -1,5 +1,6 @@
 import { adb } from '@giejay/android-e2e-runner/adb'
 import { registerAndroidHooks } from '@giejay/android-e2e-runner/hooks'
+import { companionPort, ensureCompanionStarted } from './companion.js'
 import { deviceServerUrl, ensureAdminAndApiKey, immichUrl, resetImmichLibrary } from './immich.js'
 import type { ImmichWorld } from './world.js'
 
@@ -13,10 +14,14 @@ function restoreServerReverse(): void {
   const device = new URL(deviceServerUrl())
   if (device.hostname !== 'localhost') return
   adb(process.env.E2E_UDID || undefined, 'reverse', `tcp:${device.port}`, `tcp:${new URL(immichUrl()).port}`)
+  // Stub companion: device port 2284 (baked into the e2e APK's authentication_url)
+  // forwards to this slot's companion port on the host.
+  adb(process.env.E2E_UDID || undefined, 'reverse', 'tcp:2284', `tcp:${companionPort()}`)
 }
 
 registerAndroidHooks<ImmichWorld>({
   async beforeScenario({ world }) {
+    await ensureCompanionStarted()
     restoreServerReverse()
     const baseUrl = immichUrl()
     const apiKey = await ensureAdminAndApiKey(baseUrl)

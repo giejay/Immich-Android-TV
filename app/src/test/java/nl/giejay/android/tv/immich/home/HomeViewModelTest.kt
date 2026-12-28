@@ -18,6 +18,8 @@ import nl.giejay.android.tv.immich.api.model.Person
 import nl.giejay.android.tv.immich.coroutines.CoroutinesTestRule
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY_ID
 import nl.giejay.android.tv.immich.shared.prefs.APP_THEME
 import nl.giejay.android.tv.immich.shared.prefs.FakeAppPreferences
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
@@ -138,6 +140,48 @@ class HomeViewModelTest {
 
         assertThat(viewModel.uiState.value.errorMessage).isNull()
         assertThat(viewModel.recentAssets()).hasSize(1)
+    }
+
+    @Test
+    fun clearsStoredKeyAndFlagsSessionRevokedOnUnauthorizedError() = runTest {
+        val prefs = FakeAppPreferences(
+            mapOf(
+                HOST_NAME.key() to "https://photos.example.com",
+                API_KEY.key() to "revoked-secret",
+                API_KEY_ID.key() to "revoked-key-id",
+            ),
+        )
+        val repo = FakeHomeRepository(
+            Either.Left("Invalid status (401) returned by Immich Server: Invalid API key"),
+        )
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.sessionRevoked).isTrue()
+        assertThat(prefs.get(API_KEY)).isEmpty()
+        assertThat(prefs.get(API_KEY_ID)).isEmpty()
+        // Host is kept so manual re-entry stays prefilled.
+        assertThat(prefs.get(HOST_NAME)).isEqualTo("https://photos.example.com")
+    }
+
+    @Test
+    fun keepsStoredKeyOnNonUnauthorizedError() = runTest {
+        val prefs = FakeAppPreferences(
+            mapOf(
+                API_KEY.key() to "still-valid-secret",
+                API_KEY_ID.key() to "still-valid-key-id",
+            ),
+        )
+        val repo = FakeHomeRepository(Either.Left("Server unreachable"))
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.uiState.value.sessionRevoked).isFalse()
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo("Server unreachable")
+        assertThat(prefs.get(API_KEY)).isEqualTo("still-valid-secret")
+        assertThat(prefs.get(API_KEY_ID)).isEqualTo("still-valid-key-id")
     }
 
     @Test

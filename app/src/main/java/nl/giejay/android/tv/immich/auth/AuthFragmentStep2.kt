@@ -18,6 +18,7 @@ import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addAction
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addCheckedAction
 import nl.giejay.android.tv.immich.shared.guidedstep.GuidedStepUtil.addEditableAction
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY_ID
 import nl.giejay.android.tv.immich.shared.prefs.DEBUG_MODE
 import nl.giejay.android.tv.immich.shared.prefs.DISABLE_SSL_VERIFICATION
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
@@ -147,6 +148,8 @@ class AuthFragmentStep2 : GuidedStepSupportFragment() {
         PreferenceManager.save(SCREENSAVER_PEOPLE, emptySet())
         PreferenceManager.save(API_KEY, entry.apiKey)
         PreferenceManager.save(HOST_NAME, entry.hostName)
+        // Manually entered key was not minted by the companion: its id is unknown.
+        PreferenceManager.save(API_KEY_ID, "")
         PreferenceManager.save(DISABLE_SSL_VERIFICATION, disableSsl)
         PreferenceManager.save(DEBUG_MODE, debugMode)
         findNavController().navigate(

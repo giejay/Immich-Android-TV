@@ -25,6 +25,7 @@ import nl.giejay.android.tv.immich.homescreenchannels.HomeScreenChannelManager
 import nl.giejay.android.tv.immich.homescreenchannels.REQUEST_CHANNEL_BROWSABLE
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.shared.prefs.API_KEY
+import nl.giejay.android.tv.immich.shared.prefs.API_KEY_ID
 import nl.giejay.android.tv.immich.shared.prefs.HOST_NAME
 import nl.giejay.android.tv.immich.shared.prefs.PreferenceManager
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_ALBUMS
@@ -87,6 +88,7 @@ class MainActivity : FragmentActivity() {
         if (host.isNotEmpty() && apiKey.isNotEmpty()) {
             PreferenceManager.save(HOST_NAME, host)
             PreferenceManager.save(API_KEY, apiKey)
+            PreferenceManager.save(API_KEY_ID, "")
         }
         // Debug-only E2E hook to pre-select large album sets without clicking hundreds of cards.
         val screensaverAlbums = launchIntent.getStringExtra(EXTRA_E2E_SCREENSAVER_ALBUMS)

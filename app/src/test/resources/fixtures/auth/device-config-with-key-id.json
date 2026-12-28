@@ -1,0 +1,8 @@
+{
+  "status": "SUCCESS",
+  "configuration": {
+    "host": "https://immich.example.com",
+    "apiKey": "test-secret-key",
+    "keyId": "3c71f194-99c6-453d-9b5f-d70090d5e43a"
+  }
+}

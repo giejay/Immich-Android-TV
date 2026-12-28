@@ -16,6 +16,7 @@ import nl.giejay.android.tv.immich.api.model.UpdateAssetRequest
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.PUT
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -53,8 +54,13 @@ interface ApiService {
     @GET("map/markers")
     suspend fun listMapMarkers(): Response<List<MapMarker>>
 
-    @PUT("assets/{id}")
+    // PATCH is the only variant on Immich v4+; v3 servers answer it 404 (verified
+    // against the v3.0.0/v3.4.2 OpenAPI specs), hence the PUT fallback in ApiClient.
+    @PATCH("assets/{id}")
     suspend fun updateAsset(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>
+
+    @PUT("assets/{id}")
+    suspend fun updateAssetLegacy(@Path("id") id: String, @Body request: UpdateAssetRequest): Response<Asset>
 
     @GET("partners")
     suspend fun listPartners(@Query("direction") direction: String = "shared-with"): Response<List<Partner>>
