@@ -18,6 +18,11 @@
     <string name="image_controller_next">Следующий</string>
     <string name="album_name">Альбом</string>
     <string name="camera">Камера</string>
+    <string name="camera_settings">Параметры съёмки</string>
+    <string name="lens">Объектив</string>
+    <string name="focal_length">Фокусное расстояние</string>
+    <string name="aperture">Диафрагма</string>
+    <string name="shutter_speed">Выдержка</string>
     <string name="city">Город</string>
     <string name="clock">Часы</string>
     <string name="country">Страна</string>

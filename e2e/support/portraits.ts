@@ -8,7 +8,7 @@ const PORTRAIT_HEIGHT = 8
 const METADATA_TIMEOUT_MS = 30_000
 
 interface AssetExif {
-  exifInfo?: { exifImageWidth?: number | null; description?: string | null } | null
+  exifInfo?: { exifImageWidth?: number | null; description?: string | null; iso?: number | null } | null
 }
 
 /**
@@ -44,7 +44,7 @@ export async function seedPortraitAlbum(
   return { id: album.id, name: album.albumName, assetIds }
 }
 
-async function waitForExif(
+export async function waitForExif(
   baseUrl: string,
   apiKey: string,
   assetId: string,

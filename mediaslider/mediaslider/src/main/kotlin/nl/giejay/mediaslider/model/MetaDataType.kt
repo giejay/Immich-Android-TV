@@ -11,6 +11,12 @@ private const val CLOCK_FONT_SIZE = 48
 enum class MetaDataType(val titleResId: Int, val defaultFontSize: Int = DEFAULT_FONT_SIZE) {
     ALBUM_NAME(R.string.album_name),
     CAMERA(R.string.camera),
+    CAMERA_SETTINGS(R.string.camera_settings),
+    LENS(R.string.lens),
+    FOCAL_LENGTH(R.string.focal_length),
+    APERTURE(R.string.aperture),
+    SHUTTER_SPEED(R.string.shutter_speed),
+    ISO(R.string.iso),
     CITY(R.string.city),
     CLOCK(R.string.clock, CLOCK_FONT_SIZE),
     COUNTRY(R.string.country),

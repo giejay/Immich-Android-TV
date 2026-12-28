@@ -2,6 +2,11 @@
 
     <string name="album_name">Název alba</string>
     <string name="camera">Model fotoaparátu</string>
+    <string name="camera_settings">Nastavení fotoaparátu</string>
+    <string name="lens">Objektiv</string>
+    <string name="focal_length">Ohnisková vzdálenost</string>
+    <string name="aperture">Clona</string>
+    <string name="shutter_speed">Čas závěrky</string>
     <string name="city">Město</string>
     <string name="clock">Hodiny</string>
     <string name="country">Země</string>

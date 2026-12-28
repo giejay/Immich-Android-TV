@@ -4,6 +4,12 @@
 
     <string name="album_name">Album Name</string>
     <string name="camera">Camera Model</string>
+    <string name="camera_settings">Camera settings</string>
+    <string name="lens">Lens</string>
+    <string name="focal_length">Focal length</string>
+    <string name="aperture">Aperture</string>
+    <string name="shutter_speed">Shutter speed</string>
+    <string name="iso" translatable="false">ISO</string>
     <string name="city">City</string>
     <string name="clock">Clock</string>
     <string name="country">Country</string>

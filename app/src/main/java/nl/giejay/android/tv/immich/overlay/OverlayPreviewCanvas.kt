@@ -264,6 +264,12 @@ private fun previewTextSize(size: FieldSize, textScale: TextScale): TextUnit =
 private fun sampleTextFor(type: MetaDataType): String = when (type) {
     MetaDataType.ALBUM_NAME -> "Summer in Italy"
     MetaDataType.CAMERA -> "Sony ILCE-7CM2"
+    MetaDataType.CAMERA_SETTINGS -> "ƒ/2.8 1/250s ISO100 35mm"
+    MetaDataType.LENS -> "FE 24-70mm F2.8 GM II"
+    MetaDataType.FOCAL_LENGTH -> "35 mm"
+    MetaDataType.APERTURE -> "ƒ/2.8"
+    MetaDataType.SHUTTER_SPEED -> "1/250 s"
+    MetaDataType.ISO -> "ISO 100"
     MetaDataType.CITY -> "Positano"
     MetaDataType.CLOCK -> "20:42"
     MetaDataType.COUNTRY -> "Italy"
