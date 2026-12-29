@@ -114,11 +114,30 @@ async function ensureSharedClusterGroup(baseUrl: string, adminKey: string): Prom
   }
 }
 
-async function apiWithHeaders<T>(baseUrl: string, method: string, apiPath: string, headers: Record<string, string>): Promise<T> {
-  const res = await fetch(`${baseUrl}/api${apiPath}`, { method, headers })
+async function apiWithHeaders<T>(
+  baseUrl: string,
+  method: string,
+  apiPath: string,
+  headers: Record<string, string>,
+  body?: unknown,
+): Promise<T> {
+  const res = await fetch(`${baseUrl}/api${apiPath}`, {
+    method,
+    headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
   if (!res.ok) throw new Error(`Immich ${method} ${apiPath} -> HTTP ${res.status}: ${await res.text()}`)
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
+}
+
+/** Shares the admin's whole library with the viewer, who keeps it out of their own timeline. */
+export async function shareLibraryWithViewerOutsideTimeline(baseUrl: string, adminKey: string): Promise<void> {
+  const viewer = await ensureViewer(baseUrl, adminKey)
+  const admin = await api<{ id: string }>(baseUrl, 'GET', '/users/me', undefined, adminKey)
+  await api(baseUrl, 'POST', '/partners', { sharedWithId: viewer.id }, adminKey)
+  await apiWithHeaders(baseUrl, 'PUT', `/partners/${admin.id}`, await viewerBearer(baseUrl), { inTimeline: false })
+  log(`shared the library with ${E2E_VIEWER_EMAIL}, not shown in their timeline`)
 }
 
 /** Shares a person read-only with the viewer, so People lists them for the viewer account. */

@@ -89,39 +89,30 @@ class ImmichPeopleRepositoryTest {
         )
     }
 
-    // Regression for issue #306: a person shared with an account that owns nothing is only reachable
-    // through a shared album, which /search never covers but the timeline does.
+    // Regression for #306 and #404: /search misses photos from shared albums and from partners who
+    // are not shown in the timeline.
     @Test
-    fun loadPersonAssetsFallsBackToTheTimelineWhenSearchFindsNothing() = runTest {
+    fun loadPersonAssetsAsksTheTimelineIncludingPartners() = runTest {
         val paths = routeRequests(
-            "search/metadata" to EMPTY_SEARCH,
-            "timeline/bucket?" to bucketAssets("shared-1", "shared-2"),
+            "timeline/bucket?" to bucketAssets("own-1", "partner-1"),
             "timeline/buckets" to """[{"timeBucket": "2026-07-01T00:00:00.000Z", "count": 2}]""",
         )
 
         val page = loadPage(page = 1).getOrNull()!!
 
-        assertThat(page.assets.map { it.id }).containsExactly("shared-1", "shared-2").inOrder()
+        assertThat(page.assets.map { it.id }).containsExactly("own-1", "partner-1").inOrder()
         assertThat(page.hasMore).isFalse()
-        assertThat(paths.filter { it.contains("timeline/") }).hasSize(2)
-        assertThat(paths.single { it.contains("timeline/buckets") }).contains("personId=$PERSON_ID")
-        assertThat(paths.single { it.contains("timeline/bucket?") }).contains("personId=$PERSON_ID")
+        assertThat(paths).hasSize(2)
+        paths.forEach { path ->
+            assertThat(path).contains("/timeline/")
+            assertThat(path).contains("personId=$PERSON_ID")
+            assertThat(path).contains("withPartners=true")
+        }
     }
 
     @Test
-    fun loadPersonAssetsDoesNotTouchTheTimelineWhenSearchFindsPhotos() = runTest {
-        val paths = routeRequests("search/metadata" to searchWith("owned-1"))
-
-        val page = loadPage(page = 1).getOrNull()!!
-
-        assertThat(page.assets.map { it.id }).containsExactly("owned-1")
-        assertThat(paths).hasSize(1)
-    }
-
-    @Test
-    fun loadPersonAssetsTimelineFallbackPagesByWholeBucketRuns() = runTest {
+    fun loadPersonAssetsPagesByWholeBucketRuns() = runTest {
         val paths = routeRequests(
-            "search/metadata" to EMPTY_SEARCH,
             "timeline/bucket?timeBucket=2026-07" to bucketAssets("july"),
             "timeline/bucket?timeBucket=2026-06" to bucketAssets("june"),
             "timeline/bucket?timeBucket=2026-05" to bucketAssets("may"),
@@ -143,9 +134,8 @@ class ImmichPeopleRepositoryTest {
     }
 
     @Test
-    fun loadPersonAssetsTimelineFallbackLoadsEveryBucketWhenFilteringOnType() = runTest {
+    fun loadPersonAssetsLoadsEveryBucketWhenFilteringOnType() = runTest {
         val paths = routeRequests(
-            "search/metadata" to EMPTY_SEARCH,
             "timeline/bucket?timeBucket=2026-07" to bucketAssets("july"),
             "timeline/bucket?timeBucket=2026-06" to bucketAssets("june"),
             "timeline/bucket?timeBucket=2026-05" to bucketAssets("may"),
@@ -167,30 +157,25 @@ class ImmichPeopleRepositoryTest {
     }
 
     @Test
-    fun loadPersonAssetsTimelineFallbackKeepsRandomPagesFromOverlapping() = runTest {
+    fun loadPersonAssetsMixesAllMonthsInOneRandomPage() = runTest {
         val months = (1..6).map { "2026-%02d".format(it) }
         routeRequests(
-            "search/random" to "[]",
             *months.map { "timeline/bucket?timeBucket=$it" to bucketAssets("m$it") }.toTypedArray(),
             "timeline/buckets" to months.joinToString(",", "[", "]") {
                 """{"timeBucket": "$it-01T00:00:00.000Z", "count": 60}"""
             },
         )
 
-        val first = loadPage(page = 1, order = PhotosOrder.RANDOM).getOrNull()!!
-        val second = loadPage(page = 2, order = PhotosOrder.RANDOM).getOrNull()!!
-        val third = loadPage(page = 3, order = PhotosOrder.RANDOM).getOrNull()!!
+        val page = loadPage(page = 1, order = PhotosOrder.RANDOM).getOrNull()!!
 
-        val all = (first.assets + second.assets + third.assets).map { it.id }
-        assertThat(all).containsNoDuplicates()
-        assertThat(all).hasSize(months.size)
-        assertThat(third.hasMore).isFalse()
+        assertThat(page.assets.map { it.id }).containsExactlyElementsIn(months.map { "m$it" })
+        assertThat(page.hasMore).isFalse()
     }
 
+    // The server rejects favorites together with partners.
     @Test
-    fun loadPersonAssetsTimelineFallbackHonoursOldestFirstAndFavorites() = runTest {
+    fun loadPersonAssetsHonoursOldestFirstAndFavorites() = runTest {
         val paths = routeRequests(
-            "search/metadata" to EMPTY_SEARCH,
             "timeline/bucket?" to bucketAssets("a"),
             "timeline/buckets" to """[{"timeBucket": "2026-07-01T00:00:00.000Z", "count": 1}]""",
         )
@@ -200,6 +185,7 @@ class ImmichPeopleRepositoryTest {
         paths.filter { it.contains("timeline/") }.forEach { path ->
             assertThat(path).contains("order=asc")
             assertThat(path).contains("isFavorite=true")
+            assertThat(path).doesNotContain("withPartners")
         }
     }
 
@@ -243,11 +229,6 @@ class ImmichPeopleRepositoryTest {
         return seen
     }
 
-    private fun searchWith(vararg ids: String): String {
-        val items = ids.joinToString(",") { """{"id": "$it", "type": "IMAGE"}""" }
-        return """{"assets": {"count": ${ids.size}, "items": [$items], "nextPage": null}}"""
-    }
-
     private fun bucketAssets(vararg ids: String): String {
         fun <T> list(value: (String) -> T) = ids.joinToString(",", "[", "]") { value(it).toString() }
         return """
@@ -267,6 +248,5 @@ class ImmichPeopleRepositoryTest {
 
     private companion object {
         const val PERSON_ID = "44444444-4444-4444-4444-444444444444"
-        const val EMPTY_SEARCH = """{"assets": {"count": 0, "items": [], "nextPage": null}}"""
     }
 }

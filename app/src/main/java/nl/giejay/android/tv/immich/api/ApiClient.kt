@@ -112,6 +112,12 @@ internal fun resolveTimelineWithPartners(userId: String?, showPartnerPhotosInTim
     return if (userId != null) null else resolveWithPartners(showPartnerPhotosInTimeline)
 }
 
+// Immich's own person page always includes partners. Favorites are personal, so the server answers
+// 400 when withPartners is combined with isFavorite.
+internal fun resolvePersonWithPartners(favoritesOnly: Boolean): Boolean? {
+    return if (favoritesOnly) null else true
+}
+
 internal fun SearchResponse.toAssetResponse(): AssetResponse =
     AssetResponse(assets.items, assets.nextPage != null)
 
@@ -388,8 +394,8 @@ class ApiClient(private val config: ApiClientConfig) {
 
     /**
      * Month buckets holding a person's photos, newest or oldest first. Unlike [listAssets] this
-     * also reaches photos the signed-in user can only see through a shared album, which is the
-     * only access a shared person gives a dedicated TV account.
+     * also reaches photos the signed-in user can only see through a shared album, and those of
+     * partners who are not shown in the timeline.
      */
     suspend fun getPersonTimelineBuckets(
         personId: UUID,
@@ -400,6 +406,7 @@ class ApiClient(private val config: ApiClientConfig) {
             service.getTimeBuckets(
                 order = order,
                 personId = personId.toString(),
+                withPartners = resolvePersonWithPartners(favoritesOnly),
                 isFavorite = favoritesOnly.takeIf { it },
             )
         }
@@ -416,6 +423,7 @@ class ApiClient(private val config: ApiClientConfig) {
                 timeBucket = timeBucket,
                 order = order,
                 personId = personId.toString(),
+                withPartners = resolvePersonWithPartners(favoritesOnly),
                 isFavorite = favoritesOnly.takeIf { it },
             )
         }.map { it.toTimelineAssets() }

@@ -3,7 +3,12 @@ import { Given, Then } from '@cucumber/cucumber'
 import { clearAndLaunchApp } from '@giejay/android-e2e-runner/device'
 import { byTag, byText, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import { immichUrl } from '../support/immich.js'
-import { ensureViewerApiKey, sharePersonWithViewer, shareAssetsInAlbumWithViewer } from '../support/shared_access.js'
+import {
+  ensureViewerApiKey,
+  shareAssetsInAlbumWithViewer,
+  shareLibraryWithViewerOutsideTimeline,
+  sharePersonWithViewer,
+} from '../support/shared_access.js'
 import type { ImmichWorld } from '../support/world.js'
 
 const GRID_TIMEOUT_MS = 20_000
@@ -22,6 +27,10 @@ Given('the person {string} is shared with the viewer account', async function (t
   const person = this.seededPeople.find((entry) => entry.name === personName)
   assert.ok(person, `No seeded person named "${personName}"`)
   await sharePersonWithViewer(person.id, immichUrl(), this.requireApiKey())
+})
+
+Given('the viewer account has a partner who is not shown in the timeline', async function (this: ImmichWorld) {
+  await shareLibraryWithViewerOutsideTimeline(immichUrl(), this.requireApiKey())
 })
 
 Given('the app is signed in as the viewer account', async function (this: ImmichWorld) {

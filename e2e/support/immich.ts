@@ -98,6 +98,10 @@ export async function resetImmichLibrary(baseUrl = immichUrl(), apiKey?: string)
   if (personIds.length > 0) {
     await api(baseUrl, 'DELETE', '/people', { ids: personIds }, key)
   }
+  const partners = await api<Array<{ id: string }>>(baseUrl, 'GET', '/partners?direction=shared-by', undefined, key)
+  for (const partner of partners) {
+    await api(baseUrl, 'DELETE', `/partners/${partner.id}`, undefined, key)
+  }
   const memories = await api<Array<{ id: string }>>(baseUrl, 'GET', '/memories', undefined, key)
   for (const memory of memories) {
     await api(baseUrl, 'DELETE', `/memories/${memory.id}`, undefined, key)
