@@ -16,6 +16,9 @@ function restoreServerReverse(): void {
 }
 
 registerAndroidHooks<ImmichWorld>({
+  // On a slow CI emulator, taking a screenshot can drop the adb connection, which fails the scenario.
+  // So CI only takes one of a step that failed.
+  screenshotEveryStep: !process.env.CI,
   async beforeScenario({ world }) {
     restoreServerReverse()
     const baseUrl = immichUrl()
