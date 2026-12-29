@@ -140,6 +140,11 @@ export async function shareLibraryWithViewerOutsideTimeline(baseUrl: string, adm
   log(`shared the library with ${E2E_VIEWER_EMAIL}, not shown in their timeline`)
 }
 
+/** Marks photos as favorite for the admin, who owns them. Others must not see them as favorites. */
+export async function favoriteAsOwner(assetIds: string[], baseUrl: string, adminKey: string): Promise<void> {
+  await api(baseUrl, 'PUT', '/assets', { ids: assetIds, isFavorite: true }, adminKey)
+}
+
 /** Shares a person read-only with the viewer, so People lists them for the viewer account. */
 export async function sharePersonWithViewer(personId: string, baseUrl: string, adminKey: string): Promise<void> {
   await ensureSharedClusterGroup(baseUrl, adminKey)

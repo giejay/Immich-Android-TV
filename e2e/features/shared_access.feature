@@ -1,8 +1,8 @@
 Feature: Signed in with a restricted account that only has shared access
 
   # Regression coverage for https://github.com/giejay/Immich-Android-TV/issues/306: a dedicated TV
-  # account owns no photos and has no partner sharing, so shared albums are its only way in. The last
-  # scenario covers https://github.com/giejay/Immich-Android-TV/issues/404.
+  # account owns no photos and has no partner sharing, so shared albums are its only way in. The
+  # partner scenario covers https://github.com/giejay/Immich-Android-TV/issues/404.
 
   Scenario: A viewer browses an album that was shared with them
     Given the Immich server has a shared album "Shared trip" with 2 photos
@@ -28,3 +28,15 @@ Feature: Signed in with a restricted account that only has shared access
     When I open the People section from the navigation rail
     And I open the person "Dana"
     Then the screen shows the photos of the person "Dana"
+
+  Scenario: Favorites on a person's page leave out what the owner of a shared album marked
+    Given the Immich server has a person "Dana" with 2 photos
+    And the owner marked the photos of the person "Dana" as favorite
+    And the photos of the person "Dana" are in the album "Family trip" shared with the viewer account
+    And the person "Dana" is shared with the viewer account
+    And the app is signed in as the viewer account
+    When I open the People section from the navigation rail
+    And I open the person "Dana"
+    Then the screen shows the photos of the person "Dana"
+    When I toggle Favorites on the person
+    Then the person page has no photos for this filter

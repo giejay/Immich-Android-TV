@@ -87,6 +87,11 @@ When('I toggle Use in screensaver on the person', async () => {
   await browser.pause(SETTLE_MS)
 })
 
+When('I toggle Favorites on the person', async () => {
+  await dpadSelect(byTag('person_favorites_chip'))
+  await browser.pause(SETTLE_MS)
+})
+
 When('I select the person {string} in the picker', async function (this: ImmichWorld, personName: string) {
   await dpadSelect(byTag(avatarTagFor(this.seededPeople, personName)))
   await browser.pause(SETTLE_MS)

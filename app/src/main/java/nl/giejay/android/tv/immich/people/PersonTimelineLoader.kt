@@ -23,8 +23,8 @@ import java.util.UUID
  *
  * Stateless on purpose: a "page" is a run of whole month buckets worth about `pageCount` assets,
  * derived from the bucket list on every call, so paging needs no cache between requests. A random
- * order and a type filter load every bucket as one page: the timeline can do neither itself, so
- * smaller pages would stay grouped by month, or could be empty and end paging early.
+ * order and the filters load every bucket as one page: they are applied here, so smaller pages would
+ * stay grouped by month, or could be empty and end paging early.
  */
 internal class PersonTimelineLoader(private val client: ApiClient) {
 
@@ -38,14 +38,16 @@ internal class PersonTimelineLoader(private val client: ApiClient) {
     ): Either<String, PersonAssetPage> {
         val apiOrder = if (order == PhotosOrder.OLDEST_NEWEST) "asc" else "desc"
         return client.getPersonTimelineBuckets(personId, apiOrder, favoritesOnly).flatMap { allBuckets ->
-            val everything = contentType != ContentType.ALL || order == PhotosOrder.RANDOM
+            val everything = contentType != ContentType.ALL || favoritesOnly || order == PhotosOrder.RANDOM
             val pages = if (everything) listOf(allBuckets) else groupBucketsIntoPages(allBuckets, pageCount)
             val bucketsOfPage = pages.getOrNull(page - 1)
                 ?: return@flatMap Either.Right(PersonAssetPage(emptyList(), hasMore = false))
             loadBuckets(personId, bucketsOfPage, apiOrder, favoritesOnly).map { assets ->
-                val visible = assets.filter {
-                    contentType == ContentType.ALL || it.type.equals(contentType.name, ignoreCase = true)
-                }
+                val visible = assets
+                    .filter { contentType == ContentType.ALL || it.type.equals(contentType.name, ignoreCase = true) }
+                    // From shared albums the server also returns what the owner marked as favorite, but
+                    // it only sets isFavorite on photos of the signed-in user.
+                    .filter { !favoritesOnly || it.isFavorite }
                 PersonAssetPage(
                     assets = if (order == PhotosOrder.RANDOM) visible.shuffled() else visible,
                     hasMore = page < pages.size,

@@ -203,6 +203,24 @@ class ImmichPeopleRepositoryTest {
         }
     }
 
+    // For a person, the server also returns favorites of others from shared albums, not marked as such.
+    @Test
+    fun loadPersonAssetsLeavesOutFavoritesOfOthers() = runTest {
+        routeRequests(
+            "timeline/bucket?timeBucket=2026-07" to bucketAssets("theirs"),
+            "timeline/bucket?timeBucket=2026-06" to bucketAssets("mine", isFavorite = true),
+            "timeline/buckets" to """
+                [{"timeBucket": "2026-07-01T00:00:00.000Z", "count": 150},
+                 {"timeBucket": "2026-06-01T00:00:00.000Z", "count": 1}]
+            """.trimIndent(),
+        )
+
+        val page = loadPage(page = 1, favoritesOnly = true).getOrNull()!!
+
+        assertThat(page.assets.map { it.id }).containsExactly("mine")
+        assertThat(page.hasMore).isFalse()
+    }
+
     @Test
     fun groupBucketsIntoPagesClosesAPageOnceItHoldsEnoughAssets() {
         val buckets = listOf(60, 60, 30, 5).mapIndexed { index, count -> TimeBucketSummary("b$index", count) }
@@ -243,13 +261,13 @@ class ImmichPeopleRepositoryTest {
         return seen
     }
 
-    private fun bucketAssets(vararg ids: String): String {
+    private fun bucketAssets(vararg ids: String, isFavorite: Boolean = false): String {
         fun <T> list(value: (String) -> T) = ids.joinToString(",", "[", "]") { value(it).toString() }
         return """
             {"id": ${list { "\"$it\"" }},
              "ownerId": ${list { "\"owner\"" }},
              "ratio": ${list { "1.5" }},
-             "isFavorite": ${list { "false" }},
+             "isFavorite": ${list { "$isFavorite" }},
              "visibility": ${list { "\"timeline\"" }},
              "isTrashed": ${list { "false" }},
              "isImage": ${list { "true" }},

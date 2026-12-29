@@ -5,6 +5,7 @@ import { byTag, byText, waitForVisible } from '@giejay/android-e2e-runner/ui'
 import { immichUrl } from '../support/immich.js'
 import {
   ensureViewerApiKey,
+  favoriteAsOwner,
   shareAssetsInAlbumWithViewer,
   shareLibraryWithViewerOutsideTimeline,
   sharePersonWithViewer,
@@ -27,6 +28,12 @@ Given('the person {string} is shared with the viewer account', async function (t
   const person = this.seededPeople.find((entry) => entry.name === personName)
   assert.ok(person, `No seeded person named "${personName}"`)
   await sharePersonWithViewer(person.id, immichUrl(), this.requireApiKey())
+})
+
+Given('the owner marked the photos of the person {string} as favorite', async function (this: ImmichWorld, personName: string) {
+  const person = this.seededPeople.find((entry) => entry.name === personName)
+  assert.ok(person, `No seeded person named "${personName}"`)
+  await favoriteAsOwner(person.assetIds, immichUrl(), this.requireApiKey())
 })
 
 Given('the viewer account has a partner who is not shown in the timeline', async function (this: ImmichWorld) {
@@ -54,6 +61,10 @@ Then('the screen shows the photos of the person {string}', async function (this:
   const person = this.seededPeople.find((entry) => entry.name === personName)
   assert.ok(person, `No seeded person named "${personName}"`)
   await expectTiles(person.assetIds)
+})
+
+Then('the person page has no photos for this filter', async () => {
+  await waitForVisible(byText('No photos or videos match this filter'), GRID_TIMEOUT_MS)
 })
 
 async function expectTiles(assetIds: string[]): Promise<void> {
