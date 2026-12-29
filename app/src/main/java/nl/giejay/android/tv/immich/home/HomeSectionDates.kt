@@ -23,10 +23,12 @@ internal fun seasonalSpan(
     val dates = assets.mapNotNull { it.displayDate() }
     if (dates.isEmpty()) return null
     val month = today.month.getDisplayName(TextStyle.FULL, locale)
-    val years = dates.map { it.year }.distinct().sorted()
-    val span = if (years.size == 1) years.first().toString() else "${years.first()} – ${years.last()}"
-    return SeasonalSpan(month = month, years = span)
+    return SeasonalSpan(month = month, years = yearRange(dates.map { it.year }))
 }
+
+/** "2018 – 2025", or just "2025" when all [years] are the same. */
+internal fun yearRange(years: List<Int>): String =
+    if (years.min() == years.max()) years.first().toString() else "${years.min()} – ${years.max()}"
 
 internal fun countWithinLastWeek(assets: List<Asset>, today: LocalDate = LocalDate.now()): Int {
     val cutoff = today.minus(RECENT_WEEK_DAYS, ChronoUnit.DAYS)

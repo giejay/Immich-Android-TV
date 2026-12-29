@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.model.Asset
-import nl.giejay.android.tv.immich.api.model.Memory
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import nl.giejay.android.tv.immich.settings.observeAppearanceSettings
 import nl.giejay.android.tv.immich.shared.prefs.ACCENT_COLOR
@@ -157,14 +156,7 @@ class HomeViewModel @Inject constructor(
         ),
     )
 
-    fun assetsForMemory(memoryId: String): List<Asset> =
-        contentState.value.snapshot.memories
-            .firstOrNull { it.id == memoryId }
-            ?.assets
-            .orEmpty()
-
-    fun firstMemory(): Memory? =
-        contentState.value.snapshot.memories.firstOrNull { it.assets.isNotEmpty() }
+    fun memoryAssets(): List<Asset> = contentState.value.snapshot.memories.distinctAssets()
 
     fun recentAssets(): List<Asset> = contentState.value.snapshot.recentAssets
 

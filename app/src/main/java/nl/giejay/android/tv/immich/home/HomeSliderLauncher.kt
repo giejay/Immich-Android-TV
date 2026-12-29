@@ -64,8 +64,10 @@ class HomeSliderLauncher(
         } ?: 0
 
         // If the asset list exceeds INITIAL_SLIDER_BATCH_SIZE, window the initial items around
-        // rawStartIndex instead of mapping all 10,000+ items at once.
-        val (initialSlice, startInSlice, initialNextOffset) = if (assets.size > INITIAL_SLIDER_BATCH_SIZE) {
+        // rawStartIndex instead of mapping all 10,000+ items at once. Memories are far smaller, and
+        // their progress bar needs to know the total from the start.
+        val isWindowed = !timelineView && assets.size > INITIAL_SLIDER_BATCH_SIZE
+        val (initialSlice, startInSlice, initialNextOffset) = if (isWindowed) {
             val startIndex = (rawStartIndex - PREVIOUS_ITEMS_PREFETCH).coerceAtLeast(0)
             val rawEnd = (startIndex + INITIAL_SLIDER_BATCH_SIZE).coerceAtMost(assets.size)
             val endIndex = alignChunkEndForPortraits(assets, startIndex, rawEnd, options.mergePortrait)

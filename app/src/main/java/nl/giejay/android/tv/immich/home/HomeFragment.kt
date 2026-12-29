@@ -221,8 +221,7 @@ class HomeFragment : Fragment() {
         when (action) {
             is HomeAction.OpenSection -> {
                 if (action.sectionId == HomeSection.MEMORIES.name) {
-                    val memory = viewModel.firstMemory() ?: return
-                    launchSlider(memory.assets, timelineView = true)
+                    launchSlider(viewModel.memoryAssets(), timelineView = true)
                 } else {
                     viewModel.selectDestination(action.sectionId)
                 }
@@ -250,10 +249,7 @@ class HomeFragment : Fragment() {
                     action.card.title,
                 ),
             )
-            HomeSection.MEMORIES.name -> {
-                val assets = viewModel.assetsForMemory(action.card.id)
-                launchSlider(assets, timelineView = true)
-            }
+            HomeSection.MEMORIES.name -> launchSlider(viewModel.memoryAssets(), timelineView = true)
             HomeSection.RECENT.name -> {
                 val assets = viewModel.recentAssets()
                 launchSlider(assets, startAssetId = action.card.id)

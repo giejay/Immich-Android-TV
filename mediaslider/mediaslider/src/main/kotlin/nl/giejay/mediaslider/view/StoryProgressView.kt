@@ -7,6 +7,7 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Immich Memories–style segmented progress strip drawn on top of the media.
@@ -55,8 +56,9 @@ class StoryProgressView @JvmOverloads constructor(
         if (segmentCount <= 0) return
 
         val contentW = (width - paddingLeft - paddingRight).toFloat()
-        val gaps = gapPx * (segmentCount - 1)
-        val segW = max(1f, (contentW - gaps) / segmentCount)
+        // With hundreds of segments a fixed gap would push the last ones off the screen.
+        val gap = min(gapPx, contentW / segmentCount / 2)
+        val segW = max(1f, (contentW - gap * (segmentCount - 1)) / segmentCount)
         val y = paddingTop + (height - paddingTop - paddingBottom - barHeightPx) / 2f
         var x = paddingLeft.toFloat()
 
@@ -78,7 +80,7 @@ class StoryProgressView @JvmOverloads constructor(
                     fillPaint
                 )
             }
-            x += segW + gapPx
+            x += segW + gap
         }
     }
 
