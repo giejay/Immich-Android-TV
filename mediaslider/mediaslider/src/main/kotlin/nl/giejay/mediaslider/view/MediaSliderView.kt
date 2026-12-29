@@ -105,6 +105,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        hideSystemBars()
         if (!isVolumeReceiverRegistered) {
             val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
             context.registerReceiver(volumeReceiver, filter)
@@ -113,6 +114,7 @@ open class MediaSliderView(context: Context) : ConstraintLayout(context) {
     }
 
     override fun onDetachedFromWindow() {
+        showSystemBars()
         super.onDetachedFromWindow()
         if (isVolumeReceiverRegistered) {
             try {
