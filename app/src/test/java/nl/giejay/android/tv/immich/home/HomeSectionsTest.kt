@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.api.model.Album
 import nl.giejay.android.tv.immich.api.model.Asset
 import nl.giejay.android.tv.immich.api.model.AssetExifInfo
+import nl.giejay.android.tv.immich.api.model.Memory
+import nl.giejay.android.tv.immich.api.model.MemoryData
 import nl.giejay.android.tv.immich.screensaver.ScreenSaverType
 import org.junit.Test
 import java.time.LocalDate
@@ -23,6 +25,82 @@ class HomeSectionsTest {
     }
 
     private fun testAsset(id: String): Asset = Asset(id = id, type = "IMAGE")
+
+    private fun memory(year: Int, vararg assets: Asset, type: String = "on_this_day") =
+        Memory(id = "$type-$year", type = type, memoryAt = Date(0), data = MemoryData(year), assets = assets.toList())
+
+    private fun memoriesCard(vararg memories: Memory) = buildHomeSections(
+        layout = HomeLayoutDefaults.defaultLayout(),
+        snapshot = HomeSnapshot(memories = memories.toList()),
+        hostName = "https://photos.example.com",
+        loadEdited = false,
+    ).firstOrNull { it.sectionId == HomeSection.MEMORIES.name }?.cards?.single()
+
+    @Test
+    fun memoriesTileCoversEveryYear() {
+        val card = memoriesCard(
+            memory(2025, testAsset("a"), testAsset("b")),
+            memory(2024),
+            memory(2011, testAsset("c")),
+        )!!
+
+        assertThat(card.title).isEqualTo("2011 \u2013 2025")
+        assertThat(card.subtitle).isEqualTo("3")
+        assertThat(card.badge).isNull()
+        assertThat(card.thumbnailUrl).contains("/api/assets/a/thumbnail")
+    }
+
+    @Test
+    fun memoriesTileNamesTheCityOfASingleMemory() {
+        val inParis = Asset(id = "a", type = "IMAGE", exifInfo = AssetExifInfo(city = "Paris"))
+
+        val card = memoriesCard(memory(2024), memory(2022, inParis))!!
+
+        assertThat(card.title).isEqualTo("Paris")
+        assertThat(card.badge).isEqualTo("2022")
+    }
+
+    @Test
+    fun memoriesTileIgnoresTheYearOfBirthAndCountsAPhotoOnce() {
+        val card = memoriesCard(
+            memory(2025, testAsset("a")),
+            memory(1985, testAsset("a"), testAsset("b"), type = "birthday"),
+        )!!
+
+        assertThat(card.title).isEqualTo("2025")
+        assertThat(card.subtitle).isEqualTo("2")
+    }
+
+    @Test
+    fun memoriesTileShowsTheYearsOfThePhotosWhenThereAreOnlyBirthdays() {
+        val card = memoriesCard(
+            memory(
+                1985,
+                assetWithExifDate("a", LocalDate.of(2024, 5, 1)),
+                assetWithExifDate("b", LocalDate.of(2019, 5, 1)),
+                type = "birthday",
+            ),
+            memory(2010, assetWithExifDate("c", LocalDate.of(2021, 5, 1)), type = "birthday"),
+        )!!
+
+        assertThat(card.title).isEqualTo("2019 \u2013 2024")
+        assertThat(card.badge).isNull()
+    }
+
+    @Test
+    fun memoriesTileLeavesOutTheYearOfABirthdayWithoutPhotoDates() {
+        val inParis = Asset(id = "a", type = "IMAGE", exifInfo = AssetExifInfo(city = "Paris"))
+
+        val card = memoriesCard(memory(1985, inParis, type = "birthday"))!!
+
+        assertThat(card.title).isEqualTo("Paris")
+        assertThat(card.badge).isNull()
+    }
+
+    @Test
+    fun memoriesTileIsLeftOutWithoutPhotos() {
+        assertThat(memoriesCard(memory(2025))).isNull()
+    }
 
     @Test
     fun seasonalSpanReturnsNullWhenEmpty() {

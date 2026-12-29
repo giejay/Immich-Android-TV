@@ -105,6 +105,24 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun playsTheMemoriesOfAllYearsNewestFirst() = runTest {
+        val prefs = FakeAppPreferences()
+        val newest = sampleSnapshot().memories.single()
+        val older = newest.copy(
+            id = "mem-2",
+            data = MemoryData(year = 2015),
+            assets = listOf(Asset(id = "asset-2", type = "IMAGE"), Asset(id = "asset-3", type = "IMAGE")),
+        )
+        val repo = FakeHomeRepository(Either.Right(sampleSnapshot().copy(memories = listOf(newest, older))))
+        val viewModel = HomeViewModel(repo, prefs, createStore(prefs))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+        assertThat(viewModel.memoryAssets().map { it.id })
+            .containsExactly("asset-1", "asset-2", "asset-3").inOrder()
+    }
+
+    @Test
     fun reactsToThemeAccentAndNavPositionPreferenceChanges() = runTest {
         val prefs = FakeAppPreferences()
         val repo = FakeHomeRepository(Either.Right(sampleSnapshot()))

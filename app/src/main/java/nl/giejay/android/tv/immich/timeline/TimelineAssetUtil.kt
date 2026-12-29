@@ -9,18 +9,20 @@ import nl.giejay.mediaslider.model.SliderItemViewHolder
 import java.util.Date
 import kotlin.math.roundToInt
 
+private const val PLACEHOLDER_HEIGHT = 1000
+
 /**
  * Bucket rows only carry a thin payload — materialize a partial [Asset] so slider construction
  * shares [Asset.toSliderItem] with full album/search assets.
  *
  * [AssetExifInfo] width/height are ratio placeholders (not real pixel dimensions) so aspect
- * helpers like panorama detection still work without EXIF from the bucket API.
+ * helpers like panorama detection still work: of the EXIF data, the bucket API only has the place.
  */
 fun TimelineAsset.toPartialAsset(): Asset = Asset(
     id = id,
     type = if (isImage) "IMAGE" else "VIDEO",
     deviceAssetId = null,
-    exifInfo = ratioPlaceholderExif(),
+    exifInfo = partialExif(),
     fileCreatedAt = Date.from(fileCreatedAt.toInstant()),
     fileModifiedAt = null,
     albumName = null,
@@ -36,19 +38,12 @@ fun TimelineAsset.toSliderItem(): SliderItem = toPartialAsset().toSliderItem()
 fun TimelineAsset.toSliderItemViewHolder(): SliderItemViewHolder =
     SliderItemViewHolder(toSliderItem())
 
-private fun TimelineAsset.ratioPlaceholderExif(): AssetExifInfo? {
-    if (ratio <= 0.0) return null
-    val height = 1000
-    val width = (height * ratio).roundToInt().coerceAtLeast(1)
+private fun TimelineAsset.partialExif(): AssetExifInfo {
+    val height = PLACEHOLDER_HEIGHT.takeIf { ratio > 0.0 }
     return AssetExifInfo(
-        description = null,
-        orientation = null,
-        exifImageWidth = width,
+        exifImageWidth = height?.let { (it * ratio).roundToInt().coerceAtLeast(1) },
         exifImageHeight = height,
-        city = null,
-        country = null,
-        dateTimeOriginal = null,
-        make = null,
-        model = null
+        city = city,
+        country = country,
     )
 }

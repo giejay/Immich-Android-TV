@@ -26,3 +26,11 @@ Feature: Compose People screen
     And I press the "back" key
     Then "settings_hub_screen" is visible
     And "pref_row_screensaver_people" shows "2 selected"
+
+  Scenario: A person's page shows where the photos were taken
+    Given the Immich server has a person "Alice" with 2 photos
+    And the photos of "Alice" were taken in Gdynia
+    And the app is signed in to the Immich server
+    When I open the People section from the navigation rail
+    And I open the person "Alice"
+    Then the day header shows the seeded city

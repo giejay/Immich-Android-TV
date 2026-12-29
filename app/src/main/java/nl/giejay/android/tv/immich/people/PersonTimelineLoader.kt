@@ -13,22 +13,18 @@ import nl.giejay.android.tv.immich.api.model.TimeBucketSummary
 import nl.giejay.android.tv.immich.shared.prefs.ContentType
 import nl.giejay.android.tv.immich.shared.prefs.PhotosOrder
 import nl.giejay.android.tv.immich.timeline.toPartialAsset
-import java.time.LocalDate
 import java.util.UUID
-import kotlin.random.Random
 
 /**
- * Loads a person's photos through the timeline API instead of `/search`.
+ * Loads a person's photos through the timeline API, like Immich's own web UI.
  *
- * `/search` only covers photos the user owns or a partner shares, so a person that was shared with a
- * dedicated TV account (whose photos are only reachable through a shared album) comes back empty.
- * The timeline with a `personId` is what Immich's own web UI uses and does cover them.
+ * `/search` would miss photos that are only reachable through a shared album, and those of partners
+ * who are not shown in the timeline.
  *
  * Stateless on purpose: a "page" is a run of whole month buckets worth about `pageCount` assets,
- * derived from the bucket list on every call, so paging needs no cache between requests. The
- * timeline has no type filter and returns thin rows without tags, so two limits follow: a type
- * filter loads every bucket as one page (a filtered run could otherwise be empty and end paging
- * early), and the excluded-tag filter of `/search` cannot be applied.
+ * derived from the bucket list on every call, so paging needs no cache between requests. A random
+ * order and the filters load every bucket as one page: they are applied here, so smaller pages would
+ * stay grouped by month, or could be empty and end paging early.
  */
 internal class PersonTimelineLoader(private val client: ApiClient) {
 
@@ -42,15 +38,16 @@ internal class PersonTimelineLoader(private val client: ApiClient) {
     ): Either<String, PersonAssetPage> {
         val apiOrder = if (order == PhotosOrder.OLDEST_NEWEST) "asc" else "desc"
         return client.getPersonTimelineBuckets(personId, apiOrder, favoritesOnly).flatMap { allBuckets ->
-            val everything = contentType != ContentType.ALL
-            val buckets = if (order == PhotosOrder.RANDOM) allBuckets.shuffled(dailySeed(personId)) else allBuckets
-            val pages = if (everything) listOf(buckets) else groupBucketsIntoPages(buckets, pageCount)
+            val everything = contentType != ContentType.ALL || favoritesOnly || order == PhotosOrder.RANDOM
+            val pages = if (everything) listOf(allBuckets) else groupBucketsIntoPages(allBuckets, pageCount)
             val bucketsOfPage = pages.getOrNull(page - 1)
                 ?: return@flatMap Either.Right(PersonAssetPage(emptyList(), hasMore = false))
             loadBuckets(personId, bucketsOfPage, apiOrder, favoritesOnly).map { assets ->
-                val visible = assets.filter {
-                    contentType == ContentType.ALL || it.type.equals(contentType.name, ignoreCase = true)
-                }
+                val visible = assets
+                    .filter { contentType == ContentType.ALL || it.type.equals(contentType.name, ignoreCase = true) }
+                    // From shared albums the server also returns what the owner marked as favorite, but
+                    // it only sets isFavorite on photos of the signed-in user.
+                    .filter { !favoritesOnly || it.isFavorite }
                 PersonAssetPage(
                     assets = if (order == PhotosOrder.RANDOM) visible.shuffled() else visible,
                     hasMore = page < pages.size,
@@ -80,12 +77,6 @@ internal class PersonTimelineLoader(private val client: ApiClient) {
 
     private companion object {
         const val PARALLEL_BUCKET_REQUESTS = 4
-
-        /**
-         * "Random" has to give the same bucket order on every call of a session or the pages would
-         * overlap, so the shuffle is seeded; it changes daily so each day starts somewhere new.
-         */
-        fun dailySeed(personId: UUID) = Random(personId.hashCode() + LocalDate.now().toEpochDay())
     }
 }
 

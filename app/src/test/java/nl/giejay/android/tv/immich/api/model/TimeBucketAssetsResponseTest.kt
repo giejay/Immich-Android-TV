@@ -24,6 +24,8 @@ class TimeBucketAssetsResponseTest {
             fileCreatedAt = listOf("2026-07-01T10:00:00Z", "2026-07-02T11:00:00Z"),
             localOffsetHours = listOf(2.0, -5.0),
             duration = listOf(null, "00:00:48.113"),
+            city = listOf("Amsterdam", null),
+            country = listOf("Netherlands", null),
         )
 
         val assets = response.toTimelineAssets()
@@ -35,11 +37,14 @@ class TimeBucketAssetsResponseTest {
         assertEquals("hash", assets[0].thumbhash)
         assertEquals(2.0, assets[0].localOffsetHours, 0.0)
         assertNull(assets[0].duration)
+        assertEquals("Amsterdam", assets[0].city)
+        assertEquals("Netherlands", assets[0].country)
 
         assertEquals("b", assets[1].id)
         assertFalse(assets[1].isImage)
         assertEquals(-5.0, assets[1].localOffsetHours, 0.0)
         assertEquals("00:00:48.113", assets[1].duration)
+        assertNull(assets[1].city)
     }
 
     @Test

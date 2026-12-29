@@ -61,8 +61,11 @@ internal fun BentoHeroTile(
 ) {
     val colors = ImmichTheme.colors
     val spacing = ImmichTheme.spacing
-    val badgeText = heroCard?.badge?.let { stringResource(R.string.memory_badge_prefix, it) }
-        ?: stringResource(R.string.quick_access)
+    val badgeText = when {
+        heroCard == null -> stringResource(R.string.quick_access)
+        heroCard.badge == null -> stringResource(R.string.memories)
+        else -> stringResource(R.string.memory_badge_prefix, heroCard.badge)
+    }
     val title = heroCard?.title ?: stringResource(R.string.home_empty_hero_title)
     val subtitle = heroCard?.subtitle?.let {
         it.toIntOrNull()?.let { count -> stringResource(R.string.album_item_count, count) } ?: it

@@ -80,6 +80,15 @@ class HomeSliderLauncherTest {
     }
 
     @Test
+    fun launchMemoriesLoadsAllItemsSoTheProgressBarKnowsTheTotal() {
+        launcher.launch(assets = (1..150).map { testAsset("a-$it") }, navigate = {}, timelineView = true)
+
+        val config = sliderViewModel.configuration!!
+        assertThat(config.items).hasSize(150)
+        assertThat(config.loadMore).isNull()
+    }
+
+    @Test
     fun launchVideoUsesApiKeyFromAppPreferences() {
         val assets = listOf(testAsset("vid-1", type = "VIDEO"))
 

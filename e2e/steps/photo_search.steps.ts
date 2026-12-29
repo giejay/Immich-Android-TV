@@ -81,14 +81,17 @@ const GDYNIA = { latitude: 54.5189, longitude: 18.5305 }
 Given('the Immich server has a photo taken in Gdynia', async function (this: ImmichWorld) {
   const album = await seedAlbumWithPhotos('Places Album', 1, immichUrl(), this.requireApiKey())
   this.seededAlbums.push(album)
-  this.seededCity = await locatePhoto(
-    album.assetIds[0],
-    GDYNIA.latitude,
-    GDYNIA.longitude,
-    immichUrl(),
-    this.requireApiKey(),
-  )
+  await locateInGdynia(this, album.assetIds[0])
 })
+
+Given('the photos of {string} were taken in Gdynia', async function (this: ImmichWorld, name: string) {
+  for (const assetId of seededPerson(this, name).assetIds) await locateInGdynia(this, assetId)
+})
+
+async function locateInGdynia(world: ImmichWorld, assetId: string): Promise<void> {
+  const { latitude, longitude } = GDYNIA
+  world.seededCity = await locatePhoto(assetId, latitude, longitude, immichUrl(), world.requireApiKey())
+}
 
 function seededCity(world: ImmichWorld): string {
   assert.ok(world.seededCity, 'A located photo is required')
@@ -104,4 +107,8 @@ When('I pick the seeded city in the Places filter sheet', async function (this: 
 
 Then('the Places filter shows the seeded city', async function (this: ImmichWorld) {
   await waitForVisible(byText(`Places · ${seededCity(this)}`))
+})
+
+Then('the day header shows the seeded city', async function (this: ImmichWorld) {
+  await waitForVisible(byTextStartingWith(`${seededCity(this)} · `), 20_000)
 })

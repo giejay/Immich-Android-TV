@@ -65,6 +65,9 @@ internal fun buildHomeSections(
         }
 }
 
+/** The photos of all memories in order; a photo can be in more than one, such as a birthday memory. */
+internal fun List<Memory>.distinctAssets(): List<Asset> = flatMap { it.assets }.distinctBy { it.id }
+
 private fun buildRandomSection(
     snapshot: HomeSnapshot,
     usedAssetIds: MutableSet<String>,
@@ -141,29 +144,27 @@ private fun buildSettingsSection(
     )
 }
 
+/** One card for all of today's memories together: Home plays them as one slideshow. */
 private fun buildMemoriesSection(
     memories: List<Memory>,
     hostName: String,
     loadEdited: Boolean,
 ): HomeSectionState? {
-    val cards = memories
-        .filter { it.assets.isNotEmpty() }
-        .map { memory ->
-            val firstAsset = memory.assets.first()
-            val placeTitle = firstAsset.exifInfo?.city ?: memory.data.year.toString()
-            MediaCardModel(
-                id = memory.id,
-                title = placeTitle,
-                subtitle = memory.assets.size.toString(),
-                badge = memory.data.year.toString(),
-                thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, firstAsset.id, THUMBNAIL_FORMAT, loadEdited),
-            )
-        }
-    if (cards.isEmpty()) return null
+    val shown = memories.filter { it.assets.isNotEmpty() }
+    val firstMemory = shown.firstOrNull() ?: return null
+    val firstAsset = firstMemory.assets.first()
+    val years = memoryYears(shown)
+    val card = MediaCardModel(
+        id = firstMemory.id,
+        title = firstAsset.exifInfo?.city?.takeIf { shown.size == 1 } ?: years.orEmpty(),
+        subtitle = shown.distinctAssets().size.toString(),
+        badge = years.takeIf { shown.size == 1 },
+        thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, firstAsset.id, THUMBNAIL_FORMAT, loadEdited),
+    )
     return HomeSectionState(
         sectionId = HomeSection.MEMORIES.name,
         titleRes = HomeSection.MEMORIES.titleRes,
-        cards = cards,
+        cards = listOf(card),
     )
 }
 
