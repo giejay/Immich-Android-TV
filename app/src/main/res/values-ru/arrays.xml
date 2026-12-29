@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="glide_transformation_labels">
+        <item>Целиком (с сохранением пропорций)</item>
+        <item>Обрезка (на весь экран)</item>
+        <item>Безопасная обрезка (с ограничением)</item>
+    </string-array>
+</resources>

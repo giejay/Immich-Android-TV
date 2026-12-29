@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.overlay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -194,10 +195,11 @@ private fun OverlayStyleBar(
     onAction: (OverlayEditorAction) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
-    Row(
+    // Wraps, because the three groups together are wider than the preview in most languages.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(spacing.lg),
-        verticalAlignment = Alignment.Bottom,
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         SegmentedStyleGroup(
             label = stringResource(R.string.overlay_scale_label),
