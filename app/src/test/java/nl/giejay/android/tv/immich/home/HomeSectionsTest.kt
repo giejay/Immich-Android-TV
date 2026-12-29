@@ -72,6 +72,32 @@ class HomeSectionsTest {
     }
 
     @Test
+    fun memoriesTileShowsTheYearsOfThePhotosWhenThereAreOnlyBirthdays() {
+        val card = memoriesCard(
+            memory(
+                1985,
+                assetWithExifDate("a", LocalDate.of(2024, 5, 1)),
+                assetWithExifDate("b", LocalDate.of(2019, 5, 1)),
+                type = "birthday",
+            ),
+            memory(2010, assetWithExifDate("c", LocalDate.of(2021, 5, 1)), type = "birthday"),
+        )!!
+
+        assertThat(card.title).isEqualTo("2019 \u2013 2024")
+        assertThat(card.badge).isNull()
+    }
+
+    @Test
+    fun memoriesTileLeavesOutTheYearOfABirthdayWithoutPhotoDates() {
+        val inParis = Asset(id = "a", type = "IMAGE", exifInfo = AssetExifInfo(city = "Paris"))
+
+        val card = memoriesCard(memory(1985, inParis, type = "birthday"))!!
+
+        assertThat(card.title).isEqualTo("Paris")
+        assertThat(card.badge).isNull()
+    }
+
+    @Test
     fun memoriesTileIsLeftOutWithoutPhotos() {
         assertThat(memoriesCard(memory(2025))).isNull()
     }

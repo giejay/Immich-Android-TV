@@ -13,7 +13,6 @@ private const val HOME_CARD_LIMIT = 15
 private const val HOME_PEOPLE_LIMIT = 4
 private const val RECENT_THUMBNAIL_COUNT = 3
 private const val THUMBNAIL_FORMAT = "thumbnail"
-private const val ON_THIS_DAY = "on_this_day"
 private const val DEFAULT_SCREENSAVER_SEC = 10
 
 internal data class ScreensaverTileConfig(
@@ -154,11 +153,10 @@ private fun buildMemoriesSection(
     val shown = memories.filter { it.assets.isNotEmpty() }
     val firstMemory = shown.firstOrNull() ?: return null
     val firstAsset = firstMemory.assets.first()
-    // The year of a birthday memory is the year of birth, not that of the photos.
-    val years = yearRange(shown.filter { it.type == ON_THIS_DAY }.ifEmpty { shown }.map { it.data.year })
+    val years = memoryYears(shown)
     val card = MediaCardModel(
         id = firstMemory.id,
-        title = firstAsset.exifInfo?.city?.takeIf { shown.size == 1 } ?: years,
+        title = firstAsset.exifInfo?.city?.takeIf { shown.size == 1 } ?: years.orEmpty(),
         subtitle = shown.distinctAssets().size.toString(),
         badge = years.takeIf { shown.size == 1 },
         thumbnailUrl = ApiUtil.getThumbnailUrl(hostName, firstAsset.id, THUMBNAIL_FORMAT, loadEdited),
