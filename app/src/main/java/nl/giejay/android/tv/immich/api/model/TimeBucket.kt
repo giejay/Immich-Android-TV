@@ -32,11 +32,14 @@ data class TimeBucketAssetsResponse(
     val localOffsetHours: List<Double> = emptyList(),
     @Serializable(with = FlexibleNullableStringListSerializer::class)
     val duration: List<String?> = emptyList(),
+    val city: List<String?> = emptyList(),
+    val country: List<String?> = emptyList(),
 )
 
 /**
  * Per-item shape the Timeline UI works with, produced by unzipping [TimeBucketAssetsResponse].
- * Intentionally distinct from [Asset] — bucket responses omit EXIF/people/path data.
+ * Intentionally distinct from [Asset] — bucket responses omit people/path data and, but for the
+ * place, EXIF.
  */
 data class TimelineAsset(
     val id: String,
@@ -47,6 +50,8 @@ data class TimelineAsset(
     val fileCreatedAt: OffsetDateTime,
     val localOffsetHours: Double,
     val duration: String?,
+    val city: String? = null,
+    val country: String? = null,
 )
 
 fun TimeBucketAssetsResponse.toTimelineAssets(): List<TimelineAsset> =
@@ -60,6 +65,8 @@ fun TimeBucketAssetsResponse.toTimelineAssets(): List<TimelineAsset> =
             fileCreatedAt = parseTimelineTimestamp(fileCreatedAt[i]),
             localOffsetHours = localOffsetHours.getOrElse(i) { 0.0 },
             duration = duration.getOrNull(i),
+            city = city.getOrNull(i),
+            country = country.getOrNull(i),
         )
     }
 

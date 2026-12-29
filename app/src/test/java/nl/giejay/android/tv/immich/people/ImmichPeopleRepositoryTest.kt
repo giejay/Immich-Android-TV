@@ -110,6 +110,20 @@ class ImmichPeopleRepositoryTest {
         }
     }
 
+    // The person page shows the place in its header and next to each day.
+    @Test
+    fun loadPersonAssetsKeepsThePlaceOfAPhoto() = runTest {
+        routeRequests(
+            "timeline/bucket?" to bucketAssets("a"),
+            "timeline/buckets" to """[{"timeBucket": "2026-07-01T00:00:00.000Z", "count": 1}]""",
+        )
+
+        val exif = loadPage(page = 1).getOrNull()!!.assets.single().exifInfo!!
+
+        assertThat(exif.city).isEqualTo("Amsterdam")
+        assertThat(exif.country).isEqualTo("Netherlands")
+    }
+
     @Test
     fun loadPersonAssetsPagesByWholeBucketRuns() = runTest {
         val paths = routeRequests(
@@ -242,7 +256,9 @@ class ImmichPeopleRepositoryTest {
              "thumbhash": ${list { "null" }},
              "fileCreatedAt": ${list { "\"2026-07-04T14:30:00.000Z\"" }},
              "localOffsetHours": ${list { "0.0" }},
-             "duration": ${list { "null" }}}
+             "duration": ${list { "null" }},
+             "city": ${list { "\"Amsterdam\"" }},
+             "country": ${list { "\"Netherlands\"" }}}
         """.trimIndent()
     }
 
