@@ -6,6 +6,22 @@ Feature: D-pad navigation in the settings hub
     And I press the "right" key
     Then "settings_category_APPEARANCE" has focus
 
+  Scenario: Tapping the categories on a touch screen shows their settings
+    Given the app is signed in to the Immich server
+    When I open Settings from the navigation rail
+    And I tap "settings_category_VIEW"
+    Then "pref_pane_view" is visible
+    When I tap "pref_row_view_slideshow"
+    Then "slideshow_transition" is visible
+    When I tap "settings_category_SCREENSAVER"
+    Then "pref_pane_screensaver" is visible
+    When I tap "settings_category_CHANNELS"
+    Then "pref_pane_home_screen_channels" is visible
+    When I tap "settings_category_DEBUG"
+    Then "pref_pane_debug" is visible
+    When I tap "settings_category_APPEARANCE"
+    Then "appearance_screen" is visible
+
   Scenario: Slideshow settings open flat with a live preview and Back returns to the link
     Given the app is signed in to the Immich server
     When I open Settings from the navigation rail

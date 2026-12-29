@@ -13,12 +13,14 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import com.google.common.truth.Truth.assertThat
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -106,6 +108,11 @@ class SettingsHubFocusTest {
         }
     }
 
+    private fun tap(tag: String) {
+        composeRule.onNodeWithTag(tag).performTouchInput { click() }
+        composeRule.waitForIdle()
+    }
+
     private fun assertFocused(tag: String) = composeRule.onNodeWithTag(tag).assertIsFocused()
 
     @Test
@@ -149,6 +156,41 @@ class SettingsHubFocusTest {
         press(Key.DirectionDown)
         assertFocused("settings_category_OVERLAY")
         assertThat(viewModel.uiState.value.selected).isEqualTo(SettingsCategory.VIEW)
+    }
+
+    @Test
+    fun tappingACategoryShowsItsSettings() {
+        showSettings()
+
+        SettingsCategory.entries.filter { it.showsInPane }.reversed().forEach { category ->
+            tap("settings_category_${category.name}")
+
+            assertThat(viewModel.uiState.value.selected).isEqualTo(category)
+        }
+    }
+
+    @Test
+    fun tappingAnotherCategoryWhileThePaneHasFocusShowsIt() {
+        showSettings()
+        press(Key.DirectionRight, times = 2)
+        assertFocused("appearance_theme_${ThemeId.BENTO.name}")
+
+        tap("settings_category_VIEW")
+
+        assertThat(viewModel.uiState.value.selected).isEqualTo(SettingsCategory.VIEW)
+        composeRule.onNodeWithTag("pref_pane_view").assertIsDisplayed()
+    }
+
+    @Test
+    fun okOnTheSelectedCategoryEntersItsPane() {
+        showSettings()
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        assertFocused("settings_category_VIEW")
+
+        press(Key.Enter)
+
+        assertFocused("pref_row_view_general")
     }
 
     @Test
