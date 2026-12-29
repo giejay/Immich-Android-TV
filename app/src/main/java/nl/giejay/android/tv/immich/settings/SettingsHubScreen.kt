@@ -58,6 +58,8 @@ private const val DIVIDER_ALPHA = 0.6f
  * - Entering the category list from outside (nav rail, pane) lands on the selected category.
  * - Moving focus onto a category that shows in the pane selects it; launch categories
  *   (server, overlay editor, donate) only act on click.
+ * - OK on the selected category enters the pane. A tap (touch screen, mouse) on another category
+ *   selects it.
  * - Entering the pane returns to the item focused there last, else its first item (each pane
  *   remembers its own focus).
  */
@@ -106,7 +108,7 @@ fun SettingsHubScreen(
             SettingsCategoryList(
                 selected = state.selected,
                 requesters = categoryRequesters,
-                onFocusCategory = { onAction(SettingsHubAction.SelectCategory(it)) },
+                onSelectCategory = { onAction(SettingsHubAction.SelectCategory(it)) },
                 onLaunchCategory = onLaunchCategory,
                 modifier = Modifier
                     .width(CATEGORY_SIDEBAR_WIDTH_DP.dp)
@@ -198,7 +200,7 @@ private fun SettingsPaneContent(
 private fun SettingsCategoryList(
     selected: SettingsCategory,
     requesters: Map<SettingsCategory, FocusRequester>,
-    onFocusCategory: (SettingsCategory) -> Unit,
+    onSelectCategory: (SettingsCategory) -> Unit,
     onLaunchCategory: (SettingsCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -212,12 +214,13 @@ private fun SettingsCategoryList(
                 category = category,
                 selected = category == selected,
                 requester = requesters.getValue(category),
-                onFocused = { if (category.showsInPane) onFocusCategory(category) },
+                onFocused = { if (category.showsInPane) onSelectCategory(category) },
                 onClick = {
-                    if (category.showsInPane) {
-                        focusManager.moveFocus(FocusDirection.Right)
-                    } else {
-                        onLaunchCategory(category)
+                    when {
+                        !category.showsInPane -> onLaunchCategory(category)
+                        category == selected -> focusManager.moveFocus(FocusDirection.Right)
+                        // A tap clicks a category without focusing it first, so it is not selected yet.
+                        else -> onSelectCategory(category)
                     }
                 },
             )

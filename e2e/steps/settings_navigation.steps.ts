@@ -41,6 +41,12 @@ When('I toggle {string}', async (tag: string) => {
   await browser.pause(SETTLE_MS)
 })
 
+// A real touch, which also switches the device to touch mode: nothing is focused there before a click.
+When('I tap {string}', async (tag: string) => {
+  await waitForVisible(byTag(tag))
+  await $(byTag(tag)).click()
+})
+
 When('I press the {string} key', async (name: string) => {
   await press(name, 1)
 })
