@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_name">Nom de l’album</string>
+    <string name="camera">Modèle d’appareil photo</string>
+    <string name="camera_settings">Réglages de prise de vue</string>
+    <string name="lens">Objectif</string>
+    <string name="focal_length">Distance focale</string>
+    <string name="aperture">Ouverture</string>
+    <string name="shutter_speed">Vitesse d’obturation</string>
+    <string name="city">Ville</string>
+    <string name="clock">Horloge</string>
+    <string name="country">Pays</string>
+    <string name="date">Date</string>
+    <string name="date_time_taken">Date et heure de prise de vue</string>
+    <string name="time_taken">Heure de prise de vue</string>
+    <string name="current_date">Date du jour</string>
+    <string name="description">Description</string>
+    <string name="filename">Nom du fichier</string>
+    <string name="filepath">Chemin du fichier</string>
+    <string name="favorite">Favori</string>
+    <string name="media_count">Nombre de médias</string>
+    <string name="image_controller_next">Suivant</string>
+    <string name="people">Personnes</string>
+    <string name="image_controller_previous">Précédent</string>
+    <string name="slideshow">Diaporama</string>
+    <string name="media_mute">Couper le son</string>
+    <string name="media_unmute">Rétablir le son</string>
+    <string name="media_play">Lecture</string>
+    <string name="media_pause">Pause</string>
+    <string name="slider_controls_slideshow_forward">Lancer le diaporama vers l’avant</string>
+    <string name="slider_controls_slideshow_backward">Lancer le diaporama vers l’arrière</string>
+    <string name="slider_controls_slideshow_stop">Arrêter le diaporama</string>
+    <string name="slider_controls_video">Vidéo</string>
+    <string name="slider_controls_interval_seconds">%1$d s</string>
+    <string name="slider_controls_interval">Intervalle du diaporama</string>
+    <string name="slider_controls_shuffle">Lecture aléatoire</string>
+    <string name="slider_controls_details">Détails</string>
+    <string name="slider_controls_overlay">Infos</string>
+    <string name="open_in_external_player">Ouvrir dans un lecteur externe</string>
+    <string name="no_external_player_found">Aucun lecteur externe trouvé</string>
+    <string name="story_progress_count">%1$d/%2$d</string>
+</resources>
