@@ -331,6 +331,7 @@
     <string name="already_added_metadata">Všechna dostupná metadata už jste přidali</string>
     <string name="no_items_to_play">Není co přehrát</string>
     <string name="no_assets_for_screensaver">Pro spořič nejsou žádné položky. V nastavení prosím zvolte jiný typ spořiče</string>
+    <string name="screensaver_error_retrying">Zkoušíme to automaticky znovu</string>
     <string name="edit_metadata_title">Upravit metadata</string>
     <string name="meta_data_type_dialog_title">Typ</string>
     <string name="meta_data_type_desc">Typ metadat</string>

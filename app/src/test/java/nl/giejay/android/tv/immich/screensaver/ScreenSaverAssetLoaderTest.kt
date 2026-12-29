@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import nl.giejay.android.tv.immich.ImmichApplication
+import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.api.ApiClient
 import nl.giejay.android.tv.immich.api.MAX_SEARCH_PAGE_SIZE
 import nl.giejay.android.tv.immich.api.model.Asset
@@ -39,6 +40,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -397,6 +399,67 @@ class ScreenSaverAssetLoaderTest {
         assertThat(actual.items).hasSize(60)
     }
 
+    @Test
+    fun `shows an error and starts once the server is back`() = runRecoveryTest(
+        type = ScreenSaverType.RANDOM,
+        first = Either.Left("Could not connect"),
+        expectedError = R.string.could_not_load_assets,
+    )
+
+    @Test
+    fun `shows an error for people as well when the server cannot be reached`() = runRecoveryTest(
+        type = ScreenSaverType.PEOPLE,
+        first = Either.Left("Could not connect"),
+        expectedError = R.string.could_not_load_assets,
+    )
+
+    @Test
+    fun `tells that there are no photos and starts once there are`() = runRecoveryTest(
+        type = ScreenSaverType.RANDOM,
+        first = Either.Right(AssetResponse(emptyList(), false)),
+        expectedError = R.string.no_assets_for_screensaver,
+    )
+
+    @Test
+    fun `leaves without trying again when no albums are chosen`() = runTest {
+        setPreference(SCREENSAVER_TYPE, ScreenSaverType.ALBUMS)
+        val host = mock<ScreenSaverAssetLoader.Host>()
+
+        ScreenSaverAssetLoader(this, mock(), host, mock(), retryDelayMillis = 0).start().join()
+
+        verify(host).showScreenSaverMessage(R.string.set_albums_screensaver_error)
+        verify(host).exitScreenSaver()
+        verify(host, never()).showScreenSaverError(any())
+    }
+
+    private fun runRecoveryTest(
+        type: ScreenSaverType,
+        first: Either<String, AssetResponse>,
+        expectedError: Int,
+    ) = runTest {
+        setPreference(SCREENSAVER_TYPE, type)
+        setPreference(SCREENSAVER_PEOPLE, setOf(UUID.randomUUID().toString()))
+        val host = mock<ScreenSaverAssetLoader.Host>()
+        // The server only answers with photos after the error was shown.
+        var errorShown = false
+        whenever(host.showScreenSaverError(any())).thenAnswer { errorShown = true }
+        val apiClient = mock<ApiClient>()
+        whenever(
+            apiClient.listAssets(any(), any(), any(), any(), any(), anyOrNull(), anyOrNull(), any(), any(), any()),
+        ).thenAnswer { if (errorShown) Either.Right(AssetResponse(listOf(asset("photo")), false)) else first }
+        val loader = ScreenSaverAssetLoader(this, apiClient, host, mock(), retryDelayMillis = 0)
+
+        mockConstruction(MediaRemoteControlsKeyEventPlugin::class.java).use {
+            loader.start().join()
+        }
+
+        inOrder(host) {
+            verify(host).showScreenSaverError(expectedError)
+            verify(host).onScreenSaverConfigurationReady(any())
+        }
+        verify(host, never()).exitScreenSaver()
+    }
+
     private fun runLoaderTest(
         type: ScreenSaverType = ScreenSaverType.RANDOM,
         albums: Set<String> = emptySet(),
@@ -430,7 +493,8 @@ class ScreenSaverAssetLoaderTest {
 
             val configurationCaptor = argumentCaptor<MediaSliderConfiguration>()
             verify(host).onScreenSaverConfigurationReady(configurationCaptor.capture())
-            verify(host, never()).showScreenSaverMessage(any(), any())
+            verify(host, never()).showScreenSaverMessage(any())
+            verify(host, never()).showScreenSaverError(any())
             verify(host, never()).exitScreenSaver()
 
             verifyResult(configurationCaptor.firstValue, apiClient)

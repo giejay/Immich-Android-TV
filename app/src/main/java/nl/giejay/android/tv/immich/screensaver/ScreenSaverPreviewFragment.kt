@@ -113,15 +113,17 @@ class ScreenSaverPreviewFragment : MediaSliderFragment(), ScreenSaverAssetLoader
 
     // --- ScreenSaverAssetLoader.Host ---
 
-    override val exitWhenNothingToShow: Boolean = true
-
-    override fun showScreenSaverMessage(messageRes: Int, longDuration: Boolean) {
+    override fun showScreenSaverMessage(messageRes: Int) {
         val context = context ?: return
         Toast.makeText(
             context,
             getString(messageRes),
-            if (longDuration) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+            Toast.LENGTH_SHORT,
         ).show()
+    }
+
+    override fun showScreenSaverError(messageRes: Int) {
+        sliderView?.showScreenSaverError(messageRes)
     }
 
     override fun exitScreenSaver() {
@@ -133,6 +135,7 @@ class ScreenSaverPreviewFragment : MediaSliderFragment(), ScreenSaverAssetLoader
     override fun onScreenSaverConfigurationReady(configuration: MediaSliderConfiguration) {
         // null once the view is gone: the user left while the assets were still loading
         val slider = sliderView ?: return
+        slider.hideScreenSaverError()
         slider.loadMediaSliderView(configuration)
         slider.toggleSlideshow(false)
     }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A night landscape in a photo frame that could not be loaded. Dark colours, to spare the screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="160dp"
+    android:viewportWidth="240"
+    android:viewportHeight="160">
+    <path
+        android:fillColor="#1B2A41"
+        android:pathData="M12,0H228A12,12 0 0,1 240,12V148A12,12 0 0,1 228,160H12A12,12 0 0,1 0,148V12A12,12 0 0,1 12,0Z" />
+    <path
+        android:fillColor="#8D99AE"
+        android:pathData="M186,22A16,16 0 1,0 202,46A20,20 0 0,1 186,22Z" />
+    <path
+        android:fillColor="#8D99AE"
+        android:pathData="M40,30h3v3h-3zM84,18h2v2h-2zM122,34h3v3h-3zM150,16h2v2h-2zM218,64h2v2h-2z" />
+    <path
+        android:fillColor="#324A5F"
+        android:pathData="M0,124L62,62L104,104L150,54L240,132V148A12,12 0 0,1 228,160H12A12,12 0 0,1 0,148Z" />
+    <path
+        android:fillColor="#22344A"
+        android:pathData="M0,142L48,116L110,140L176,112L240,142V148A12,12 0 0,1 228,160H12A12,12 0 0,1 0,148Z" />
+    <path
+        android:pathData="M100,60L140,100M140,60L100,100"
+        android:strokeWidth="8"
+        android:strokeColor="#C98686"
+        android:strokeLineCap="round" />
+</vector>

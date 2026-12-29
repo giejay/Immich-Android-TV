@@ -323,6 +323,7 @@
     <string name="already_added_metadata">Ya has añadido todos los metadatos posibles</string>
     <string name="no_items_to_play">No hay elementos que reproducir</string>
     <string name="no_assets_for_screensaver">No hay elementos que mostrar en el salvapantallas. Configura otro tipo de salvapantallas en los ajustes</string>
+    <string name="screensaver_error_retrying">Se volverá a intentar automáticamente</string>
     <string name="edit_metadata_title">Editar metadatos</string>
     <string name="meta_data_type_dialog_title">Tipo</string>
     <string name="meta_data_type_desc">Tipo de metadato</string>
