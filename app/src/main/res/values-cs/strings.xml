@@ -194,6 +194,12 @@
     <!-- Other preferences -->
     <string name="photos_in_albums">Fotky v albech</string>
     <string name="photos_in_albums_desc_inside">V jakém pořadí se zobrazují fotky v albech</string>
+    <string name="photo_layout">Rozložení fotek</string>
+    <string name="photo_layout_desc">Zobrazí fotky v původním poměru stran nebo jako čtverce, a to v albech, na stránkách lidí a v seznamech fotek</string>
+    <string name="photo_layout_original">Původní</string>
+    <string name="photo_layout_square">Čtverec</string>
+    <string name="albums_group_by_day">Seskupit fotky podle dne</string>
+    <string name="albums_group_by_day_desc">Zobrazí fotky v albech pod nadpisem pro každý den</string>
     <string name="content_type">Typ obsahu</string>
     <string name="filter_by_content_type">Filtrovat podle typu obsahu</string>
     <string name="assets_outside_albums">Položky mimo alba</string>
@@ -454,6 +460,12 @@
     <string name="album_use_as_screensaver">Použít jako spořič</string>
     <string name="album_screensaver_active">Ve spořiči</string>
     <string name="album_favorites_chip">Oblíbené</string>
+    <string name="album_view">Zobrazení</string>
+    <string name="album_view_sort">Řazení</string>
+    <string name="album_view_group_by_day">Seskupit podle dne</string>
+    <string name="album_view_layout">Rozložení</string>
+    <string name="album_view_show">Zobrazit</string>
+    <string name="album_view_only_favorites">Jen oblíbené</string>
     <string name="album_photos_count">Fotky: %1$d</string>
     <string name="album_videos_count">Videa: %1$d</string>
     <string name="album_details_empty">Tomuto filtru neodpovídají žádné fotky ani videa</string>
