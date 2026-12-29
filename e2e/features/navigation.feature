@@ -23,3 +23,14 @@ Feature: D-pad navigation across sections and grids
     Then the Albums navigation item is focused
     When I press back on the remote
     Then the Home navigation item is focused
+
+  Scenario: A photo still opens after the screen was rotated
+    Given the Immich server has 3 loose photos
+    And the app is signed in to the Immich server
+    When I open the Timeline section from the navigation rail
+    And the screen rotates to portrait and back
+    Then "timeline_screen" is visible
+    When I open the first timeline mosaic photo
+    Then "timeline_screen" is not visible
+    When I press the "back" key
+    Then "timeline_screen" is visible

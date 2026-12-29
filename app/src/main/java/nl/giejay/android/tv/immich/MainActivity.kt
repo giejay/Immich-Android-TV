@@ -66,6 +66,10 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) {
             applyDebugE2eLaunchExtras(intent)
             loadDeepLinkOrStartingPage(intent.data)
+        } else {
+            // The nav host doesn't restore a graph that was set from code. Setting it again brings
+            // back the screens that were open; without it, opening anything crashes.
+            loadStartingPage()
         }
     }
 
