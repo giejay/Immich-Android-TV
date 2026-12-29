@@ -89,7 +89,21 @@ Follow the existing pattern before inventing a new one. These are the establishe
 - **No new global state.** No new `object` singletons holding mutable state and no new
   `ImmichApplication.appContext!!` calls. Pass a `Context` or a narrower dependency in. Use
   `@StringRes` ids in models and resolve them where the text is shown.
-- **User-facing strings** live in `res/values/strings*.xml` (translations exist — keep them in mind).
+- **User-facing strings** live in `res/values/strings*.xml` and are translated in the same PR. Add
+  every new string to each `values-<language>/strings.xml` of that module, and update the
+  translations when the English text changes meaning. Follow the wording a language already uses.
+  Text that must not be translated gets `translatable="false"`. This lists what a branch still
+  misses; it must print nothing:
+
+  ```
+  for res in app/src/main/res mediaslider/mediaslider/src/main/res; do
+    git diff --merge-base origin/main -- $res/values/strings.xml |
+      sed -nE '/translatable="false"/d; s/^\+.*<(string|plurals) name="([^"]+)".*/\2/p' |
+      while read -r name; do
+        grep -L "name=\"$name\"" $res/values-*/strings.xml | sed "s/^/$name is missing in /"
+      done
+  done
+  ```
 - **Threading.** New async code uses coroutines and `Flow`. Don't add new RxJava usage.
 - **Kotlin style.** Official Kotlin style, 4-space indent, trailing commas allowed, no wildcard
   imports. Prefer expression bodies and `when` over long `if` chains.
@@ -187,6 +201,7 @@ e2e runner only saves screenshots when a scenario fails, so make these yourself.
 - [ ] No file you touched grew past the size limits; no new singletons, `!!` on app context,
       RxJava, Gson or Leanback screens.
 - [ ] Strings are in resources; new prefs follow the `Pref` pattern with stable keys.
+- [ ] Every new or changed string is translated in all languages (see "User-facing strings").
 - [ ] If you changed or replaced an established pattern, the redesign doc (or an ADR in
       `docs/architecture/decisions/`) says what changed and why.
 
