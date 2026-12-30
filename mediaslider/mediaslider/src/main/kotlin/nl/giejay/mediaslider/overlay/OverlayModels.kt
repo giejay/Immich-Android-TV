@@ -154,7 +154,9 @@ data class OverlayLayout(
     /** Turns the shadow of [field] on or off; back at the layout's own setting it follows that again. */
     fun toggleShadow(field: OverlayField): OverlayField {
         val shadow = !hasShadow(field)
-        return field.copy(shadow = shadow.takeIf { it != (readability == Readability.SHADOW) })
+        val layoutShadow = readability == Readability.SHADOW
+        // Null instead of the same value as the layout, so that the field follows a later change of readability.
+        return field.copy(shadow = shadow.takeIf { it != layoutShadow })
     }
 
     private fun without(predicate: (OverlayField) -> Boolean): OverlayLayout =

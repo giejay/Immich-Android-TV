@@ -84,6 +84,7 @@ private fun PreviewSpacer(size: FieldSize) {
     )
 }
 
+// Small text gets a minimum size, because it would be unreadable at the scale of the preview.
 private fun previewTextSize(size: FieldSize, textScale: TextScale): TextUnit =
     (size.sp * textScale.factor * PREVIEW_SCALE_RATIO).coerceAtLeast(PREVIEW_MIN_SP).sp
 

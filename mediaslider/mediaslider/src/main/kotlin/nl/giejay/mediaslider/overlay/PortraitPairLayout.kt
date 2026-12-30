@@ -21,6 +21,7 @@ fun OverlayLayout.forPortraitPair(): OverlayLayout {
     val pairedZones = OverlayZone.entries.associateWith { zone ->
         when (zone) {
             OverlayZone.BOTTOM_CENTER -> fieldsIn(zone).filter { it.type in SLIDE_LEVEL_TYPES || it.isSpacer }
+            // A field that is in both zones is left out the second time.
             OverlayZone.TOP_LEFT, OverlayZone.TOP_RIGHT ->
                 (fieldsIn(zone) + photoFieldsIn(zone.mirrored())).distinctBy { it.key }
 

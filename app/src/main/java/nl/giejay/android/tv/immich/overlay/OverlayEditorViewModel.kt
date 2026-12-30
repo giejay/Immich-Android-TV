@@ -66,6 +66,8 @@ class OverlayEditorViewModel @Inject constructor(
         val zone = _uiState.value.selectedZone
         updateLayout { current ->
             val field = if (type == MetaDataType.SPACER) current.newSpacer() else OverlayField(type)
+            // A field can be in one zone only, so adding it here takes it out of the zone it was in.
+            // A new spacer has a key that no other field has, so nothing is taken out for it.
             val cleaned = current.withoutField(field)
             val updatedZone = cleaned.fieldsIn(zone) + field
             cleaned.copy(zones = cleaned.zones + (zone to updatedZone))
@@ -78,6 +80,7 @@ class OverlayEditorViewModel @Inject constructor(
             val fields = current.fieldsIn(zone)
             val index = fields.indexOfFirst { it.key == field.key }
             val targetIndex = index + delta
+            // Nothing changes when the first field is moved up or the last one down.
             if (index !in fields.indices || targetIndex !in fields.indices) {
                 current
             } else {
@@ -90,6 +93,7 @@ class OverlayEditorViewModel @Inject constructor(
         }
     }
 
+    /** Replaces the field with the same key. A key occurs once in a layout, so this can look in all zones. */
     private fun updateField(updated: OverlayField) {
         updateLayout { current ->
             val updatedZones = current.zones.mapValues { (_, fields) ->

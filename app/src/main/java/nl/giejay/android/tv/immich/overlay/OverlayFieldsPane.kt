@@ -77,6 +77,7 @@ private fun ZoneFieldsEditor(
 ) {
     val spacing = ImmichTheme.spacing
     val fields = state.fieldsInSelectedZone
+    // The keys of the field being moved and of the field with an open panel; forgotten in another zone.
     var reordering by remember(state.screen, state.selectedZone) { mutableStateOf<String?>(null) }
     var expanded by remember(state.screen, state.selectedZone) { mutableStateOf<String?>(null) }
     var showAvailable by remember(state.screen, state.selectedZone) { mutableStateOf(false) }
@@ -109,6 +110,7 @@ private fun ZoneFieldsEditor(
             expanded = expanded,
             onFocusLost = { reordering = null },
             onClickRow = { key ->
+                // The click that ends a move must not open the panel as well.
                 if (reordering != null) reordering = null else expanded = if (expanded == key) null else key
             },
             onLongClickRow = { key ->
