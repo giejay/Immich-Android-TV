@@ -45,6 +45,7 @@ import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.OverlayField
+import nl.giejay.mediaslider.overlay.OverlayLayout
 
 private const val DASH_ON = 7f
 private const val DASH_OFF = 6f
@@ -52,7 +53,7 @@ private const val DASH_OFF = 6f
 /**
  * Right-hand field list in the calm Bento style: a grip, the field name and a trailing size pill.
  * Long-press OK enters reorder mode (D-pad moves the field, OK/Back drops it); short OK reveals the
- * inline styling and removal actions. No per-row arrow buttons and no loud destructive buttons.
+ * panel with its style. No per-row arrow buttons and no loud destructive buttons.
  */
 @Composable
 fun OverlayFieldsPane(
@@ -76,8 +77,9 @@ private fun ZoneFieldsEditor(
 ) {
     val spacing = ImmichTheme.spacing
     val fields = state.fieldsInSelectedZone
-    var reordering by remember(state.screen, state.selectedZone) { mutableStateOf<MetaDataType?>(null) }
-    var expanded by remember(state.screen, state.selectedZone) { mutableStateOf<MetaDataType?>(null) }
+    // The keys of the field being moved and of the field with an open panel; forgotten in another zone.
+    var reordering by remember(state.screen, state.selectedZone) { mutableStateOf<String?>(null) }
+    var expanded by remember(state.screen, state.selectedZone) { mutableStateOf<String?>(null) }
     var showAvailable by remember(state.screen, state.selectedZone) { mutableStateOf(false) }
 
     BackHandler(enabled = reordering != null) { reordering = null }
@@ -86,7 +88,7 @@ private fun ZoneFieldsEditor(
         modifier = modifier
             .onKeyEvent { event ->
                 handleVerticalReorderKey(
-                    reordering = reordering,
+                    reordering = fields.find { it.key == reordering },
                     event = event,
                     onMoveUp = { onAction(OverlayEditorAction.MoveField(it, -1)) },
                     onMoveDown = { onAction(OverlayEditorAction.MoveField(it, 1)) },
@@ -97,27 +99,29 @@ private fun ZoneFieldsEditor(
     ) {
         FieldsHeading(
             zoneLabelRes = state.selectedZone.labelRes(),
-            fieldCount = fields.size,
+            fieldCount = fields.count { !it.isSpacer },
             isReordering = reordering != null,
         )
         if (fields.isEmpty()) EmptyZoneNotice()
         ZoneFieldList(
+            layout = state.layout,
             fields = fields,
             reordering = reordering,
             expanded = expanded,
             onFocusLost = { reordering = null },
-            onClickRow = { type ->
-                if (reordering != null) reordering = null else expanded = if (expanded == type) null else type
+            onClickRow = { key ->
+                // The click that ends a move must not open the panel as well.
+                if (reordering != null) reordering = null else expanded = if (expanded == key) null else key
             },
-            onLongClickRow = { type ->
+            onLongClickRow = { key ->
                 expanded = null
-                reordering = if (reordering == type) null else type
+                reordering = if (reordering == key) null else key
             },
-            onAction = onAction,
-            onRemove = { type ->
+            onUpdate = { onAction(OverlayEditorAction.UpdateField(it)) },
+            onRemove = { field ->
                 expanded = null
                 reordering = null
-                onAction(OverlayEditorAction.RemoveField(type))
+                onAction(OverlayEditorAction.RemoveField(field))
             },
         )
         DashedAddRow(onClick = { showAvailable = !showAvailable })
@@ -168,29 +172,31 @@ private fun FieldsHeading(zoneLabelRes: Int, fieldCount: Int, isReordering: Bool
 
 @Composable
 private fun ZoneFieldList(
+    layout: OverlayLayout,
     fields: List<OverlayField>,
-    reordering: MetaDataType?,
-    expanded: MetaDataType?,
+    reordering: String?,
+    expanded: String?,
     onFocusLost: () -> Unit,
-    onClickRow: (MetaDataType) -> Unit,
-    onLongClickRow: (MetaDataType) -> Unit,
-    onAction: (OverlayEditorAction) -> Unit,
-    onRemove: (MetaDataType) -> Unit,
+    onClickRow: (String) -> Unit,
+    onLongClickRow: (String) -> Unit,
+    onUpdate: (OverlayField) -> Unit,
+    onRemove: (OverlayField) -> Unit,
 ) {
     Column(
         modifier = Modifier.onFocusChanged { if (!it.hasFocus) onFocusLost() },
         verticalArrangement = Arrangement.spacedBy(ImmichTheme.spacing.xs),
     ) {
         fields.forEach { field ->
-            key(field.type) {
+            key(field.key) {
                 ZoneFieldRow(
                     field = field,
-                    isReordering = reordering == field.type,
-                    isExpanded = expanded == field.type,
-                    onClickRow = { onClickRow(field.type) },
-                    onLongClickRow = { onLongClickRow(field.type) },
-                    onAction = onAction,
-                    onRemove = { onRemove(field.type) },
+                    layout = layout,
+                    isReordering = reordering == field.key,
+                    isExpanded = expanded == field.key,
+                    onClickRow = { onClickRow(field.key) },
+                    onLongClickRow = { onLongClickRow(field.key) },
+                    onUpdate = onUpdate,
+                    onRemove = { onRemove(field) },
                 )
             }
         }
@@ -221,7 +227,9 @@ private fun AvailableFieldChips(
                     label = type.getTitle(context),
                     selected = false,
                     onClick = { onAddField(type) },
-                    modifier = Modifier.border(1.dp, ImmichTheme.colors.border, ImmichTheme.shapes.pill),
+                    modifier = Modifier
+                        .testTag("overlay_add_${type.name}")
+                        .border(1.dp, ImmichTheme.colors.border, ImmichTheme.shapes.pill),
                 )
             }
         }

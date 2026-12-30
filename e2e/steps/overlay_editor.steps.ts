@@ -37,3 +37,8 @@ Then(/^the field uses (bold|regular) text$/, async (weight: string) => {
   const bold = await $(byTag('overlay_field_bold')).getAttribute('checked')
   assert.equal(bold, weight === 'bold' ? 'true' : 'false')
 })
+
+Then('the overlay field option {string} is chosen', async (option: string) => {
+  await waitForVisible(byTag(`overlay_field_${option}`))
+  assert.equal(await $(byTag(`overlay_field_${option}`)).getAttribute('checked'), 'true')
+})

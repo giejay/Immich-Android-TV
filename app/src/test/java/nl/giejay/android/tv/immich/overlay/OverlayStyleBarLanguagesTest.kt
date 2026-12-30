@@ -38,7 +38,7 @@ class OverlayStyleBarLanguagesTest(private val language: String) {
     }
 
     @Test
-    fun textBrightnessFitsBesideScaleAndVisibilityOptionsStayOnOneLine() {
+    fun everyOptionFitsOnOneLine() {
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
                 OverlayEditorScreen(
@@ -68,8 +68,11 @@ class OverlayStyleBarLanguagesTest(private val language: String) {
         }
 
         composeRule.onNodeWithTag("overlay_field_CITY").performClick()
-        composeRule.onNodeWithText(text(R.string.overlay_field_bold)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.overlay_remove_field)).assertIsDisplayed()
+        val panel = composeRule.onNodeWithTag("overlay_field_actions_CITY").getUnclippedBoundsInRoot()
+        listOf("size_HEADLINE", "color_MINT", "shadow", "remove").forEach {
+            val option = composeRule.onNodeWithTag("overlay_field_$it").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertWithMessage("right side of $it").that(option.right).isAtMost(panel.right)
+        }
     }
 
     private fun boundsOf(@StringRes option: Int) =

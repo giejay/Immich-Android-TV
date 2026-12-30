@@ -108,6 +108,9 @@ data class OverlayField(
     val type: MetaDataType,
     val size: FieldSize = FieldSize.defaultFor(type),
     val bold: Boolean = true,
+    val color: OverlayTextColor = OverlayTextColor.DEFAULT,  // the theme's text colour
+    val shadow: Boolean? = null,                             // null follows the layout's readability
+    val number: Int = 0,                                     // tells spacers apart
 )
 
 data class OverlayLayout(
@@ -129,8 +132,11 @@ fun interface FieldResolver {
 - The model has no Android views in it. One `OverlayZoneRenderer` (View-based for now) turns a
   zone's resolved values into views and owns all layout.
 - Text brightness applies to the whole layout. The preview and player scale the theme text
-  colour's RGB channels to 60%, 80% or 100%, preserving alpha. Each field keeps its own size
-  and weight when reordered. Existing layouts default to full brightness and bold.
+  or field colour's RGB channels to 60%, 80% or 100%, preserving alpha. Each field keeps its own
+  size, weight, colour and shadow when reordered. Existing layouts default to full brightness and bold.
+- `MetaDataType.SPACER` is empty space instead of data, and the only type a layout can hold more than
+  once. Identify a field by `OverlayField.key`, not by its type. `withoutLooseSpacers` drops spacers
+  without a field on both sides, so a field without data leaves no gap.
 - **Merged portrait pairs:** today the left list follows the main photo and the right list the
   secondary photo. Keep that: left zones resolve against the main item, right zones against the
   secondary item, the centre zone against the main item.

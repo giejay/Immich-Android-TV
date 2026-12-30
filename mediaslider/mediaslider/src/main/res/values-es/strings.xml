@@ -17,6 +17,7 @@
     <string name="description">Descripción</string>
     <string name="filename">Nombre de archivo</string>
     <string name="filepath">Ruta del archivo</string>
+    <string name="spacer">Espacio</string>
     <string name="favorite">Favorito</string>
     <string name="media_count">Contador de elementos</string>
     <string name="image_controller_next">Siguiente</string>

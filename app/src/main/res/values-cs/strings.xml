@@ -641,6 +641,16 @@
     <string name="overlay_field_size_label">Velikost</string>
     <string name="overlay_brightness_label">Jas textu</string>
     <string name="overlay_field_bold">Tučné</string>
+    <string name="overlay_field_color">Barva</string>
+    <string name="overlay_spacer_height">Výška</string>
+    <string name="overlay_size_extra_large">Extra velká</string>
+    <string name="overlay_color_default">Výchozí</string>
+    <string name="overlay_color_pale_yellow">Světle žlutá</string>
+    <string name="overlay_color_coral">Korálová</string>
+    <string name="overlay_color_pink">Růžová</string>
+    <string name="overlay_color_lilac">Šeříková</string>
+    <string name="overlay_color_sky">Nebesky modrá</string>
+    <string name="overlay_color_mint">Mátová</string>
     <string name="appearance_reorder_hint_long_press">Podržením OK změníte pořadí</string>
     <string name="settings_live_preview">Živý náhled</string>
     <string name="settings_live_preview_hint">OK přepne · ◀ zpět</string>

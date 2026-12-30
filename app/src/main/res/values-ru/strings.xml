@@ -376,6 +376,16 @@
     <string name="overlay_field_size_label">Размер</string>
     <string name="overlay_brightness_label">Яркость текста</string>
     <string name="overlay_field_bold">Полужирный</string>
+    <string name="overlay_field_color">Цвет</string>
+    <string name="overlay_spacer_height">Размер</string>
+    <string name="overlay_size_extra_large">Огромный</string>
+    <string name="overlay_color_default">По умолчанию</string>
+    <string name="overlay_color_pale_yellow">Бледно-жёлтый</string>
+    <string name="overlay_color_coral">Коралловый</string>
+    <string name="overlay_color_pink">Розовый</string>
+    <string name="overlay_color_lilac">Сиреневый</string>
+    <string name="overlay_color_sky">Небесно-голубой</string>
+    <string name="overlay_color_mint">Мятный</string>
     <string name="appearance_reorder_hint_long_press">Порядок: удерживайте OK</string>
     <string name="settings_live_preview">Предпросмотр</string>
     <string name="settings_live_preview_hint">OK — переключить · ◀ — назад</string>

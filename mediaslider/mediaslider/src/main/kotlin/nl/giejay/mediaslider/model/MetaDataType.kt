@@ -29,6 +29,9 @@ enum class MetaDataType(val titleResId: Int, val defaultFontSize: Int = DEFAULT_
     PEOPLE(R.string.people),
     TIME(R.string.time_taken),
     CURRENT_DATE(R.string.current_date),
+
+    /** Empty space between two fields instead of data. The only type a layout can hold more than once. */
+    SPACER(R.string.spacer),
     ;
 
     fun getTitle(context: Context): String = context.getString(titleResId)
