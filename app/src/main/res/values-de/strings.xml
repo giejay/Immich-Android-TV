@@ -304,6 +304,7 @@
     <string name="already_added_metadata">Du hast schon alle möglichen Bildinfos hinzugefügt</string>
     <string name="no_items_to_play">Nichts zum Abspielen da</string>
     <string name="no_assets_for_screensaver">Für den Bildschirmschoner gibt es keine Fotos. Bitte in den Einstellungen eine andere Art wählen</string>
+    <string name="screensaver_error_retrying">Es wird automatisch erneut versucht</string>
     <string name="edit_metadata_title">Bildinfos bearbeiten</string>
     <string name="meta_data_type_dialog_title">Art</string>
     <string name="meta_data_type_desc">Art der Bildinfo</string>

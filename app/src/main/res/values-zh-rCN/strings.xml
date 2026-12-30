@@ -314,6 +314,7 @@
     <string name="already_added_metadata">所有可添加的元数据都已添加</string>
     <string name="no_items_to_play">没有可播放的项目</string>
     <string name="no_assets_for_screensaver">屏保没有可显示的媒体项。请在设置中选择其他屏保类型</string>
+    <string name="screensaver_error_retrying">正在自动重试</string>
     <string name="edit_metadata_title">编辑元数据</string>
     <string name="meta_data_type_dialog_title">类型</string>
     <string name="meta_data_type_desc">元数据类型</string>
