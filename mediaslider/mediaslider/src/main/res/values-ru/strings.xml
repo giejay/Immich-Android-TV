@@ -39,4 +39,5 @@
     <string name="description">Описание</string>
     <string name="filename">Имя файла</string>
     <string name="filepath">Путь файла</string>
+    <string name="spacer">Отступ</string>
 </resources>

@@ -14,17 +14,19 @@ private val SLIDE_LEVEL_TYPES = setOf(MetaDataType.CLOCK, MetaDataType.MEDIA_COU
  * field placed on one side is also shown in the mirrored zone on the other side, and photo fields
  * placed in the bottom centre move to the bottom left and right because the centre belongs to
  * neither photo. Slide-level fields (clock, media count, current date) stay where they were placed.
+ * Spacers go along with both; those without a field on each side are dropped when the zone is resolved.
  */
 fun OverlayLayout.forPortraitPair(): OverlayLayout {
     val centrePhotoFields = photoFieldsIn(OverlayZone.BOTTOM_CENTER)
     val pairedZones = OverlayZone.entries.associateWith { zone ->
         when (zone) {
-            OverlayZone.BOTTOM_CENTER -> fieldsIn(zone).filter { it.type in SLIDE_LEVEL_TYPES }
+            OverlayZone.BOTTOM_CENTER -> fieldsIn(zone).filter { it.type in SLIDE_LEVEL_TYPES || it.isSpacer }
+            // A field that is in both zones is left out the second time.
             OverlayZone.TOP_LEFT, OverlayZone.TOP_RIGHT ->
-                (fieldsIn(zone) + photoFieldsIn(zone.mirrored())).distinctBy { it.type }
+                (fieldsIn(zone) + photoFieldsIn(zone.mirrored())).distinctBy { it.key }
 
             OverlayZone.BOTTOM_LEFT, OverlayZone.BOTTOM_RIGHT ->
-                (fieldsIn(zone) + photoFieldsIn(zone.mirrored()) + centrePhotoFields).distinctBy { it.type }
+                (fieldsIn(zone) + photoFieldsIn(zone.mirrored()) + centrePhotoFields).distinctBy { it.key }
         }
     }
     return copy(zones = pairedZones.filterValues { it.isNotEmpty() })

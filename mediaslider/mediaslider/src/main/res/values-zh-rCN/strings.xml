@@ -16,6 +16,7 @@
     <string name="description">描述</string>
     <string name="filename">文件名</string>
     <string name="filepath">文件路径</string>
+    <string name="spacer">间距</string>
     <string name="favorite">收藏</string>
     <string name="media_count">媒体数量</string>
     <string name="image_controller_next">下一张</string>

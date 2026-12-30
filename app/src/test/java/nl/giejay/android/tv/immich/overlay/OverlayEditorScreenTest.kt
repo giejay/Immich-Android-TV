@@ -9,13 +9,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -39,9 +46,12 @@ import nl.giejay.android.tv.immich.ui.theme.NavDestination
 import nl.giejay.android.tv.immich.ui.theme.PersonModel
 import nl.giejay.android.tv.immich.ui.theme.ThemeRegistry
 import nl.giejay.mediaslider.model.MetaDataType
+import nl.giejay.mediaslider.overlay.FieldSize
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayLayout
+import nl.giejay.mediaslider.overlay.OverlayTextColor
 import nl.giejay.mediaslider.overlay.OverlayZone
+import nl.giejay.mediaslider.overlay.TextBrightness
 import nl.giejay.mediaslider.overlay.TextScale
 import org.junit.Rule
 import org.junit.Test
@@ -143,11 +153,11 @@ class OverlayEditorScreenTest {
 
         dateRow.performKeyInput { pressKey(Key.DirectionDown) }
 
-        assertThat(actions).containsExactly(OverlayEditorAction.MoveField(MetaDataType.DATE, 1))
+        assertThat(actions).containsExactly(OverlayEditorAction.MoveField(OverlayField(MetaDataType.DATE), 1))
     }
 
     @Test
-    fun shortPressRevealsCalmInlineFieldActions() {
+    fun shortPressOpensAPanelWithTheStyleOfTheField() {
         val actions = mutableListOf<OverlayEditorAction>()
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
@@ -157,13 +167,78 @@ class OverlayEditorScreenTest {
 
         composeRule.onNodeWithTag("overlay_field_DATE").performClick()
         composeRule.onNodeWithTag("overlay_field_actions_DATE").assertIsDisplayed()
-        composeRule.onNodeWithText("Size · Medium").performClick()
+        composeRule.onNodeWithTag("overlay_field_size_MEDIUM").assertIsSelected()
+        composeRule.onNodeWithTag("overlay_field_size_LARGE").performClick()
+        composeRule.onNodeWithContentDescription("Default").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Pale yellow").performClick()
+        composeRule.onNodeWithText("Bold").assertIsSelected().performClick()
+        composeRule.onNodeWithTag("overlay_field_shadow").assertIsSelected().performClick()
+        composeRule.onNodeWithText("Remove").performClick()
 
-        assertThat(actions).containsExactly(OverlayEditorAction.CycleFieldSize(MetaDataType.DATE))
+        val date = OverlayField(MetaDataType.DATE)
+        assertThat(actions).containsExactly(
+            OverlayEditorAction.UpdateField(date.copy(size = FieldSize.LARGE)),
+            OverlayEditorAction.UpdateField(date.copy(color = OverlayTextColor.PALE_YELLOW)),
+            OverlayEditorAction.UpdateField(date.copy(bold = false)),
+            OverlayEditorAction.UpdateField(date.copy(shadow = false)),
+            OverlayEditorAction.RemoveField(date),
+        ).inOrder()
     }
 
     @Test
-    fun textSizeSegmentsOfferExtraLargeAndDispatchTheScale() {
+    fun spacerHasAHeightAndNoTextStyle() {
+        val actions = mutableListOf<OverlayEditorAction>()
+        val spacer = OverlayField(MetaDataType.SPACER, number = 1)
+        val fields = listOf(
+            OverlayField(MetaDataType.CLOCK),
+            spacer,
+            OverlayField(MetaDataType.ALBUM_NAME, color = OverlayTextColor.PALE_YELLOW),
+        )
+        val state = OverlayEditorUiState(layout = OverlayLayout(zones = mapOf(OverlayZone.BOTTOM_RIGHT to fields)))
+        composeRule.setContent {
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = state, onAction = { actions.add(it) })
+            }
+        }
+
+        composeRule.onNodeWithText("2 fields · top to bottom").assertIsDisplayed()
+        composeRule.onNodeWithTag("overlay_preview_spacer", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("overlay_field_SPACER_1").performClick()
+        composeRule.onNodeWithTag("overlay_field_bold").assertDoesNotExist()
+        composeRule.onNodeWithText("Extra large").performClick()
+
+        assertThat(actions)
+            .containsExactly(OverlayEditorAction.UpdateField(spacer.copy(size = FieldSize.HEADLINE)))
+    }
+
+    @Test
+    fun dpadReachesEveryRowOfThePanel() {
+        lateinit var inputModeManager: InputModeManager
+        composeRule.setContent {
+            inputModeManager = LocalInputModeManager.current
+            ImmichTvTheme(theme = ThemeRegistry.resolve()) {
+                OverlayEditorScreen(state = mutableLayoutState(), onAction = {})
+            }
+        }
+        composeRule.runOnIdle { inputModeManager.requestInputMode(InputMode.Keyboard) }
+        composeRule.onNodeWithTag("overlay_field_DATE").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+
+        listOf("overlay_field_size_", "overlay_field_color_").forEach { row ->
+            composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            assertThat(focusedTag()).startsWith(row)
+        }
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        assertThat(focusedTag()).isAnyOf("overlay_field_bold", "overlay_field_shadow", "overlay_field_remove")
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        assertThat(focusedTag()).isEqualTo("overlay_field_CITY")
+    }
+
+    private fun focusedTag(): String =
+        composeRule.onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.TestTag]
+
+    @Test
+    fun textScaleAndBrightnessOfferIndependentLayoutChoices() {
         val actions = mutableListOf<OverlayEditorAction>()
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
@@ -172,8 +247,15 @@ class OverlayEditorScreenTest {
         }
 
         composeRule.onNodeWithText("XL").performClick()
+        composeRule.onNodeWithText("100%").assertIsSelected()
+        composeRule.onNodeWithText("80%").performClick()
+        composeRule.onNodeWithText("60%").performClick()
 
-        assertThat(actions).containsExactly(OverlayEditorAction.SetTextScale(TextScale.XL))
+        assertThat(actions).containsExactly(
+            OverlayEditorAction.SetTextScale(TextScale.XL),
+            OverlayEditorAction.SetTextBrightness(TextBrightness.SOFT),
+            OverlayEditorAction.SetTextBrightness(TextBrightness.DIM),
+        ).inOrder()
     }
 
     @Test

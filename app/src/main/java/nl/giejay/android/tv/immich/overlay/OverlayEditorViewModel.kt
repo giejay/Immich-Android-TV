@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.overlay
 
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,10 +14,8 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_OVERLAY_LAYOUT
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_USES_SLIDER_OVERLAY
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_OVERLAY_LAYOUT
 import nl.giejay.mediaslider.model.MetaDataType
-import nl.giejay.mediaslider.overlay.FieldSize
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayLayout
-import javax.inject.Inject
 
 @HiltViewModel
 class OverlayEditorViewModel @Inject constructor(
@@ -39,10 +38,11 @@ class OverlayEditorViewModel @Inject constructor(
             is OverlayEditorAction.SelectScreen -> loadScreen(action.screen)
             is OverlayEditorAction.SelectZone -> _uiState.update { it.copy(selectedZone = action.zone) }
             is OverlayEditorAction.AddField -> addField(action.type)
-            is OverlayEditorAction.RemoveField -> updateLayout { it.withoutField(action.type) }
-            is OverlayEditorAction.MoveField -> moveField(action.type, action.delta)
-            is OverlayEditorAction.CycleFieldSize -> cycleFieldSize(action.type)
+            is OverlayEditorAction.RemoveField -> updateLayout { it.withoutField(action.field) }
+            is OverlayEditorAction.MoveField -> moveField(action.field, action.delta)
+            is OverlayEditorAction.UpdateField -> updateField(action.field)
             is OverlayEditorAction.SetTextScale -> updateLayout { it.copy(textScale = action.scale) }
+            is OverlayEditorAction.SetTextBrightness -> updateLayout { it.copy(textBrightness = action.brightness) }
             is OverlayEditorAction.SetReadability -> updateLayout { it.copy(readability = action.readability) }
             is OverlayEditorAction.SetVisibility -> updateLayout { it.copy(visibility = action.visibility) }
             is OverlayEditorAction.SetScreensaverUsesSliderOverlay -> toggleScreensaverReuse(action.enabled)
@@ -65,18 +65,22 @@ class OverlayEditorViewModel @Inject constructor(
     private fun addField(type: MetaDataType) {
         val zone = _uiState.value.selectedZone
         updateLayout { current ->
-            val cleaned = current.withoutField(type)
-            val updatedZone = cleaned.fieldsIn(zone) + OverlayField(type, FieldSize.defaultFor(type))
+            val field = if (type == MetaDataType.SPACER) current.newSpacer() else OverlayField(type)
+            // A field can be in one zone only, so adding it here takes it out of the zone it was in.
+            // A new spacer has a key that no other field has, so nothing is taken out for it.
+            val cleaned = current.withoutField(field)
+            val updatedZone = cleaned.fieldsIn(zone) + field
             cleaned.copy(zones = cleaned.zones + (zone to updatedZone))
         }
     }
 
-    private fun moveField(type: MetaDataType, delta: Int) {
+    private fun moveField(field: OverlayField, delta: Int) {
         val zone = _uiState.value.selectedZone
         updateLayout { current ->
             val fields = current.fieldsIn(zone)
-            val index = fields.indexOfFirst { it.type == type }
+            val index = fields.indexOfFirst { it.key == field.key }
             val targetIndex = index + delta
+            // Nothing changes when the first field is moved up or the last one down.
             if (index !in fields.indices || targetIndex !in fields.indices) {
                 current
             } else {
@@ -89,18 +93,11 @@ class OverlayEditorViewModel @Inject constructor(
         }
     }
 
-    private fun cycleFieldSize(type: MetaDataType) {
-        val sizes = FieldSize.entries
+    /** Replaces the field with the same key. A key occurs once in a layout, so this can look in all zones. */
+    private fun updateField(updated: OverlayField) {
         updateLayout { current ->
             val updatedZones = current.zones.mapValues { (_, fields) ->
-                fields.map { field ->
-                    if (field.type == type) {
-                        val nextSize = sizes[(field.size.ordinal + 1) % sizes.size]
-                        field.copy(size = nextSize)
-                    } else {
-                        field
-                    }
-                }
+                fields.map { field -> if (field.key == updated.key) updated else field }
             }
             current.copy(zones = updatedZones)
         }

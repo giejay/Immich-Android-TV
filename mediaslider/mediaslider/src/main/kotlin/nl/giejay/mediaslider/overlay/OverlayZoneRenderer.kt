@@ -9,6 +9,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -138,6 +139,9 @@ class OverlayZoneRenderer(private val context: Context) {
                         zoneLayout.addView(clock, index, params)
                     }
                 }
+                is ResolvedOverlayEntry.Spacer ->
+                    zoneLayout.addView(Space(context), index, spacerLayoutParams(context, entry.field.size))
+
                 // Per-slide resolved metadata is rebuilt each time a slide settles.
                 is ResolvedOverlayEntry.TextValue -> {
                     val view = TextView(context).apply {
@@ -167,9 +171,14 @@ class OverlayZoneRenderer(private val context: Context) {
         val scaledSp = entry.field.size.sp * layout.textScale.factor
         view.gravity = gravity
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSp)
-        view.setTextColor(style.primaryTextColor)
-        view.typeface = Typeface.create(context.getString(R.string.font_family), Typeface.BOLD)
-        if (layout.readability == Readability.SHADOW) {
+        view.setTextColor(layout.textBrightness.applyTo(entry.field.color.resolve(style.primaryTextColor)))
+        view.typeface = if (entry.field.bold) {
+            Typeface.create(context.getString(R.string.font_family), Typeface.BOLD)
+        } else {
+            // The font family is a light one, which is too thin to read on a photo when it is not bold.
+            Typeface.SANS_SERIF
+        }
+        if (layout.hasShadow(entry.field)) {
             view.setShadowLayer(SHADOW_RADIUS, 0f, 0f, Color.BLACK)
         } else {
             view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
@@ -277,6 +286,10 @@ private fun entryLayoutParams(context: Context, gravity: Int, index: Int): Linea
             topMargin = context.dp(FIELD_VERTICAL_GAP_DP)
         }
     }
+
+// Without a gap of its own, so a spacer adds exactly its height to the gap between two fields.
+private fun spacerLayoutParams(context: Context, size: FieldSize): LinearLayout.LayoutParams =
+    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, context.dp(size.spacerDp))
 
 private fun buildZoneConstraints(zone: OverlayZone, margin: Int): ConstraintLayout.LayoutParams =
     ConstraintLayout.LayoutParams(

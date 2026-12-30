@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,10 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.shared.prefs.MetaDataScreen
 import nl.giejay.android.tv.immich.ui.components.BentoSwitch
@@ -26,7 +31,9 @@ import nl.giejay.android.tv.immich.ui.components.tvSelectable
 import nl.giejay.android.tv.immich.ui.theme.ImmichTheme
 import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.Readability
+import nl.giejay.mediaslider.overlay.TextBrightness
 import nl.giejay.mediaslider.overlay.TextScale
+import java.text.NumberFormat
 
 private const val LEFT_PANE_WEIGHT = 0.56f
 private const val RIGHT_PANE_WEIGHT = 0.44f
@@ -195,9 +202,11 @@ private fun OverlayStyleBar(
     onAction: (OverlayEditorAction) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
-    // Wraps, because the three groups together are wider than the preview in most languages.
+    val locale = LocalLocale.current.platformLocale
+    val percent = remember(locale) { NumberFormat.getPercentInstance(locale) }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
+        maxItemsInEachRow = 2,
         horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
@@ -207,6 +216,13 @@ private fun OverlayStyleBar(
             selected = state.layout.textScale,
             labelProvider = { stringResource(it.labelRes()) },
             onSelect = { onAction(OverlayEditorAction.SetTextScale(it)) },
+        )
+        SegmentedStyleGroup(
+            label = stringResource(R.string.overlay_brightness_label),
+            options = TextBrightness.entries,
+            selected = state.layout.textBrightness,
+            labelProvider = { percent.format(it.factor) },
+            onSelect = { onAction(OverlayEditorAction.SetTextBrightness(it)) },
         )
         SegmentedStyleGroup(
             label = stringResource(R.string.overlay_readability_label),
@@ -226,7 +242,7 @@ private fun OverlayStyleBar(
 }
 
 @Composable
-private fun <T> SegmentedStyleGroup(
+private fun <T> FlowRowScope.SegmentedStyleGroup(
     label: String,
     options: List<T>,
     selected: T,
@@ -234,7 +250,7 @@ private fun <T> SegmentedStyleGroup(
     onSelect: (T) -> Unit,
 ) {
     val spacing = ImmichTheme.spacing
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
         Text(
             text = label,
             style = ImmichTheme.typography.caption,
@@ -245,6 +261,7 @@ private fun <T> SegmentedStyleGroup(
             selected = selected,
             labelProvider = labelProvider,
             onSelect = onSelect,
+            optionModifier = { option -> Modifier.semantics { this.selected = option == selected } },
         )
     }
 }
