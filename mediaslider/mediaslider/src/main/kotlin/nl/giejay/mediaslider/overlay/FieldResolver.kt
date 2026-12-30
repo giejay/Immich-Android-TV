@@ -14,6 +14,7 @@ sealed interface ResolvedOverlayEntry {
     val field: OverlayField
 
     data class LiveClock(override val field: OverlayField) : ResolvedOverlayEntry
+    data class Spacer(override val field: OverlayField) : ResolvedOverlayEntry
     data class TextValue(override val field: OverlayField, val text: String) : ResolvedOverlayEntry
 }
 
@@ -58,11 +59,10 @@ object FieldResolvers {
         item: SliderItem,
         position: SlidePosition,
     ): List<ResolvedOverlayEntry> = fields.mapNotNull { field ->
-        if (field.type == MetaDataType.CLOCK) {
-            ResolvedOverlayEntry.LiveClock(field)
-        } else {
-            val text = resolverFor(field.type).resolve(item, position)
-            text?.let { ResolvedOverlayEntry.TextValue(field, it) }
+        when (field.type) {
+            MetaDataType.CLOCK -> ResolvedOverlayEntry.LiveClock(field)
+            MetaDataType.SPACER -> ResolvedOverlayEntry.Spacer(field)
+            else -> resolverFor(field.type).resolve(item, position)?.let { ResolvedOverlayEntry.TextValue(field, it) }
         }
-    }
+    }.withoutLooseSpacers { it.field }
 }

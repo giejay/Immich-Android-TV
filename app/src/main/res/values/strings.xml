@@ -631,6 +631,16 @@
     <string name="overlay_field_size_label">Size</string>
     <string name="overlay_brightness_label">Text brightness</string>
     <string name="overlay_field_bold">Bold</string>
+    <string name="overlay_field_color">Color</string>
+    <string name="overlay_spacer_height">Height</string>
+    <string name="overlay_size_extra_large">Extra large</string>
+    <string name="overlay_color_default">Default</string>
+    <string name="overlay_color_pale_yellow">Pale yellow</string>
+    <string name="overlay_color_coral">Coral</string>
+    <string name="overlay_color_pink">Pink</string>
+    <string name="overlay_color_lilac">Lilac</string>
+    <string name="overlay_color_sky">Sky blue</string>
+    <string name="overlay_color_mint">Mint</string>
     <string name="appearance_reorder_hint_long_press">Hold OK to reorder</string>
     <string name="settings_live_preview">Live preview</string>
     <string name="settings_live_preview_hint">Press OK to toggle · ◀ to go back</string>

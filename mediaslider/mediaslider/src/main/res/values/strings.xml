@@ -20,6 +20,7 @@
     <string name="description">Description</string>
     <string name="filename">Filename</string>
     <string name="filepath">Filepath</string>
+    <string name="spacer">Spacer</string>
     <string name="favorite">Favorite</string>
     <string name="media_count">Media Count</string>
     <string name="image_controller_next">Next</string>

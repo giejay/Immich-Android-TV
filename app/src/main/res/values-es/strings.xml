@@ -612,6 +612,16 @@
     <string name="overlay_field_size_label">Tamaño</string>
     <string name="overlay_brightness_label">Brillo del texto</string>
     <string name="overlay_field_bold">Negrita</string>
+    <string name="overlay_field_color">Color</string>
+    <string name="overlay_spacer_height">Alto</string>
+    <string name="overlay_size_extra_large">Muy grande</string>
+    <string name="overlay_color_default">Predeterminado</string>
+    <string name="overlay_color_pale_yellow">Amarillo pálido</string>
+    <string name="overlay_color_coral">Coral</string>
+    <string name="overlay_color_pink">Rosa</string>
+    <string name="overlay_color_lilac">Lila</string>
+    <string name="overlay_color_sky">Azul cielo</string>
+    <string name="overlay_color_mint">Menta</string>
     <string name="appearance_reorder_hint_long_press">Mantén pulsado OK para reordenar</string>
     <string name="settings_live_preview">Vista previa en directo</string>
     <string name="settings_live_preview_hint">Pulsa OK para cambiar · ◀ para volver</string>

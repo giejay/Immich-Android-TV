@@ -14,6 +14,7 @@ import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.FieldSize
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayLayout
+import nl.giejay.mediaslider.overlay.OverlayTextColor
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.OverlayZoneRenderer
 import nl.giejay.mediaslider.overlay.Readability
@@ -101,11 +102,19 @@ class OverlayPrefsAndRendererRobolectricTest {
         assertThat(city.type).isEqualTo(MetaDataType.CITY)
         assertThat(city.size).isEqualTo(FieldSize.LARGE)
         assertThat(city.bold).isTrue()
+        assertThat(city.color).isEqualTo(OverlayTextColor.DEFAULT)
+        assertThat(layout.hasShadow(city)).isFalse()
         assertThat(layout.textBrightness).isEqualTo(TextBrightness.FULL)
         assertThat(layout.readability).isEqualTo(Readability.GLASS)
 
         val edited = layout.copy(
-            zones = mapOf(OverlayZone.TOP_RIGHT to listOf(city.copy(bold = false))),
+            zones = mapOf(
+                OverlayZone.TOP_RIGHT to listOf(
+                    city.copy(bold = false, color = OverlayTextColor.SKY, shadow = true),
+                    layout.newSpacer().copy(size = FieldSize.HEADLINE),
+                    OverlayField(MetaDataType.DATE),
+                ),
+            ),
             textBrightness = TextBrightness.DIM,
         )
         val saved = SLIDER_OVERLAY_LAYOUT.toPrefValue(edited)
@@ -142,6 +151,38 @@ class OverlayPrefsAndRendererRobolectricTest {
         assertThat(clockView.currentTextColor).isEqualTo(0xC896785A.toInt())
         assertThat(clockView.typeface.isBold).isFalse()
         assertThat(views.background).isNotNull()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun rendersTheColorAndShadowOfEachFieldAndTheHeightOfASpacer() {
+        val renderer = OverlayZoneRenderer(ApplicationProvider.getApplicationContext())
+        val zone = OverlayZone.BOTTOM_RIGHT
+        val layout = OverlayLayout(readability = Readability.GLASS, textBrightness = TextBrightness.DIM)
+        val clock = OverlayField(MetaDataType.CLOCK)
+        val spacer = OverlayField(MetaDataType.SPACER, FieldSize.LARGE, number = 1)
+        val album = OverlayField(MetaDataType.ALBUM_NAME, color = OverlayTextColor.PALE_YELLOW, shadow = true)
+        val entries = listOf(
+            ResolvedOverlayEntry.LiveClock(clock),
+            ResolvedOverlayEntry.Spacer(spacer),
+            ResolvedOverlayEntry.TextValue(album, "Italy"),
+        )
+        renderer.renderZone(zone, entries, layout)
+        // The next photo has the same clock, and must not get a second spacer.
+        renderer.renderZone(zone, entries, layout)
+
+        val views = renderer.zoneView(zone)
+        assertThat(views.childCount).isEqualTo(3)
+        val clockView = views.getChildAt(0) as SafeTextClock
+        val albumView = views.getChildAt(2) as TextView
+        val density = views.resources.displayMetrics.density
+        assertThat(views.getChildAt(1).layoutParams.height).isEqualTo((FieldSize.LARGE.spacerDp * density).toInt())
+        assertThat(albumView.currentTextColor).isEqualTo(0xFF999064.toInt())
+        assertThat(albumView.shadowRadius).isGreaterThan(0f)
+        assertThat(clockView.shadowRadius).isEqualTo(0f)
+
+        renderer.clearDynamicText()
+        assertThat(views.childCount).isEqualTo(1)
     }
 
     @Test

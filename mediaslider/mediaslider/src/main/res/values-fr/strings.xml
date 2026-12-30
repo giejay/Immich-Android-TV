@@ -17,6 +17,7 @@
     <string name="description">Description</string>
     <string name="filename">Nom du fichier</string>
     <string name="filepath">Chemin du fichier</string>
+    <string name="spacer">Espace</string>
     <string name="favorite">Favori</string>
     <string name="media_count">Nombre de médias</string>
     <string name="image_controller_next">Suivant</string>

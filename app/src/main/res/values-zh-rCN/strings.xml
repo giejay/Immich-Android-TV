@@ -528,6 +528,16 @@
     <string name="overlay_field_size_label">尺寸</string>
     <string name="overlay_brightness_label">文字亮度</string>
     <string name="overlay_field_bold">粗体</string>
+    <string name="overlay_field_color">颜色</string>
+    <string name="overlay_spacer_height">高度</string>
+    <string name="overlay_size_extra_large">特大</string>
+    <string name="overlay_color_default">默认</string>
+    <string name="overlay_color_pale_yellow">浅黄</string>
+    <string name="overlay_color_coral">珊瑚</string>
+    <string name="overlay_color_pink">粉色</string>
+    <string name="overlay_color_lilac">淡紫</string>
+    <string name="overlay_color_sky">天蓝</string>
+    <string name="overlay_color_mint">薄荷绿</string>
     <string name="appearance_reorder_hint_long_press">长按确定键调整顺序</string>
     <string name="settings_live_preview">实时预览</string>
     <string name="settings_live_preview_hint">按确定键切换 · ◀ 返回</string>

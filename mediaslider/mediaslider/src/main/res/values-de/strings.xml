@@ -17,6 +17,7 @@
     <string name="description">Beschreibung</string>
     <string name="filename">Dateiname</string>
     <string name="filepath">Dateipfad</string>
+    <string name="spacer">Abstand</string>
     <string name="favorite">Favorit</string>
     <string name="media_count">Anzahl</string>
     <string name="image_controller_next">Weiter</string>

@@ -7,6 +7,7 @@ import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.FieldSize
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayLayout
+import nl.giejay.mediaslider.overlay.OverlayTextColor
 import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.Readability
@@ -25,7 +26,8 @@ data class OverlayEditorUiState(
     val availableFieldTypes: List<MetaDataType>
         get() {
             val usedTypes = layout.zones.values.flatten().mapTo(mutableSetOf()) { it.type }
-            return MetaDataType.entries.filter { it !in usedTypes }
+            // First, because a layout can always have another spacer.
+            return listOf(MetaDataType.SPACER) + (MetaDataType.entries - usedTypes - MetaDataType.SPACER)
         }
 }
 
@@ -33,10 +35,11 @@ sealed interface OverlayEditorAction {
     data class SelectScreen(val screen: MetaDataScreen) : OverlayEditorAction
     data class SelectZone(val zone: OverlayZone) : OverlayEditorAction
     data class AddField(val type: MetaDataType) : OverlayEditorAction
-    data class RemoveField(val type: MetaDataType) : OverlayEditorAction
-    data class MoveField(val type: MetaDataType, val delta: Int) : OverlayEditorAction
-    data class CycleFieldSize(val type: MetaDataType) : OverlayEditorAction
-    data class ToggleFieldBold(val type: MetaDataType) : OverlayEditorAction
+    data class RemoveField(val field: OverlayField) : OverlayEditorAction
+    data class MoveField(val field: OverlayField, val delta: Int) : OverlayEditorAction
+
+    /** Replaces the field with the same key, to change its style. */
+    data class UpdateField(val field: OverlayField) : OverlayEditorAction
     data class SetTextScale(val scale: TextScale) : OverlayEditorAction
     data class SetTextBrightness(val brightness: TextBrightness) : OverlayEditorAction
     data class SetReadability(val readability: Readability) : OverlayEditorAction
@@ -54,12 +57,25 @@ fun OverlayZone.labelRes(): Int = when (this) {
     OverlayZone.BOTTOM_RIGHT -> R.string.overlay_zone_bottom_right
 }
 
+/** The name of [size] for this field; the largest spacer is not a headline. */
 @StringRes
-fun FieldSize.labelRes(): Int = when (this) {
+fun OverlayField.sizeLabelRes(size: FieldSize = this.size): Int = when (size) {
     FieldSize.SMALL -> R.string.overlay_size_small
     FieldSize.MEDIUM -> R.string.overlay_size_medium
     FieldSize.LARGE -> R.string.overlay_size_large
-    FieldSize.HEADLINE -> R.string.overlay_size_headline
+    FieldSize.HEADLINE -> if (isSpacer) R.string.overlay_size_extra_large else R.string.overlay_size_headline
+}
+
+@StringRes
+fun OverlayTextColor.labelRes(): Int = when (this) {
+    OverlayTextColor.DEFAULT -> R.string.overlay_color_default
+    OverlayTextColor.PALE_YELLOW -> R.string.overlay_color_pale_yellow
+    OverlayTextColor.AMBER -> R.string.accent_amber
+    OverlayTextColor.CORAL -> R.string.overlay_color_coral
+    OverlayTextColor.PINK -> R.string.overlay_color_pink
+    OverlayTextColor.LILAC -> R.string.overlay_color_lilac
+    OverlayTextColor.SKY -> R.string.overlay_color_sky
+    OverlayTextColor.MINT -> R.string.overlay_color_mint
 }
 
 @StringRes

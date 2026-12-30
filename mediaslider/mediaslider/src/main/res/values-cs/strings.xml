@@ -17,6 +17,7 @@
     <string name="description">Popis</string>
     <string name="filename">Název souboru</string>
     <string name="filepath">Cesta k souboru</string>
+    <string name="spacer">Mezera</string>
     <string name="favorite">Oblíbené</string>
     <string name="media_count">Počet položek</string>
     <string name="image_controller_next">Další</string>

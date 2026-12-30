@@ -604,6 +604,16 @@
     <string name="overlay_field_size_label">Größe</string>
     <string name="overlay_brightness_label">Texthelligkeit</string>
     <string name="overlay_field_bold">Fett</string>
+    <string name="overlay_field_color">Farbe</string>
+    <string name="overlay_spacer_height">Höhe</string>
+    <string name="overlay_size_extra_large">Sehr groß</string>
+    <string name="overlay_color_default">Standard</string>
+    <string name="overlay_color_pale_yellow">Hellgelb</string>
+    <string name="overlay_color_coral">Koralle</string>
+    <string name="overlay_color_pink">Rosa</string>
+    <string name="overlay_color_lilac">Flieder</string>
+    <string name="overlay_color_sky">Himmelblau</string>
+    <string name="overlay_color_mint">Mint</string>
     <string name="appearance_reorder_hint_long_press">OK halten zum Verschieben</string>
     <string name="settings_live_preview">Live-Vorschau</string>
     <string name="settings_live_preview_hint">OK zum Umschalten · ◀ zurück</string>

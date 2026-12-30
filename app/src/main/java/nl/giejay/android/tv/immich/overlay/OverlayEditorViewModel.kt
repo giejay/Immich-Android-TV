@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.overlay
 
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,10 +14,8 @@ import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_OVERLAY_LAYOUT
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_USES_SLIDER_OVERLAY
 import nl.giejay.android.tv.immich.shared.prefs.SLIDER_OVERLAY_LAYOUT
 import nl.giejay.mediaslider.model.MetaDataType
-import nl.giejay.mediaslider.overlay.FieldSize
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayLayout
-import javax.inject.Inject
 
 @HiltViewModel
 class OverlayEditorViewModel @Inject constructor(
@@ -39,13 +38,9 @@ class OverlayEditorViewModel @Inject constructor(
             is OverlayEditorAction.SelectScreen -> loadScreen(action.screen)
             is OverlayEditorAction.SelectZone -> _uiState.update { it.copy(selectedZone = action.zone) }
             is OverlayEditorAction.AddField -> addField(action.type)
-            is OverlayEditorAction.RemoveField -> updateLayout { it.withoutField(action.type) }
-            is OverlayEditorAction.MoveField -> moveField(action.type, action.delta)
-            is OverlayEditorAction.CycleFieldSize -> updateField(action.type) {
-                val sizes = FieldSize.entries
-                it.copy(size = sizes[(it.size.ordinal + 1) % sizes.size])
-            }
-            is OverlayEditorAction.ToggleFieldBold -> updateField(action.type) { it.copy(bold = !it.bold) }
+            is OverlayEditorAction.RemoveField -> updateLayout { it.withoutField(action.field) }
+            is OverlayEditorAction.MoveField -> moveField(action.field, action.delta)
+            is OverlayEditorAction.UpdateField -> updateField(action.field)
             is OverlayEditorAction.SetTextScale -> updateLayout { it.copy(textScale = action.scale) }
             is OverlayEditorAction.SetTextBrightness -> updateLayout { it.copy(textBrightness = action.brightness) }
             is OverlayEditorAction.SetReadability -> updateLayout { it.copy(readability = action.readability) }
@@ -70,17 +65,18 @@ class OverlayEditorViewModel @Inject constructor(
     private fun addField(type: MetaDataType) {
         val zone = _uiState.value.selectedZone
         updateLayout { current ->
-            val cleaned = current.withoutField(type)
-            val updatedZone = cleaned.fieldsIn(zone) + OverlayField(type, FieldSize.defaultFor(type))
+            val field = if (type == MetaDataType.SPACER) current.newSpacer() else OverlayField(type)
+            val cleaned = current.withoutField(field)
+            val updatedZone = cleaned.fieldsIn(zone) + field
             cleaned.copy(zones = cleaned.zones + (zone to updatedZone))
         }
     }
 
-    private fun moveField(type: MetaDataType, delta: Int) {
+    private fun moveField(field: OverlayField, delta: Int) {
         val zone = _uiState.value.selectedZone
         updateLayout { current ->
             val fields = current.fieldsIn(zone)
-            val index = fields.indexOfFirst { it.type == type }
+            val index = fields.indexOfFirst { it.key == field.key }
             val targetIndex = index + delta
             if (index !in fields.indices || targetIndex !in fields.indices) {
                 current
@@ -94,10 +90,10 @@ class OverlayEditorViewModel @Inject constructor(
         }
     }
 
-    private fun updateField(type: MetaDataType, transform: (OverlayField) -> OverlayField) {
+    private fun updateField(updated: OverlayField) {
         updateLayout { current ->
             val updatedZones = current.zones.mapValues { (_, fields) ->
-                fields.map { field -> if (field.type == type) transform(field) else field }
+                fields.map { field -> if (field.key == updated.key) updated else field }
             }
             current.copy(zones = updatedZones)
         }
