@@ -106,7 +106,7 @@ fun AlbumDetailsScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // Outside the content above, which is replaced while a new sort or filter loads.
+        // Outside the content above, which is replaced while an empty album reloads.
         if (viewPanel.isOpen) AlbumViewPanel(state, viewPanel, onAction)
     }
 }

@@ -2,6 +2,7 @@ package nl.giejay.android.tv.immich.album.details
 
 import arrow.core.Either
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -44,6 +45,10 @@ class AlbumDetailsViewModelTest {
         val loadedTypes = mutableListOf<ContentType>()
         val loadedFavorites = mutableListOf<Boolean>()
 
+        /** While set, album pages wait for it, so a test can look at a reload in progress. */
+        var pageGate: CompletableDeferred<Unit>? = null
+        var pageError: String? = null
+
         override suspend fun loadAlbums(): Either<String, List<Album>> = Either.Right(listOf(album))
         override suspend fun loadAlbum(albumId: String): Either<String, Album> = Either.Right(album)
         override suspend fun loadAlbumAssets(
@@ -58,6 +63,8 @@ class AlbumDetailsViewModelTest {
             loadedOrders += order
             loadedTypes += contentType
             loadedFavorites += favoritesOnly
+            pageGate?.await()
+            pageError?.let { return Either.Left(it) }
             return Either.Right(pages[page] ?: AlbumAssetPage(emptyList(), false))
         }
 
@@ -299,6 +306,45 @@ class AlbumDetailsViewModelTest {
 
         assertThat(viewModel.uiState.value.photoLayout).isEqualTo(PhotoLayout.SQUARE)
         assertThat(repo.loadedOrders).hasSize(1)
+    }
+
+    @Test
+    fun reloadingKeepsThePhotosAndTheAlbumTotalUntilTheNewPageArrives() = runTest {
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 60),
+            pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-23", 1..2), hasMore = true)),
+        )
+        val viewModel = openAlbum(repo)
+        val gate = CompletableDeferred<Unit>()
+        repo.pageGate = gate
+        repo.pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-24", 1..2), hasMore = true))
+
+        viewModel.onAction(AlbumDetailsAction.SelectSort(PhotosOrder.NEWEST_OLDEST))
+
+        assertThat(viewModel.uiState.value.isLoading).isTrue()
+        assertThat(viewModel.currentAssets()).isEqualTo(photosOn("2026-10-23", 1..2))
+        assertThat(viewModel.uiState.value.itemCount).isEqualTo(AlbumItemCount.Items(60))
+        assertThat(viewModel.uiState.value.dayGroups.map { it.itemCount }).containsExactly(null)
+
+        gate.complete(Unit)
+
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.currentAssets()).isEqualTo(photosOn("2026-10-24", 1..2))
+    }
+
+    @Test
+    fun failedReloadShowsTheErrorInsteadOfThePreviousPhotos() = runTest {
+        val repo = FakeAlbumRepository(
+            album = sampleAlbum(assetCount = 2),
+            pages = mapOf(1 to AlbumAssetPage(photosOn("2026-10-23", 1..2), hasMore = false)),
+        )
+        val viewModel = openAlbum(repo)
+
+        repo.pageError = "offline"
+        viewModel.onAction(AlbumDetailsAction.Refresh)
+
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo("offline")
+        assertThat(viewModel.uiState.value.dayGroups).isEmpty()
     }
 
     private fun TestScope.openAlbum(repo: FakeAlbumRepository): AlbumDetailsViewModel {

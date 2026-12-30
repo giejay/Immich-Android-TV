@@ -48,6 +48,8 @@ internal fun buildDetailsUiState(
     display: AlbumDisplaySettings,
     hostName: String,
 ): AlbumDetailsUiState {
+    // During a reload the previous assets are still shown, and they may be only a part of the album.
+    val mayHaveMore = state.hasMore || state.isLoading
     val dayGroups = AlbumDayGrouper.group(
         assets = state.assets,
         groupByDay = display.groupByDay && settings.sortOrder != PhotosOrder.RANDOM,
@@ -61,7 +63,7 @@ internal fun buildDetailsUiState(
         heroThumbnailUrl = ApiUtil.getThumbnailUrl(hostName, state.heroAssetId, HERO_FORMAT, display.loadEdited),
         itemCount = countAlbumItems(
             loadedAssets = state.assets,
-            hasMorePages = state.hasMore,
+            hasMorePages = mayHaveMore,
             albumTotal = if (settings.hasFilter) null else state.album?.assetCount,
         ),
         dateRangeLabel = AlbumDayGrouper.formatDateRange(state.assets),
@@ -72,7 +74,7 @@ internal fun buildDetailsUiState(
         groupByDay = display.groupByDay,
         photoLayout = display.photoLayout,
         isScreensaverAlbum = display.isScreensaverAlbum,
-        dayGroups = if (state.hasMore) dayGroups.withOpenLastDay() else dayGroups,
+        dayGroups = if (mayHaveMore) dayGroups.withOpenLastDay() else dayGroups,
         totalLoadedCount = state.assets.size,
         hasMore = state.hasMore,
         isLoading = state.isLoading,
