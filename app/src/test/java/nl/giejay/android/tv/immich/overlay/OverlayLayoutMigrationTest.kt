@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.overlay
 import android.content.Context
 import android.view.View
 import android.widget.TextView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import nl.giejay.android.tv.immich.shared.prefs.SCREENSAVER_OVERLAY_LAYOUT
@@ -132,6 +133,7 @@ class OverlayPrefsAndRendererRobolectricTest {
         assertThat(clockView.typeface.isBold).isTrue()
         assertThat(cityView.currentTextColor).isEqualTo(clockView.currentTextColor)
         assertThat(cityView.typeface.isBold).isFalse()
+        assertThat(cityView.typeface.weight).isEqualTo(FontWeight.Normal.weight)
 
         renderer.clearDynamicText()
         val regularClock = ResolvedOverlayEntry.LiveClock(clock.copy(bold = false))

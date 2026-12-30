@@ -168,8 +168,12 @@ class OverlayZoneRenderer(private val context: Context) {
         view.gravity = gravity
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSp)
         view.setTextColor(layout.textBrightness.applyTo(style.primaryTextColor))
-        val weight = if (entry.field.bold) Typeface.BOLD else Typeface.NORMAL
-        view.typeface = Typeface.create(context.getString(R.string.font_family), weight)
+        view.typeface = if (entry.field.bold) {
+            Typeface.create(context.getString(R.string.font_family), Typeface.BOLD)
+        } else {
+            // The font family is a light one, which is too thin to read on a photo when it is not bold.
+            Typeface.SANS_SERIF
+        }
         if (layout.readability == Readability.SHADOW) {
             view.setShadowLayer(SHADOW_RADIUS, 0f, 0f, Color.BLACK)
         } else {
