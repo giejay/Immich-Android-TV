@@ -42,6 +42,7 @@ class OverlayEditorViewModel @Inject constructor(
             is OverlayEditorAction.RemoveField -> updateLayout { it.withoutField(action.type) }
             is OverlayEditorAction.MoveField -> moveField(action.type, action.delta)
             is OverlayEditorAction.CycleFieldSize -> updateField(action.type) {
+                // Each press picks the next larger size; after the largest it starts at the smallest again.
                 val sizes = FieldSize.entries
                 it.copy(size = sizes[(it.size.ordinal + 1) % sizes.size])
             }

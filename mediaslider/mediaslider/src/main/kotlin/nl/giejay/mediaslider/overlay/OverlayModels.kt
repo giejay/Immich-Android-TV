@@ -60,6 +60,7 @@ enum class TextBrightness(val factor: Float) {
     FULL(1f),
     ;
 
+    /** Darkens [color] itself. Its alpha stays the same, so the photo does not shine through the text. */
     @ColorInt
     fun applyTo(@ColorInt color: Int): Int = Color.argb(
         Color.alpha(color),
