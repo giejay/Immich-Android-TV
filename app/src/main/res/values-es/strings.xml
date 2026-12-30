@@ -609,6 +609,8 @@
     <string name="overlay_add_field_zone">Añadir campo a esta zona</string>
     <string name="overlay_reorder_hint">Arriba / Abajo para mover · OK para soltar</string>
     <string name="overlay_field_size_label">Tamaño</string>
+    <string name="overlay_brightness_label">Brillo del texto</string>
+    <string name="overlay_field_bold">Negrita</string>
     <string name="appearance_reorder_hint_long_press">Mantén pulsado OK para reordenar</string>
     <string name="settings_live_preview">Vista previa en directo</string>
     <string name="settings_live_preview_hint">Pulsa OK para cambiar · ◀ para volver</string>

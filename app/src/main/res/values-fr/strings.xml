@@ -550,6 +550,8 @@
     <string name="overlay_add_field_zone">Ajouter un champ à cette zone</string>
     <string name="overlay_reorder_hint">Haut / Bas pour déplacer · OK pour déposer</string>
     <string name="overlay_field_size_label">Taille</string>
+    <string name="overlay_brightness_label">Luminosité du texte</string>
+    <string name="overlay_field_bold">Gras</string>
     <string name="appearance_reorder_hint_long_press">Maintenez OK pour réorganiser</string>
     <string name="settings_live_preview">Aperçu en direct</string>
     <string name="settings_live_preview_hint">OK pour activer ou désactiver · ◀ pour revenir</string>

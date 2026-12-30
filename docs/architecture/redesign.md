@@ -102,14 +102,20 @@ data class AppTheme(
 ```kotlin
 enum class OverlayZone { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT }
 enum class FieldSize { SMALL, MEDIUM, LARGE, HEADLINE }
+enum class TextBrightness { DIM, SOFT, FULL }
 
-data class OverlayField(val type: MetaDataType, val size: FieldSize = FieldSize.MEDIUM)
+data class OverlayField(
+    val type: MetaDataType,
+    val size: FieldSize = FieldSize.defaultFor(type),
+    val bold: Boolean = true,
+)
 
 data class OverlayLayout(
     val zones: Map<OverlayZone, List<OverlayField>>,
     val textScale: TextScale = TextScale.M,
     val readability: Readability = Readability.SHADOW,   // SHADOW, GLASS, NONE
     val visibility: OverlayVisibility = OverlayVisibility.ALWAYS,
+    val textBrightness: TextBrightness = TextBrightness.FULL,
 )
 
 fun interface FieldResolver {
@@ -122,6 +128,9 @@ fun interface FieldResolver {
   "skip this field" — that's how "no location for this photo" works.
 - The model has no Android views in it. One `OverlayZoneRenderer` (View-based for now) turns a
   zone's resolved values into views and owns all layout.
+- Text brightness applies to the whole layout. The preview and player scale the theme text
+  colour's RGB channels to 60%, 80% or 100%, preserving alpha. Each field keeps its own size
+  and weight when reordered. Existing layouts default to full brightness and bold.
 - **Merged portrait pairs:** today the left list follows the main photo and the right list the
   secondary photo. Keep that: left zones resolve against the main item, right zones against the
   secondary item, the centre zone against the main item.

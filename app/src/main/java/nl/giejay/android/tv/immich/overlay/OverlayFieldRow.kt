@@ -3,6 +3,7 @@ package nl.giejay.android.tv.immich.overlay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nl.giejay.android.tv.immich.R
 import nl.giejay.android.tv.immich.ui.components.ReorderGrip
@@ -35,7 +38,7 @@ internal fun ZoneFieldRow(
     isExpanded: Boolean,
     onClickRow: () -> Unit,
     onLongClickRow: () -> Unit,
-    onCycleSize: () -> Unit,
+    onAction: (OverlayEditorAction) -> Unit,
     onRemove: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -71,26 +74,42 @@ internal fun ZoneFieldRow(
             SizePill(label = stringResource(field.size.labelRes()))
         }
         if (isExpanded) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = FIELD_ROW_PADDING_DP.dp, bottom = spacing.xxs)
-                    .testTag("overlay_field_actions_${field.type.name}"),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                TvChip(
-                    label = stringResource(R.string.overlay_field_size_label) +
-                        " · " + stringResource(field.size.labelRes()),
-                    selected = false,
-                    onClick = onCycleSize,
-                )
-                TvChip(
-                    label = stringResource(R.string.overlay_remove_field),
-                    selected = false,
-                    onClick = onRemove,
-                )
-            }
+            FieldActions(field, onAction, onRemove)
         }
+    }
+}
+
+@Composable
+private fun FieldActions(
+    field: OverlayField,
+    onAction: (OverlayEditorAction) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val spacing = ImmichTheme.spacing
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = FIELD_ROW_PADDING_DP.dp, bottom = spacing.xxs)
+            .testTag("overlay_field_actions_${field.type.name}"),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        TvChip(
+            label = stringResource(R.string.overlay_field_size_label) + " · " + stringResource(field.size.labelRes()),
+            selected = false,
+            onClick = { onAction(OverlayEditorAction.CycleFieldSize(field.type)) },
+        )
+        TvChip(
+            label = stringResource(R.string.overlay_field_bold),
+            selected = field.bold,
+            onClick = { onAction(OverlayEditorAction.ToggleFieldBold(field.type)) },
+            modifier = Modifier.testTag("overlay_field_bold").semantics { selected = field.bold },
+        )
+        TvChip(
+            label = stringResource(R.string.overlay_remove_field),
+            selected = false,
+            onClick = onRemove,
+        )
     }
 }
 

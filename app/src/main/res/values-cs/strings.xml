@@ -638,6 +638,8 @@
     <string name="overlay_add_field_zone">Přidat pole do této oblasti</string>
     <string name="overlay_reorder_hint">Nahoru / Dolů přesune · OK umístí</string>
     <string name="overlay_field_size_label">Velikost</string>
+    <string name="overlay_brightness_label">Jas textu</string>
+    <string name="overlay_field_bold">Tučné</string>
     <string name="appearance_reorder_hint_long_press">Podržením OK změníte pořadí</string>
     <string name="settings_live_preview">Živý náhled</string>
     <string name="settings_live_preview_hint">OK přepne · ◀ zpět</string>

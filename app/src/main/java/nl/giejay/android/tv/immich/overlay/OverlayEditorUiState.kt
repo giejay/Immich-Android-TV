@@ -10,6 +10,7 @@ import nl.giejay.mediaslider.overlay.OverlayLayout
 import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.Readability
+import nl.giejay.mediaslider.overlay.TextBrightness
 import nl.giejay.mediaslider.overlay.TextScale
 
 data class OverlayEditorUiState(
@@ -35,7 +36,9 @@ sealed interface OverlayEditorAction {
     data class RemoveField(val type: MetaDataType) : OverlayEditorAction
     data class MoveField(val type: MetaDataType, val delta: Int) : OverlayEditorAction
     data class CycleFieldSize(val type: MetaDataType) : OverlayEditorAction
+    data class ToggleFieldBold(val type: MetaDataType) : OverlayEditorAction
     data class SetTextScale(val scale: TextScale) : OverlayEditorAction
+    data class SetTextBrightness(val brightness: TextBrightness) : OverlayEditorAction
     data class SetReadability(val readability: Readability) : OverlayEditorAction
     data class SetVisibility(val visibility: OverlayVisibility) : OverlayEditorAction
     data class SetScreensaverUsesSliderOverlay(val enabled: Boolean) : OverlayEditorAction

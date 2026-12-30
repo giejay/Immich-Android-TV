@@ -628,6 +628,8 @@
     <string name="overlay_add_field_zone">Add field to this zone</string>
     <string name="overlay_reorder_hint">Up / Down to move · OK to drop</string>
     <string name="overlay_field_size_label">Size</string>
+    <string name="overlay_brightness_label">Text brightness</string>
+    <string name="overlay_field_bold">Bold</string>
     <string name="appearance_reorder_hint_long_press">Hold OK to reorder</string>
     <string name="settings_live_preview">Live preview</string>
     <string name="settings_live_preview_hint">Press OK to toggle · ◀ to go back</string>

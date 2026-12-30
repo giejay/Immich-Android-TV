@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { Then, When } from '@cucumber/cucumber'
 import { byTag, byText, dpadSelect, waitForVisible } from '@giejay/android-e2e-runner/ui'
 
@@ -21,4 +22,18 @@ When('I add the {string} field', async (chipLabel: string) => {
 
 Then('the active zone shows {string}', async (fieldTitle: string) => {
   await waitForVisible(byText(fieldTitle))
+})
+
+When('I set the overlay text brightness to {int}%', async (percent: number) => {
+  await dpadSelect(byText(`${percent}%`))
+})
+
+Then('the overlay text brightness is {int}%', async (percent: number) => {
+  // Compose exposes the checked segment and its text as parent and child.
+  await waitForVisible(`android=new UiSelector().checked(true).childSelector(new UiSelector().text("${percent}%"))`)
+})
+
+Then(/^the field uses (bold|regular) text$/, async (weight: string) => {
+  const bold = await $(byTag('overlay_field_bold')).getAttribute('checked')
+  assert.equal(bold, weight === 'bold' ? 'true' : 'false')
 })

@@ -5,7 +5,9 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertWithMessage
 import nl.giejay.android.tv.immich.R
@@ -20,6 +22,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.text.NumberFormat
 
 /** The style options have longer names in most languages, and all of them must stay readable. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -35,7 +38,7 @@ class OverlayStyleBarLanguagesTest(private val language: String) {
     }
 
     @Test
-    fun everyVisibilityOptionFitsOnOneLine() {
+    fun textBrightnessFitsBesideScaleAndVisibilityOptionsStayOnOneLine() {
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
                 OverlayEditorScreen(
@@ -49,15 +52,31 @@ class OverlayStyleBarLanguagesTest(private val language: String) {
             }
         }
 
+        val scale = boundsOf(R.string.overlay_scale_label)
+        val brightness = boundsOf(R.string.overlay_brightness_label)
+        assertWithMessage("brightness row").that(brightness.top).isEqualTo(scale.top)
+        assertWithMessage("brightness column").that(brightness.left)
+            .isEqualTo(boundsOf(R.string.overlay_visibility_label).left)
+
+        val percent = NumberFormat.getPercentInstance(composeRule.activity.resources.configuration.locales[0])
+        listOf(0.6, 0.8, 1.0).forEach {
+            composeRule.onNodeWithText(percent.format(it)).assertIsDisplayed()
+        }
         val always = heightOf(R.string.overlay_visibility_always)
         listOf(R.string.overlay_visibility_on_pause, R.string.overlay_visibility_never).forEach {
             assertWithMessage("height of \"${text(it)}\"").that(heightOf(it)).isLessThan(always * TWO_LINES)
         }
+
+        composeRule.onNodeWithTag("overlay_field_CITY").performClick()
+        composeRule.onNodeWithText(text(R.string.overlay_field_bold)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.overlay_remove_field)).assertIsDisplayed()
     }
 
+    private fun boundsOf(@StringRes option: Int) =
+        composeRule.onNodeWithText(text(option), useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+
     private fun heightOf(@StringRes option: Int): Float {
-        val node = composeRule.onNodeWithText(text(option), useUnmergedTree = true).assertIsDisplayed()
-        val bounds = node.getUnclippedBoundsInRoot()
+        val bounds = boundsOf(option)
         assertWithMessage("width of \"${text(option)}\"").that((bounds.right - bounds.left) > 0.dp).isTrue()
         return (bounds.bottom - bounds.top).value
     }

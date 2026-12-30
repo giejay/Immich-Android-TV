@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,6 +43,7 @@ import nl.giejay.mediaslider.model.MetaDataType
 import nl.giejay.mediaslider.overlay.OverlayField
 import nl.giejay.mediaslider.overlay.OverlayLayout
 import nl.giejay.mediaslider.overlay.OverlayZone
+import nl.giejay.mediaslider.overlay.TextBrightness
 import nl.giejay.mediaslider.overlay.TextScale
 import org.junit.Rule
 import org.junit.Test
@@ -158,12 +160,16 @@ class OverlayEditorScreenTest {
         composeRule.onNodeWithTag("overlay_field_DATE").performClick()
         composeRule.onNodeWithTag("overlay_field_actions_DATE").assertIsDisplayed()
         composeRule.onNodeWithText("Size · Medium").performClick()
+        composeRule.onNodeWithText("Bold").assertIsSelected().performClick()
 
-        assertThat(actions).containsExactly(OverlayEditorAction.CycleFieldSize(MetaDataType.DATE))
+        assertThat(actions).containsExactly(
+            OverlayEditorAction.CycleFieldSize(MetaDataType.DATE),
+            OverlayEditorAction.ToggleFieldBold(MetaDataType.DATE),
+        ).inOrder()
     }
 
     @Test
-    fun textSizeSegmentsOfferExtraLargeAndDispatchTheScale() {
+    fun textScaleAndBrightnessOfferIndependentLayoutChoices() {
         val actions = mutableListOf<OverlayEditorAction>()
         composeRule.setContent {
             ImmichTvTheme(theme = ThemeRegistry.resolve()) {
@@ -172,8 +178,15 @@ class OverlayEditorScreenTest {
         }
 
         composeRule.onNodeWithText("XL").performClick()
+        composeRule.onNodeWithText("100%").assertIsSelected()
+        composeRule.onNodeWithText("80%").performClick()
+        composeRule.onNodeWithText("60%").performClick()
 
-        assertThat(actions).containsExactly(OverlayEditorAction.SetTextScale(TextScale.XL))
+        assertThat(actions).containsExactly(
+            OverlayEditorAction.SetTextScale(TextScale.XL),
+            OverlayEditorAction.SetTextBrightness(TextBrightness.SOFT),
+            OverlayEditorAction.SetTextBrightness(TextBrightness.DIM),
+        ).inOrder()
     }
 
     @Test

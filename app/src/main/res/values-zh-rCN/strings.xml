@@ -525,6 +525,8 @@
     <string name="overlay_add_field_zone">向此区域添加字段</string>
     <string name="overlay_reorder_hint">上/下键移动 · 确定键放下</string>
     <string name="overlay_field_size_label">尺寸</string>
+    <string name="overlay_brightness_label">文字亮度</string>
+    <string name="overlay_field_bold">粗体</string>
     <string name="appearance_reorder_hint_long_press">长按确定键调整顺序</string>
     <string name="settings_live_preview">实时预览</string>
     <string name="settings_live_preview_hint">按确定键切换 · ◀ 返回</string>

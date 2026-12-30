@@ -601,6 +601,8 @@
     <string name="overlay_add_field_zone">Feld zu diesem Bereich hinzufügen</string>
     <string name="overlay_reorder_hint">Hoch / Runter zum Verschieben · OK zum Ablegen</string>
     <string name="overlay_field_size_label">Größe</string>
+    <string name="overlay_brightness_label">Texthelligkeit</string>
+    <string name="overlay_field_bold">Fett</string>
     <string name="appearance_reorder_hint_long_press">OK halten zum Verschieben</string>
     <string name="settings_live_preview">Live-Vorschau</string>
     <string name="settings_live_preview_hint">OK zum Umschalten · ◀ zurück</string>

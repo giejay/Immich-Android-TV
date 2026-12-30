@@ -41,8 +41,13 @@ class OverlayEditorViewModel @Inject constructor(
             is OverlayEditorAction.AddField -> addField(action.type)
             is OverlayEditorAction.RemoveField -> updateLayout { it.withoutField(action.type) }
             is OverlayEditorAction.MoveField -> moveField(action.type, action.delta)
-            is OverlayEditorAction.CycleFieldSize -> cycleFieldSize(action.type)
+            is OverlayEditorAction.CycleFieldSize -> updateField(action.type) {
+                val sizes = FieldSize.entries
+                it.copy(size = sizes[(it.size.ordinal + 1) % sizes.size])
+            }
+            is OverlayEditorAction.ToggleFieldBold -> updateField(action.type) { it.copy(bold = !it.bold) }
             is OverlayEditorAction.SetTextScale -> updateLayout { it.copy(textScale = action.scale) }
+            is OverlayEditorAction.SetTextBrightness -> updateLayout { it.copy(textBrightness = action.brightness) }
             is OverlayEditorAction.SetReadability -> updateLayout { it.copy(readability = action.readability) }
             is OverlayEditorAction.SetVisibility -> updateLayout { it.copy(visibility = action.visibility) }
             is OverlayEditorAction.SetScreensaverUsesSliderOverlay -> toggleScreensaverReuse(action.enabled)
@@ -89,18 +94,10 @@ class OverlayEditorViewModel @Inject constructor(
         }
     }
 
-    private fun cycleFieldSize(type: MetaDataType) {
-        val sizes = FieldSize.entries
+    private fun updateField(type: MetaDataType, transform: (OverlayField) -> OverlayField) {
         updateLayout { current ->
             val updatedZones = current.zones.mapValues { (_, fields) ->
-                fields.map { field ->
-                    if (field.type == type) {
-                        val nextSize = sizes[(field.size.ordinal + 1) % sizes.size]
-                        field.copy(size = nextSize)
-                    } else {
-                        field
-                    }
-                }
+                fields.map { field -> if (field.type == type) transform(field) else field }
             }
             current.copy(zones = updatedZones)
         }

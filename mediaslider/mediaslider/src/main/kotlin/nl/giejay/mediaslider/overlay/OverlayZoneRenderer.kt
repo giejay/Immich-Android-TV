@@ -167,8 +167,9 @@ class OverlayZoneRenderer(private val context: Context) {
         val scaledSp = entry.field.size.sp * layout.textScale.factor
         view.gravity = gravity
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSp)
-        view.setTextColor(style.primaryTextColor)
-        view.typeface = Typeface.create(context.getString(R.string.font_family), Typeface.BOLD)
+        view.setTextColor(layout.textBrightness.applyTo(style.primaryTextColor))
+        val weight = if (entry.field.bold) Typeface.BOLD else Typeface.NORMAL
+        view.typeface = Typeface.create(context.getString(R.string.font_family), weight)
         if (layout.readability == Readability.SHADOW) {
             view.setShadowLayer(SHADOW_RADIUS, 0f, 0f, Color.BLACK)
         } else {

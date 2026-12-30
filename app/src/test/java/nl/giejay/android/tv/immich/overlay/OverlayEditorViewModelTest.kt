@@ -13,6 +13,7 @@ import nl.giejay.mediaslider.overlay.OverlayLayout
 import nl.giejay.mediaslider.overlay.OverlayVisibility
 import nl.giejay.mediaslider.overlay.OverlayZone
 import nl.giejay.mediaslider.overlay.Readability
+import nl.giejay.mediaslider.overlay.TextBrightness
 import nl.giejay.mediaslider.overlay.TextScale
 import org.junit.Test
 
@@ -77,6 +78,32 @@ class OverlayEditorViewModelTest {
         assertThat(viewModel.uiState.value.fieldsInSelectedZone)
             .containsExactly(OverlayField(MetaDataType.CITY, FieldSize.SMALL))
         assertThat(prefs.get(SLIDER_OVERLAY_LAYOUT)).isEqualTo(viewModel.uiState.value.layout)
+    }
+
+    @Test
+    fun boldFollowsTheFieldWhileBrightnessAppliesToItsLayout() {
+        val prefs = FakeAppPreferences()
+        val viewModel = OverlayEditorViewModel(prefs)
+        viewModel.initialize(MetaDataScreen.SCREENSAVER)
+        val clock = MetaDataType.CLOCK
+        val original = viewModel.uiState.value.fieldsInSelectedZone
+
+        viewModel.onAction(OverlayEditorAction.SetTextBrightness(TextBrightness.DIM))
+        viewModel.onAction(OverlayEditorAction.ToggleFieldBold(clock))
+        viewModel.onAction(OverlayEditorAction.CycleFieldSize(clock))
+        viewModel.onAction(OverlayEditorAction.MoveField(clock, 1))
+
+        val saved = prefs.get(SCREENSAVER_OVERLAY_LAYOUT)
+        assertThat(saved.textBrightness).isEqualTo(TextBrightness.DIM)
+        val fields = saved.fieldsIn(OverlayZone.BOTTOM_RIGHT)
+        assertThat(fields[1]).isEqualTo(OverlayField(clock, FieldSize.SMALL, bold = false))
+        assertThat(fields.filterNot { it.type == clock }).isEqualTo(original.drop(1))
+        assertThat(prefs.get(SLIDER_OVERLAY_LAYOUT)).isEqualTo(OverlayLayoutMigration.defaultViewerLayout())
+
+        viewModel.onAction(OverlayEditorAction.ToggleFieldBold(clock))
+        assertThat(viewModel.uiState.value.fieldsInSelectedZone[1]).isEqualTo(OverlayField(clock, FieldSize.SMALL))
+        viewModel.onAction(OverlayEditorAction.ResetToDefaults)
+        assertThat(prefs.get(SCREENSAVER_OVERLAY_LAYOUT)).isEqualTo(OverlayLayoutMigration.defaultScreensaverLayout())
     }
 
     @Test

@@ -52,7 +52,7 @@ private const val DASH_OFF = 6f
 /**
  * Right-hand field list in the calm Bento style: a grip, the field name and a trailing size pill.
  * Long-press OK enters reorder mode (D-pad moves the field, OK/Back drops it); short OK reveals the
- * inline size/remove actions. No per-row arrow buttons and no loud destructive buttons.
+ * inline styling and removal actions. No per-row arrow buttons and no loud destructive buttons.
  */
 @Composable
 fun OverlayFieldsPane(
@@ -113,7 +113,7 @@ private fun ZoneFieldsEditor(
                 expanded = null
                 reordering = if (reordering == type) null else type
             },
-            onCycleSize = { type -> onAction(OverlayEditorAction.CycleFieldSize(type)) },
+            onAction = onAction,
             onRemove = { type ->
                 expanded = null
                 reordering = null
@@ -174,7 +174,7 @@ private fun ZoneFieldList(
     onFocusLost: () -> Unit,
     onClickRow: (MetaDataType) -> Unit,
     onLongClickRow: (MetaDataType) -> Unit,
-    onCycleSize: (MetaDataType) -> Unit,
+    onAction: (OverlayEditorAction) -> Unit,
     onRemove: (MetaDataType) -> Unit,
 ) {
     Column(
@@ -189,7 +189,7 @@ private fun ZoneFieldList(
                     isExpanded = expanded == field.type,
                     onClickRow = { onClickRow(field.type) },
                     onLongClickRow = { onLongClickRow(field.type) },
-                    onCycleSize = { onCycleSize(field.type) },
+                    onAction = onAction,
                     onRemove = { onRemove(field.type) },
                 )
             }

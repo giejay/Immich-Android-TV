@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -219,7 +220,7 @@ private fun PreviewZoneField(
 ) {
     val textStyle = ImmichTheme.typography.body.copy(
         fontSize = previewTextSize(field.size, layout.textScale),
-        fontWeight = FontWeight.Bold,
+        fontWeight = if (field.bold) FontWeight.Bold else FontWeight.Normal,
         shadow = if (layout.readability == Readability.SHADOW) {
             Shadow(color = Color.Black, blurRadius = PREVIEW_SHADOW_BLUR)
         } else {
@@ -229,7 +230,7 @@ private fun PreviewZoneField(
     Text(
         text = sampleTextFor(field.type),
         style = textStyle,
-        color = ImmichTheme.colors.onSurface,
+        color = Color(layout.textBrightness.applyTo(ImmichTheme.colors.onSurface.toArgb())),
         textAlign = textAlign,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

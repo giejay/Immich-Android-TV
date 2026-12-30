@@ -1,7 +1,10 @@
 package nl.giejay.mediaslider.overlay
 
+import android.graphics.Color
+import androidx.annotation.ColorInt
 import kotlinx.serialization.Serializable
 import nl.giejay.mediaslider.model.MetaDataType
+import kotlin.math.roundToInt
 
 private const val SMALL_TEXT_SP = 14f
 private const val MEDIUM_TEXT_SP = 18f
@@ -14,6 +17,8 @@ private const val SCALE_XLARGE = 1.45f
 private const val SMALL_FONT_MAX_SP = 16
 private const val MEDIUM_FONT_MAX_SP = 20
 private const val LARGE_FONT_MAX_SP = 32
+private const val BRIGHTNESS_SOFT = 0.8f
+private const val BRIGHTNESS_DIM = 0.6f
 
 /** Five screen regions where photo metadata fields can be placed. */
 @Serializable
@@ -47,6 +52,23 @@ enum class FieldSize(val sp: Float) {
     }
 }
 
+/** Scale the theme's text colour without letting bright photos shine through the letters. */
+@Serializable
+enum class TextBrightness(val factor: Float) {
+    DIM(BRIGHTNESS_DIM),
+    SOFT(BRIGHTNESS_SOFT),
+    FULL(1f),
+    ;
+
+    @ColorInt
+    fun applyTo(@ColorInt color: Int): Int = Color.argb(
+        Color.alpha(color),
+        (Color.red(color) * factor).roundToInt(),
+        (Color.green(color) * factor).roundToInt(),
+        (Color.blue(color) * factor).roundToInt(),
+    )
+}
+
 /** Global multiplier applied to every field's [FieldSize]. */
 @Serializable
 enum class TextScale(val factor: Float) {
@@ -77,6 +99,7 @@ enum class OverlayVisibility {
 data class OverlayField(
     val type: MetaDataType,
     val size: FieldSize = FieldSize.defaultFor(type),
+    val bold: Boolean = true,
 )
 
 /** Complete zone-based photo overlay configuration for slideshow or screensaver. */
@@ -86,6 +109,7 @@ data class OverlayLayout(
     val textScale: TextScale = TextScale.M,
     val readability: Readability = Readability.SHADOW,
     val visibility: OverlayVisibility = OverlayVisibility.ALWAYS,
+    val textBrightness: TextBrightness = TextBrightness.FULL,
 ) {
     val hasAnyFields: Boolean
         get() = visibility != OverlayVisibility.NEVER && zones.values.any { it.isNotEmpty() }
