@@ -335,6 +335,7 @@
     <string name="already_added_metadata">You already added every possible meta data</string>
     <string name="no_items_to_play">No items to play</string>
     <string name="no_assets_for_screensaver">No assets to show for screensaver. Please configure a different screensaver type in the settings</string>
+    <string name="screensaver_error_retrying">Trying again automatically</string>
     <string name="edit_metadata_title">Edit metadata</string>
     <string name="meta_data_type_dialog_title">Type</string>
     <string name="meta_data_type_desc">Type of metadata</string>

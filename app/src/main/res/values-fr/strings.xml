@@ -438,6 +438,7 @@
         <item quantity="other">%d vidéos</item>
     </plurals>
     <string name="no_assets_for_screensaver">Aucun élément à afficher dans l’écran de veille. Veuillez configurer un autre type d’écran de veille dans les paramètres</string>
+    <string name="screensaver_error_retrying">Nouvelle tentative automatique</string>
     <string name="edit_metadata_title">Modifier les métadonnées</string>
     <string name="meta_data_type_dialog_title">Type</string>
     <string name="meta_data_type_desc">Type de métadonnée</string>

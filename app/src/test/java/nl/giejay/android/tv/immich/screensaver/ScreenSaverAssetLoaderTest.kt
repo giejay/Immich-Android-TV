@@ -430,7 +430,8 @@ class ScreenSaverAssetLoaderTest {
 
             val configurationCaptor = argumentCaptor<MediaSliderConfiguration>()
             verify(host).onScreenSaverConfigurationReady(configurationCaptor.capture())
-            verify(host, never()).showScreenSaverMessage(any(), any())
+            verify(host, never()).showScreenSaverMessage(any())
+            verify(host, never()).showScreenSaverError(any())
             verify(host, never()).exitScreenSaver()
 
             verifyResult(configurationCaptor.firstValue, apiClient)

@@ -65,12 +65,16 @@ class ScreenSaverService : DreamService(), MediaSliderListener, ScreenSaverAsset
         super.onDreamingStopped()
     }
 
-    override fun showScreenSaverMessage(messageRes: Int, longDuration: Boolean) {
+    override fun showScreenSaverMessage(messageRes: Int) {
         Toast.makeText(
             this,
             getString(messageRes),
-            if (longDuration) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+            Toast.LENGTH_SHORT,
         ).show()
+    }
+
+    override fun showScreenSaverError(messageRes: Int) {
+        mediaSliderView?.showScreenSaverError(messageRes)
     }
 
     override fun exitScreenSaver() {
@@ -78,6 +82,7 @@ class ScreenSaverService : DreamService(), MediaSliderListener, ScreenSaverAsset
     }
 
     override fun onScreenSaverConfigurationReady(configuration: MediaSliderConfiguration) {
+        mediaSliderView?.hideScreenSaverError()
         mediaSliderView?.loadMediaSliderView(configuration)
         mediaSliderView?.toggleSlideshow(false)
     }

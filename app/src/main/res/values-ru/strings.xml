@@ -587,6 +587,7 @@
         <item quantity="other">%d видео</item>
     </plurals>
     <string name="no_assets_for_screensaver">Нет элементов для отображения заставки. Пожалуйста, настройте другой тип заставки в параметрах.</string>
+    <string name="screensaver_error_retrying">Повторная попытка выполняется автоматически</string>
     <string name="edit_metadata_title">Редактировать метаданные</string>
     <string name="meta_data_type_dialog_title">Тип</string>
     <string name="meta_data_type_desc">Тип метаданных</string>
