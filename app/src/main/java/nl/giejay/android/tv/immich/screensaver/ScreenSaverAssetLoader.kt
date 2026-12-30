@@ -127,7 +127,18 @@ class ScreenSaverAssetLoader(
     }
 
     private suspend fun load(): LoadResult {
-        val excludedAssetIds = loadExcludedAssetIds()
+        val excludedAssetIds = apiClient.loadExcludedAssetIds()
+        val result = loadWithout(excludedAssetIds.orEmpty())
+        // The server came back between the two requests: without this, excluded photos would show.
+        // Failing again means an excluded album is gone, which must not stop the screensaver.
+        return if (excludedAssetIds == null && result is LoadResult.Loaded) {
+            loadWithout(apiClient.loadExcludedAssetIds().orEmpty())
+        } else {
+            result
+        }
+    }
+
+    private suspend fun loadWithout(excludedAssetIds: Set<String>): LoadResult {
         val excludeFilter: (List<Asset>) -> List<Asset> = { assets ->
             filterExcludedAssets(assets, excludedAssetIds)
         }
@@ -145,23 +156,6 @@ class ScreenSaverAssetLoader(
                 loadPagedAssets(screenSaverType, excludeFilter)
             }
         }
-    }
-
-    private suspend fun loadExcludedAssetIds(): Set<String> {
-        val excludedAlbums = PreferenceManager.get(EXCLUDE_ASSETS_IN_ALBUM)
-        // Skip the album-assets API round-trip when no exclusion albums are configured.
-        if (excludedAlbums.isEmpty()) return emptySet()
-
-        val isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY)
-        return apiClient.listAssetsFromAlbum(
-            albumIds = excludedAlbums.toList(),
-            pageCount = MAX_SEARCH_PAGE_SIZE,
-            isFavorite = isFavorite,
-        )
-            .getOrElseLogged("excluded albums $excludedAlbums", AssetResponse(emptyList(), false))
-            .assets
-            .map { it.id }
-            .toSet()
     }
 
     private suspend fun loadPagedAssets(
@@ -362,6 +356,21 @@ private sealed interface LoadResult {
     data class NotConfigured(@StringRes val messageRes: Int) : LoadResult
 
     data class Failed(val error: String) : LoadResult
+}
+
+/** Returns null when the excluded albums could not be loaded. */
+private suspend fun ApiClient.loadExcludedAssetIds(): Set<String>? {
+    val excludedAlbums = PreferenceManager.get(EXCLUDE_ASSETS_IN_ALBUM)
+    // Skip the album-assets API round-trip when no exclusion albums are configured.
+    if (excludedAlbums.isEmpty()) return emptySet()
+
+    return listAssetsFromAlbum(
+        albumIds = excludedAlbums.toList(),
+        pageCount = MAX_SEARCH_PAGE_SIZE,
+        isFavorite = PreferenceManager.get(SCREENSAVER_SHOW_FAVORITES_ONLY),
+    )
+        .map { response -> response.assets.map { it.id }.toSet() }
+        .getOrElseLogged("excluded albums $excludedAlbums", null)
 }
 
 /**
